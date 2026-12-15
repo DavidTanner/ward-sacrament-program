@@ -1,0 +1,71 @@
+# Google
+
+## Sign-in
+
+- Google Identity Services token client, in the browser. No client secret is used; never commit one.
+- The client ID, Picker API key and project number are public. The key is limited to the Picker API, our sites and `https://docs.google.com/*`.
+- Tokens are short-lived and a new one needs a click. Keep unsaved edits in the browser and show "Sign in again".
+
+## `drive.file`
+
+The app can open only files it created or the user picked in the Google Picker. Files carry hidden labels (`appProperties`: ward and role), so after the first time the app finds them by searching Drive.
+
+[Full verification is not mandatory](https://support.google.com/cloud/answer/13463073) for this permission. Showing our name and logo at sign-in needs [brand verification](https://support.google.com/cloud/answer/13464321): a homepage that isn't just a login page, and a privacy policy, on a domain we own. While the project is in Testing, [100 listed users](https://support.google.com/cloud/answer/15549945) can sign in and approval lasts 7 days.
+
+## Inviting an editor
+
+1. The bishop, or anyone who can already edit the file, types an email and picks "program editor" or "bishopric".
+2. The app shares the files and Google's email includes our edit link. Program editors need **both** Program and Public, because editors can publish. Bishopric members get all three.
+3. The invited person signs in and picks the files once, in a Picker limited to them. The link carries the file IDs after `#`; an ID alone gives no access.
+
+Not yet proven with only `drive.file`, especially a bishop sharing files that the app's account owns, and removing people again. See [todo 02](../todo/02-google-spike.md).
+
+## The app's account
+
+One Google account, belonging to the site owner, owns every ward's files and the Cloud project. Wards never own files, so nothing has to be transferred when a bishop is released: the ward adds the new people and removes the old ones.
+
+That makes this account critical:
+
+- **It can open every ward's files, including Bishopric notes.** See [the statement to wards](#statement-to-wards).
+- **Losing it takes every ward offline.** Use two-step verification, saved recovery codes and a recovery contact, and keep [backups](#backups).
+- **Use it only to create wards**, never for everyday editing, because its sign-in can open every ward's files.
+- Only the account that owns a file can delete it, so a ward asks the site owner to delete its data.
+- Its address stays out of this repo, except a public contact address if the owner chooses one.
+
+### Statement to wards
+
+Shown in the privacy policy, the help pages and beside the Bishopric notes. The owner approves the final wording:
+
+> Your ward's files are stored in the Google account that runs this site. We won't open or read them unless you ask for help. Routine backups copy them without anyone reading them. Because we could technically open them, please leave out sensitive details, such as why someone was released or declined.
+
+### Backups
+
+- **Small mistakes:** restore an earlier version from the sheet's version history.
+- **Losing the account:** a scheduled [Google Takeout](https://support.google.com/accounts/answer/3024190) export of Drive, every two months, saved outside this account, such as on the site owner's computer. The schedule lasts a year, then must be set up again.
+- **To restore a ward:** create new files on `/new`, open the exported files as Google Sheets, and use "Copy to > Existing spreadsheet" to replace each tab in Program and Bishopric. Then publish, which rebuilds Public. An uploaded file used directly won't work: the app can't see files it didn't create, and the hidden labels are missing.
+- Keep the latest two exports and delete older ones, so a deleted ward's data leaves the backups within about four months.
+
+No second account and no backup code while one person runs this. Up to two months of changes can be lost with the account.
+
+### Emergency transfer
+
+If the site owner can no longer run the app, each ward's files are transferred to that ward.
+
+- The app's account offers ownership and [the new owner must accept](https://developers.google.com/workspace/drive/api/guides/transfer-file). The new owner needs a personal Google account: transfers to work or school accounts are generally not supported.
+- The app's account stays an editor until the new owner removes it.
+- A transfer has to start from the app's account. If that account is lost, the ward restarts from a backup or from a copy an editor made, its people are invited again, and `wards/<slug>.json` gets the new Public file ID.
+- The files are no use without the site, so a trusted person also needs access to the domain, the Cloudflare account, this repo and the Cloud project.
+
+## Adding a ward
+
+1. Anyone can request a ward: ward name, unit number, slug, timezone, language.
+2. The site owner finds the bishop, confirms the request, and asks which Google account the bishop will use. It can use any email address, not only Gmail. A personal account is safer than a work or school one.
+3. The owner opens `/new`, signed in as the app's account, and enters those details. The app creates and tags the three files, makes Public viewable by link, and shares all three with the bishop.
+4. The owner adds `wards/<slug>.json` by pull request. Checks run; merging makes it live.
+5. The bishop opens the edit link, picks the files once, invites editors and adds contacts in Settings.
+
+Bishop contact details never go in this repo.
+
+## Limits
+
+The Sheets API allows [300 reads and 300 writes a minute](https://developers.google.com/workspace/sheets/api/limits) across all wards, and 60 per person. Public page views don't use the API. Ignore this until the app is popular; then ask Google for more, or add a second Cloud project, mixing timezones rather than splitting by region.
