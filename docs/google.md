@@ -3,7 +3,8 @@
 ## Sign-in
 
 - Google Identity Services token client, in the browser. No client secret is used; never commit one.
-- The client ID, Picker API key and project number are public. The key is limited to the Picker API, our sites and `https://docs.google.com/*`.
+- The client IDs, Picker API keys and project number are public. Local and production each have their own client ID and key, in the **same Cloud project**, because file access belongs to the project.
+- Each key is limited to the Picker API, `https://docs.google.com/*` and its own site. `localhost` is never on the production key or client.
 - Tokens are short-lived and a new one needs a click. Keep unsaved edits in the browser and show "Sign in again".
 
 ## `drive.file`
@@ -68,4 +69,4 @@ Bishop contact details never go in this repo.
 
 ## Limits
 
-The Sheets API allows [300 reads and 300 writes a minute](https://developers.google.com/workspace/sheets/api/limits) across all wards, and 60 per person. Public page views don't use the API. Ignore this until the app is popular; then ask Google for more, or add a second Cloud project, mixing timezones rather than splitting by region.
+The Sheets API allows [300 reads and 300 writes a minute](https://developers.google.com/workspace/sheets/api/limits) across all wards, and 60 per person. Public page views don't use the API. Each open editor [refreshes](editing.md#refresh) once a minute, so about 300 at the same moment would reach the limit. Ignore this until the app is popular; then ask Google for more, or add a second Cloud project, mixing timezones rather than splitting by region.

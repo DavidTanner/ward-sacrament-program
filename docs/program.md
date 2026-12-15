@@ -6,6 +6,12 @@ Types: `regular`, `fast`, `wardConference`, `primary`, `noMeeting`. The type fil
 
 Officers are optional and hidden when empty: presiding, conducting, chorister, accompanist.
 
+**Chorister and accompanist come from Settings**, where the ward enters the usual names. A week stores its own name only when it differs.
+
+- No entry in the week: show the usual name. An entry with an empty name: nobody that week, so hide it and don't list it as missing.
+- "Use the usual name" removes the week's entry.
+- Changing the setting changes every week without its own name. Published weeks keep the old name until published again, because publishing copies the name into the snapshot. For a past week, show the published name.
+
 The program is **one ordered list**, because wards differ in order:
 
 ```ts
@@ -31,7 +37,7 @@ Names are typed by hand, including any title ("Sister Mary Evans"), with suggest
 
 ## Display options
 
-- Which officers to show.
+- Which officers the public program shows. The [bishopric view](editing.md#bishopric-view) ignores this for the chorister and accompanist.
 - Hymns as number and title, number only, or title only.
 - What an empty prayer shows, such as "By Invitation".
 - Cover subtitle and caption.
