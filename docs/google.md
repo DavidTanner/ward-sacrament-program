@@ -5,6 +5,8 @@
 - Google Identity Services token client, in the browser. No client secret is used; never commit one.
 - The client IDs, Picker API keys and project number are public. Local and production each have their own client ID and key, in the **same Cloud project**, because file access belongs to the project.
 - Each key is limited to the Picker API, `https://docs.google.com/*` and its own site. `localhost` is never on the production key or client.
+- The app reads them from `import.meta.env`, using the names in [`.env.example`](../.env.example). **Local:** copy that file to `.env`, which git ignores. **Production:** GitHub Actions variables with the same names, passed to the build.
+- Vite puts every `VITE_` value into the public code. Never give a secret that prefix.
 - Tokens are short-lived and a new one needs a click. Keep unsaved edits in the browser and show "Sign in again".
 
 ## `drive.file`
