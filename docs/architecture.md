@@ -1,0 +1,54 @@
+# Architecture
+
+```
+Viewer  -> static site -> wards/<slug>.json -> ward's Public file (anonymous read) -> render
+Editor  -> static site -> Google sign-in -> Sheets/Drive APIs with the editor's own token
+```
+
+Programs are rendered in the browser from data plus a template. Pre-rendered HTML was rejected: there is nowhere free to write it without a token in the browser, and template fixes would need a republish.
+
+## Hosting
+
+- Domain: `sacrament.fyi`, registered with Cloudflare.
+- Cloudflare Workers static assets in single-page mode, with no Worker code **(proposed)**. Static requests are free and unlimited.
+- `_headers` sets the Content Security Policy.
+
+## Routes
+
+| URL | Page | Access |
+|---|---|---|
+| `/` | What this is, how a ward starts | Anyone |
+| `/privacy`, `/help` | Privacy policy, instructions for bishops and editors | Anyone |
+| `/new` | Create a ward's files | Site owner |
+| `/<ward>` | Public program | Anyone |
+| `/<ward>/edit` | Editor with preview | Program editors |
+| `/<ward>/bishopric` | Conducting view with private notes | Bishopric |
+
+- `edit` and `bishopric` accept `?date=YYYY-MM-DD` (a Sunday).
+- `/<ward>` and `/<ward>/` are the same page.
+- Reserved words can't be ward slugs: `new`, `help`, `privacy`, `about`, `assets`, `wards`, `templates`, `request`, `edit`, `bishopric`.
+- The public page must stay small. Load editor, bishopric and Google sign-in code only on their routes.
+
+## Dates
+
+- Every ward has a timezone. "Which Sunday" is always calculated in the ward's timezone, never the viewer's.
+- Sundays are plain ISO dates (`2026-12-20`), compared as strings.
+- Format plain dates with `Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' })`. Without `UTC` they can show the day before.
+- Timestamps ("last changed") may show in the user's own timezone.
+- Use `Intl`, not `Temporal`: stable Safari doesn't have it.
+
+## Security
+
+Editors sign in on the same site that shows ward data, so injected script could read private files.
+
+- Treat everything read from Google as untrusted. Validate it before use.
+- Ward text reaches the page only through escaped templates or `textContent`.
+- Templates: no unescaped output (`{{{ }}}`), and no placeholders inside `href`, `src`, `style` or `on*` attributes. A check enforces this.
+- Theme values come from fixed lists, except the accent color, which must be a hex color.
+- Ward images must be `data:image/jpeg` or `data:image/webp`.
+- Links must be `https:`. Directory links are rebuilt in code from validated parts ([program.md](program.md#contacts)).
+- Strict CSP: no inline script, no outside requests except the Google hosts we need.
+
+## Tooling
+
+Node 26, TypeScript 7.1 RC (as `@typescript/native`), Vite, ESLint with `typescript-eslint` canary and Stylistic. `typescript@6` is installed only because the lint parser needs it.
