@@ -13,7 +13,6 @@ export default defineConfig(
       parserOptions: {
         // shortcut: experimental TS 7.1 backend from typescript-eslint canary; drop when stable typescript-eslint supports TS 7.
         projectService: { EXPERIMENTAL_backend: 'tsgo' },
-        tsconfigRootDir: import.meta.dirname,
       },
     },
   },

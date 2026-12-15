@@ -2,7 +2,7 @@
   "name": "ward-sacrament-program",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "node node_modules/@typescript/native/bin/tsc && vite build",
     "preview": "vite preview",
     "lint": "eslint --flag unstable_native_nodejs_ts_config ."
   },
@@ -23,7 +23,6 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@stylistic/eslint-plugin": "6.1.0",
-    "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.1.1-rc",
     "eslint": "10.17.0",
     "typescript": "6.0.3",
