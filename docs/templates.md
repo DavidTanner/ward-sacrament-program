@@ -6,6 +6,7 @@ Wards can't paste custom HTML or share it with each other. New looks arrive by p
 
 - **Segments** fill a slot (header, body, footer). **Presets** name a set of segments plus a theme.
 - Segments use the theme's CSS variables, never their own colors or fonts, and don't depend on their neighbors.
+- Each field is marked with its entry id and field name in `data-` attributes, so the [editor](editing.md#editing-on-the-program) can attach to it.
 - A breaking change to a segment gets a new name, so existing wards keep the old one.
 - Template files load only when used (`import.meta.glob` with `?raw`).
 

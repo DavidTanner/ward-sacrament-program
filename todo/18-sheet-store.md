@@ -3,7 +3,7 @@
 Needs: 05, 17
 Read: [storage.md](../docs/storage.md)
 
-- Load a file's tabs in one request. Save, add and remove a single entry, with the version check.
+- Load a file's tabs in one request. Save, add and remove several entries in one request, with the version check for each.
 - First save of a week writes the default list. Merge duplicate week rows on read.
 - Refuse to save data from a newer format version.
 

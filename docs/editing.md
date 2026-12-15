@@ -5,10 +5,63 @@ Usually one person per area (speakers, prayers, announcements), each on their ow
 ## Weekly flow (proposed)
 
 1. Upcoming Sundays are already listed, filled in from the week type. Nobody "creates" a week.
-2. Entries save as they're edited, as a draft the public can't see.
+2. Program entries and announcements [save as they're edited](#saving), as a draft the public can't see.
 3. The week lists what's missing ("no closing prayer"). Reminders only; nothing is blocked.
-4. The preview uses the same renderer as the public page. Print uses it too.
-5. **Anyone who can edit can publish.** Later edits show "changed since published".
+4. Editors work [directly on the program](#editing-on-the-program), drawn by the same renderer as the public page and print.
+5. **Anyone who can edit can publish.** Later edits show "changed since published", on every published week they affect.
+
+## Editing on the program
+
+The editor shows the program itself. Clicking a field turns it into a text box; leaving it shows the program again.
+
+- **Edit the stored value, not the displayed text.** A hymn has separate number and title boxes. Use real inputs, not `contenteditable`.
+- Empty fields show a prompt such as "Add closing prayer". **Preview** hides the prompts and edit marks.
+- Fields work from the keyboard: Tab reaches them, Enter opens, Escape puts back the value from when the field was opened.
+- A small panel holds what the program doesn't show: add, remove, "Move up", "Move down". Removing doesn't ask first, because [Undo](#undo) covers it.
+- Chorister and accompanist show the [ward's usual names](program.md#week). Changing one on the program changes only that week.
+- Always visible: the week, save status, Undo, what's missing, and Publish.
+
+Some things on the page aren't part of one week:
+
+| Clicked | What happens | Goes live |
+|---|---|---|
+| Program entry | Edit in place | On publish |
+| Announcement | Edit in a panel with its dates ("Shows Dec 20 to Jan 3"), since it changes every week it appears in | On publish |
+| Contact, missionary | Opens Settings, with a note that it applies to every week | When saved |
+
+**Changing the week type** removes only entries nobody filled in, adds the missing ones, and keeps the rest for the editor to remove. If someone else filled in an entry before the removal saved, keep it. It never changes officers, since an empty name there can mean "nobody this week". A planned Sunday can become a fast Sunday without losing the plan.
+
+## Saving
+
+The page keeps each entry as one object, so a speaker's name and topic are always saved together.
+
+1. An edit changes the entry in memory, marks it changed, and restarts a timer of about 2 seconds.
+2. When the timer ends, one request saves every changed entry, with the [version check](storage.md#saving).
+3. **Only one save or refresh runs at a time on a page.** Edits made meanwhile wait for the next save. Otherwise two new entries could pick the same empty cell.
+4. After a save, update each entry's version but not its text: the editor may have typed more.
+5. If it fails, the entries stay marked changed and the page shows "Not saved, retry".
+
+- Save without waiting when the editor changes weeks, publishes or leaves the tab. Publishing waits for the save to succeed.
+- Keep unsaved program and announcement edits on the device, with the version they started from, and offer them on the next visit. Bishopric notes aren't kept on the device; warn before closing instead **(proposed)**.
+- Settings entries save when the editor leaves that entry, not on a typing pause, because they go live.
+
+## Undo
+
+Undo and Redo cover program entries, announcements and Bishopric notes since the page was opened. Older mistakes: the sheet's version history.
+
+- While typing, Ctrl/Cmd+Z is the browser's own. Outside a field it is ours. Phones use the button.
+- One step is one field edit, add, remove, move or week type change, however the saves were grouped. A step lists each entry and field with its old and new value.
+- Undo changes the entries in memory, then saves as usual. It doesn't touch what is published.
+- If a field no longer holds the value from that step, someone else changed it: ask before replacing it.
+
+## Refresh
+
+Other people's changes appear within a minute.
+
+- Refresh every 60 seconds while the tab is visible, and when the editor returns to the tab.
+- One request reads the Weeks key column, the open week's rows, Announcements and Config. The bishopric view also reads that week from the Bishopric file. If a row moved, read again. Don't re-read Images or other weeks.
+- When the sign-in has expired, stop refreshing and show "Sign in again".
+- **Leave an entry alone, version included, if it has unsaved changes or is open for editing.** Taking the new version would pass the version check and overwrite the other person's change.
 
 ## Choosing the week
 
@@ -20,6 +73,8 @@ Usually one person per area (speakers, prayers, announcements), each on their ow
 ## Bishopric view
 
 The published or draft program plus private notes from the Bishopric file: business (sustainings, releases), confirmations, baby blessings, visiting leaders, and short speaker notes such as "ask again in spring". The [statement to wards](google.md#statement-to-wards) shows beside the notes, asking people to leave out sensitive details.
+
+**That week's chorister and accompanist are always at the top**, so the person conducting can thank them by name. They show even if the ward hides them on the public program, and always come from the latest saved edits, not the published copy, so a last-minute substitute appears without publishing again. If there is no name, say "Nobody this week" or "Not entered" instead of hiding the line.
 
 ## Statistics
 

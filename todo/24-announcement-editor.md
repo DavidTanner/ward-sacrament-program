@@ -1,8 +1,8 @@
 # Announcement editor
 
 Needs: 08, 23
-Read: [announcements.md](../docs/announcements.md)
+Read: [announcements.md](../docs/announcements.md), [editing.md](../docs/editing.md#editing-on-the-program)
 
-Add and edit announcements with the quick date choices, list expired ones, and edit the section list.
+Click an announcement on the program, or add one, to edit it in a panel with the quick date choices, list expired ones, and edit the section list.
 
 Done when: an announcement entered once appears and drops off as the chosen Sunday changes.
