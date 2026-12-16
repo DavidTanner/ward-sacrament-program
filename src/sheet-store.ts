@@ -4,7 +4,7 @@ import { Announcement, ConductingEntry, ConfigEntry, readEntry, Script, ScriptSe
 import { googleRequest, userName } from './google'
 import { isNewerFormat } from './schema'
 
-interface Entry { id: string, v: number }
+export interface Entry { id: string, v: number, changedAt?: string | undefined, changedBy?: string | undefined }
 type Tabs = Record<string, v.GenericSchema<Entry>>
 
 /** What each tab holds. */

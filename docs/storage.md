@@ -47,6 +47,7 @@ When the page saves and refreshes is in [editing.md](editing.md#saving). Each sa
 - A field only one person changed is kept automatically.
 - A field that now has the same value in both is not a conflict. Nor is an entry that matches what this page last sent: that save worked but its reply was lost.
 - A field both changed to different values shows both with readable labels, who and when. The editor picks one. Then save again from step 1.
+- An entry's position (`order`) and a published snapshot are never asked about: the later save wins.
 
 There are no locks and no "someone is editing" indicator until we see how wards use it. Known limit: two saves within about a second can both pass the check. If they changed the same entry, or each added one to the same week, the later one wins. A [cleanup](editing.md#retention) confirmed in that same second could also make a save hit the wrong row. Two rebuilds of the Public file at once can leave out the newer publish until the next rebuild. Mark all three with a `shortcut:` comment.
 
