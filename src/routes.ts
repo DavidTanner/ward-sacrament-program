@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { toSunday } from './dates'
 import { PlainDate, Sunday } from './schema'
 
-const RESERVED = ['new', 'help', 'privacy', 'about', 'assets', 'wards', 'templates', 'request', 'edit', 'settings', 'bishopric']
+const RESERVED = ['new', 'help', 'privacy', 'about', 'assets', 'wards', 'templates', 'request', 'demo', 'edit', 'settings', 'bishopric']
 
 /** A ward's part of the address, such as `maple-hollow`. */
 export const Slug = v.pipe(
@@ -16,6 +16,7 @@ const DateParameter = v.pipe(PlainDate, v.transform(toSunday), Sunday)
 
 export type Route =
   | { page: 'home' | 'privacy' | 'help' | 'new' | 'notFound' }
+  | { page: 'demo', view: 'sunday' | 'weekday' }
   | { page: 'ward' | 'settings', slug: string }
   /** Without a date, the page chooses the week. */
   | { page: 'edit' | 'bishopric', slug: string, date: string | undefined }
@@ -25,6 +26,7 @@ export function matchRoute(path: string, search: string): Route {
   const [first, second, ...extra] = path.toLowerCase().replace(/\/$/, '').split('/').slice(1)
   if (first === undefined) return { page: 'home' }
   if (second === undefined && (first === 'privacy' || first === 'help' || first === 'new')) return { page: first }
+  if (first === 'demo' && extra.length === 0 && (second === undefined || second === 'weekday')) return { page: 'demo', view: second ?? 'sunday' }
   if (extra.length > 0 || !v.is(Slug, first)) return { page: 'notFound' }
   switch (second) {
     case undefined:

@@ -16,6 +16,8 @@ async function showPage(route: Route): Promise<Node> {
       return messagePage('Help', 'This page isn’t built yet.')
     case 'new':
       return (await import('./new-page')).newPage()
+    case 'demo':
+      return (await import('./demo/demo-page')).demoPage(route.view)
     case 'ward':
       return publicPage(route.slug)
     case 'edit':

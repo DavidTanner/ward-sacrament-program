@@ -3,7 +3,7 @@
 Needs: 14, 27
 Read: [announcements.md](../docs/announcements.md#during-the-week)
 
-Show "This week" on the public page from Monday to Saturday.
+Show "This week" on the public page from Monday to Saturday. `renderThisWeek` in `src/render.ts` draws it and `/demo/weekday` shows it; what is left is choosing when, and what shows above next Sunday's program.
 
 - A tab left open from last week must not keep showing last week's program.
 

@@ -7,7 +7,7 @@ import './new-page.css'
 import { fetchPublicFileId } from './public-file'
 
 export function newPage(): HTMLElement {
-  const page = messagePage('New ward', 'Creates the ward’s three files, and shares them with the bishop, who gets one email.')
+  const page = messagePage('New ward', 'Only for the site owner, after confirming the request with the bishop. Creates the ward’s three files, and shares them with the bishop, who gets one email.')
   page.classList.add('new-ward')
   const account = document.createElement('p')
   const form = document.createElement('form')

@@ -237,6 +237,15 @@ body {
   text-align: center;
 }
 
+/* This Week, which has no program */
+
+.program .later {
+  margin-top: 2.5rem;
+  color: var(--soft-text);
+  font-style: italic;
+  text-align: center;
+}
+
 /* Announcements, contacts, missionaries */
 
 .program a {

@@ -3,13 +3,15 @@ import { expect, test } from 'vitest'
 import { matchRoute, Slug } from './routes'
 
 const slug = 'maple-hollow'
-const reserved = ['new', 'help', 'privacy', 'about', 'assets', 'wards', 'templates', 'request', 'edit', 'settings', 'bishopric']
+const reserved = ['new', 'help', 'privacy', 'about', 'assets', 'wards', 'templates', 'request', 'demo', 'edit', 'settings', 'bishopric']
 
 test.each([
   ['/', { page: 'home' }],
   ['/privacy', { page: 'privacy' }],
   ['/help', { page: 'help' }],
   ['/new', { page: 'new' }],
+  ['/demo', { page: 'demo', view: 'sunday' }],
+  ['/demo/weekday', { page: 'demo', view: 'weekday' }],
   ['/maple-hollow', { page: 'ward', slug }],
   ['/maple-hollow/edit', { page: 'edit', slug, date: undefined }],
   ['/maple-hollow/settings', { page: 'settings', slug }],
@@ -25,6 +27,8 @@ test.each([
   '/maple-hollow/edit/more',
   '/maple-hollow/help',
   '/privacy/more',
+  '/demo/settings',
+  '/demo/weekday/more',
   '/index.html',
   '//',
   '//maple-hollow',

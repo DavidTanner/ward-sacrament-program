@@ -1,7 +1,7 @@
 // Turns published data into the program page. Templates and their rules are in docs/templates.md.
 import Mustache from 'mustache'
 import { announcementText } from './announcement-text'
-import { formatDate } from './dates'
+import { addDays, formatDate, formatDates } from './dates'
 import { directoryLink } from './directory-link'
 import { chooseLabels, loadLanguage, type LabelKey } from './labels'
 import './program.css'
@@ -19,12 +19,34 @@ const presets: Record<Theme['preset'], string[]> = { classic: ['cover', 'program
 const themeClasses = ['fonts', 'divider', 'rows', 'coverShape', 'announcements'] as const
 
 /** With `prompts`, for the editor, an empty field of the week shows text such as "Add Closing Prayer" instead of being hidden. */
-export async function renderProgram(data: PublicDocument, week: Week, prompts = false): Promise<HTMLElement> {
+export function renderProgram(data: PublicDocument, week: Week, prompts = false): Promise<HTMLElement> {
+  return render(data, week, labels => programView(data, week, labels, prompts))
+}
+
+/** "This Week", for the days after a published Sunday: its announcements that haven't passed. `today` is the date where the ward is. */
+export function renderThisWeek(data: PublicDocument, week: Week, today: string): Promise<HTMLElement> {
+  const sections = week.sections.map(section => ({
+    ...section,
+    announcements: section.announcements.filter(({ until }) => !until || until >= today),
+  }))
+  const monday = addDays(week.date, 1)
+  return render(data, week, labels => ({
+    ...programView(data, { ...week, sections }, labels, false),
+    subtitle: labels.thisWeek,
+    date: monday,
+    longDate: formatDates(monday, addDays(week.date, 6), data.ward.language),
+    noMeeting: false,
+    lists: [],
+    later: labels.programLater,
+  }))
+}
+
+async function render(data: PublicDocument, week: Week, toView: (labels: Labels) => ReturnType<typeof programView>): Promise<HTMLElement> {
   const [language, ...segments] = await Promise.all([
     loadLanguage(data.ward.language),
     ...presets[week.theme.preset].map(name => templates[`./templates/${name}.html`]?.()),
   ])
-  const view = programView(data, week, chooseLabels(data.labels, language), prompts)
+  const view = toView(chooseLabels(data.labels, language))
   const template = document.createElement('template')
   template.innerHTML = Mustache.render(segments.join(''), view)
 
@@ -157,6 +179,7 @@ function programView(data: PublicDocument, week: Week, labels: Labels, prompts: 
     date: week.date,
     longDate: formatDate(week.date, ward.language),
     noMeeting: noMeeting && { reason: reason() },
+    later: '',
     lists: noMeeting ? [] : [officers, week.items.flatMap(itemRow)].filter(rows => rows.length > 0).map(rows => ({ rows })),
     announcements: sections.length > 0 ? { sections } : undefined,
     contacts: contacts.length > 0 ? { list: contacts } : undefined,

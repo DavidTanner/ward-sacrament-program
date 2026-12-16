@@ -23,6 +23,9 @@ export default {
   generalConference: 'General Conference',
   stakeConference: 'Stake Conference',
 
+  thisWeek: 'This Week',
+  programLater: 'Sunday’s program will be here once it’s published.',
+
   announcements: 'Announcements',
   contacts: 'Contacts',
   missionaries: 'Missionaries',
