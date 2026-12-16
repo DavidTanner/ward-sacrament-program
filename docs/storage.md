@@ -41,14 +41,14 @@ When the page saves and refreshes is in [editing.md](editing.md#saving). Each sa
 2. If its `v` is what the editor loaded (an empty cell is 0), write that cell with `v + 1`. Write all such cells in one request.
 3. If not, compare the versions as below. One conflict doesn't hold up the other entries.
 
-Write with `valueInputOption: RAW`. Load tabs with one `batchGet`.
+`src/sheet-store.ts` does this with one `spreadsheets.get`, which also gives the tabs' IDs and widths, and one `spreadsheets.batchUpdate`. Google adds new rows below whatever is there by then, so two people starting the same week get two rows instead of overwriting each other. It widens a tab when a row needs more than its columns.
 
 **Conflict screen:** compare what was loaded, what is saved now, and the editor's version.
 - A field only one person changed is kept automatically.
 - A field that now has the same value in both is not a conflict. Nor is an entry that matches what this page last sent: that save worked but its reply was lost.
 - A field both changed to different values shows both with readable labels, who and when. The editor picks one. Then save again from step 1.
 
-There are no locks and no "someone is editing" indicator until we see how wards use it. Known limit: two saves of the same entry within about a second can both pass the check, and the later one wins. A [cleanup](editing.md#retention) confirmed in that same second could also make a save hit the wrong row. Two rebuilds of the Public file at once can leave out the newer publish until the next rebuild. Mark all three with a `shortcut:` comment.
+There are no locks and no "someone is editing" indicator until we see how wards use it. Known limit: two saves within about a second can both pass the check. If they changed the same entry, or each added one to the same week, the later one wins. A [cleanup](editing.md#retention) confirmed in that same second could also make a save hit the wrong row. Two rebuilds of the Public file at once can leave out the newer publish until the next rebuild. Mark all three with a `shortcut:` comment.
 
 ## Public file
 
