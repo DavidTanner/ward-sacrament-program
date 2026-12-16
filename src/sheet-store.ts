@@ -5,7 +5,7 @@ import { googleRequest, userName } from './google'
 import { isNewerFormat } from './schema'
 
 export interface Entry { id: string, v: number, changedAt?: string | undefined, changedBy?: string | undefined }
-type Tabs = Record<string, v.GenericSchema<Entry>>
+export type Tabs = Record<string, v.GenericSchema<Entry>>
 
 /** What each tab holds. */
 export const PROGRAM = { Weeks: WeekEntry, Config: ConfigEntry, Announcements: Announcement }
@@ -52,18 +52,19 @@ export type Result = { change: Change } & (
 )
 
 /**
- * Saves all changes that don't conflict, in one request. `week` is for a Sunday that isn't in the sheet yet:
- * its whole default list is saved with the first change, unless someone else has just done that.
+ * Saves all changes that don't conflict, in one request. `weeks` are Sundays that weren't in the sheet when the page loaded:
+ * the whole default list is saved with the first change, unless someone else has done that since.
  */
 // shortcut: two people can both pass the check within about a second. If they changed the same entry, or each added one to
 // the same week, the later save wins. A cleanup in that second can move the row. Add locks if wards run into this.
-export async function saveEntries(fileId: string, tabs: Tabs, changes: Change[], week?: { date: string, entries: Entry[] }): Promise<Result[]> {
+export async function saveEntries(fileId: string, tabs: Tabs, changes: Change[], weeks: { date: string, entries: Entry[] }[] = []): Promise<Result[]> {
   const changed = { changedAt: new Date().toISOString(), changedBy: await userName() }
   const sheets = await readSheets(fileId, changes.map(({ tab }) => tab))
   const all = [...changes]
-  if (week && !getSheet(sheets, 'Weeks').cells.some(([key]) => key === week.date)) {
-    const ids = new Set(changes.filter(({ tab, key }) => tab === 'Weeks' && key === week.date).map(({ id }) => id))
-    all.push(...week.entries.filter(({ id }) => !ids.has(id)).map(entry => ({ tab: 'Weeks', key: week.date, id: entry.id, loaded: 0, entry })))
+  for (const { date, entries } of weeks) {
+    if (getSheet(sheets, 'Weeks').cells.some(([key]) => key === date)) continue
+    const ids = new Set(changes.filter(({ tab, key }) => tab === 'Weeks' && key === date).map(({ id }) => id))
+    all.push(...entries.filter(({ id }) => !ids.has(id)).map(entry => ({ tab: 'Weeks', key: date, id: entry.id, loaded: 0, entry })))
   }
 
   const updates: object[] = []

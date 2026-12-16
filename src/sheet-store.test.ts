@@ -68,7 +68,7 @@ beforeEach(() => {
 
 /** In id order: the order in the sheet means nothing. */
 const load = async () => (await loadEntries('file', PROGRAM)).Weeks.get(SUNDAY)?.sort((a, b) => a.id < b.id ? -1 : 1)
-const save = (changes: Change[], week?: Parameters<typeof saveEntries>[3]) => saveEntries('file', PROGRAM, changes, week)
+const save = (changes: Change[], ...weeks: NonNullable<Parameters<typeof saveEntries>[3]>) => saveEntries('file', PROGRAM, changes, weeks)
 const change = (entry: { id: string, v: number }, loaded = entry.v): Change => ({ tab: 'Weeks', key: SUNDAY, id: entry.id, loaded, entry })
 const removal = (id: string, loaded: number): Change => ({ tab: 'Weeks', key: SUNDAY, id, loaded })
 
