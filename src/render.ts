@@ -15,6 +15,9 @@ const templates = import.meta.glob<string>('./templates/*.html', { query: '?raw'
 /** The segments of each preset, in page order. */
 const presets: Record<Theme['preset'], string[]> = { classic: ['cover', 'program', 'footer'] }
 
+/** Settings that add a class, such as `rows-dots`. Each one's look is in program.css. */
+const themeClasses = ['fonts', 'divider', 'rows', 'coverShape', 'announcements'] as const
+
 /** With `prompts`, for the editor, an empty field of the week shows text such as "Add Closing Prayer" instead of being hidden. */
 export async function renderProgram(data: PublicDocument, week: Week, prompts = false): Promise<HTMLElement> {
   const [language, ...segments] = await Promise.all([
@@ -26,9 +29,10 @@ export async function renderProgram(data: PublicDocument, week: Week, prompts = 
   template.innerHTML = Mustache.render(segments.join(''), view)
 
   const page = document.createElement('div')
-  page.className = 'program'
+  page.classList.add('program', ...themeClasses.map(setting => `${setting}-${week.theme[setting]}`))
   page.lang = data.ward.language
   page.style.setProperty('--accent', week.theme.accent)
+  page.style.setProperty('--accent-text', darkenForText(week.theme.accent))
   page.append(template.content)
 
   // Addresses never go through a template: escaping doesn't make an address safe.
@@ -42,6 +46,22 @@ export async function renderProgram(data: PublicDocument, week: Week, prompts = 
     item.append(announcementText(texts[index]?.text ?? ''))
   }
   return page
+}
+
+/** The color, darkened until it has a contrast of 4.5 to 1 on white, so a ward can pick any color. */
+function darkenForText(color: string): string {
+  let channels = [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16))
+  while (contrastOnWhite(channels) < 4.5) channels = channels.map(channel => Math.floor(channel * 0.98))
+  return `rgb(${channels.join(', ')})`
+}
+
+/** The contrast ratio from WCAG 2. */
+function contrastOnWhite(channels: number[]): number {
+  const [red = 0, green = 0, blue = 0] = channels.map((channel) => {
+    const value = channel / 255
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  })
+  return 1.05 / (0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05)
 }
 
 interface Field { entry: string, field: string, text: string, style: string }

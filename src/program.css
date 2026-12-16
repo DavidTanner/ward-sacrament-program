@@ -1,3 +1,11 @@
+/* Every script the fonts have. A browser downloads only the files for the fonts and letters on the page. */
+@import "@fontsource-variable/eb-garamond";
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/source-serif-4/wght-italic.css";
+@import "@fontsource-variable/lora";
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/source-sans-3/wght-italic.css";
+
 :root {
   color-scheme: only light;
 }
@@ -6,11 +14,8 @@ body {
   margin: 0;
 }
 
-/* The theme. Segments use only these colors and fonts. The accent is set in render.ts. */
+/* The theme. Segments use only these colors and fonts. render.ts sets both accents. --accent is for ornaments, --accent-text for text. */
 .program {
-  --accent: #2f5447;
-  --heading-font: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
-  --body-font: Georgia, "Palatino Linotype", Palatino, "Times New Roman", serif;
   --page: #fff;
   --text: #1f2421;
   --soft-text: #4a5550;
@@ -28,13 +33,25 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Each choice has a class here, named after its setting in schema.ts. A theme test checks that none is missing. */
+
+.fonts-garamond {
+  --heading-font: "EB Garamond Variable", Georgia, "Times New Roman", serif;
+  --body-font: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+}
+
+.fonts-lora {
+  --heading-font: "Lora Variable", Georgia, "Times New Roman", serif;
+  --body-font: "Source Sans 3 Variable", Verdana, sans-serif;
+}
+
 .program :is(h1, h2, h3, p, ul, ol, figure) {
   margin: 0;
   padding: 0;
 }
 
 .program :is(h1, h2, h3) {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--heading-font);
 }
 
@@ -72,15 +89,30 @@ body {
   text-align: center;
 }
 
-.program figure {
-  margin: -2rem -1.5rem 2rem;
-}
-
 .program img {
   display: block;
   width: 100%;
-  height: 13rem;
   object-fit: cover;
+}
+
+.coverShape-banner figure {
+  margin: -2rem -1.5rem 2rem;
+}
+
+.coverShape-banner img {
+  height: 13rem;
+}
+
+.coverShape-arch figure {
+  margin-bottom: 2rem;
+}
+
+/* A radius larger than the image makes the top a half circle. */
+.coverShape-arch img {
+  width: 13rem;
+  height: 16rem;
+  margin: 0 auto;
+  border-radius: 50rem 50rem 0 0;
 }
 
 .program figcaption {
@@ -107,12 +139,17 @@ body {
   color: var(--soft-text);
 }
 
-.program .cover::after {
+.program svg {
   display: block;
-  width: 3rem;
+  width: 10rem;
   margin: 1.5rem auto 0;
-  border-top: 1px solid var(--accent);
-  content: "";
+  color: var(--accent);
+}
+
+.divider-none svg,
+.divider-flourish .star,
+.divider-star .flourish {
+  display: none;
 }
 
 /* Program */
@@ -137,20 +174,26 @@ body {
 }
 
 .program .label {
-  max-width: 55%;
   color: var(--soft-text);
 }
 
-/* The dots run under the whole first line, and the text covers them. So they always reach its start, even when it wraps. */
 .program .value {
-  position: relative;
   flex: 1;
-  padding-left: 1.5rem;
   font-weight: 500;
+}
+
+.rows-dots .label {
+  max-width: 55%;
+}
+
+/* The dots run under the whole first line, and the text covers them. So they always reach its start, even when it wraps. */
+.rows-dots .value {
+  position: relative;
+  padding-left: 1.5rem;
   text-align: right;
 }
 
-.program .value::before {
+.rows-dots .value::before {
   position: absolute;
   top: 1.1em;
   right: 0;
@@ -159,7 +202,7 @@ body {
   content: "";
 }
 
-.program .text {
+.rows-dots .text {
   position: relative;
   padding-left: 0.5rem;
   background: var(--page);
@@ -170,7 +213,22 @@ body {
   color: var(--soft-text);
   font-size: 0.875rem;
   font-style: italic;
+}
+
+.rows-dots .below {
   text-align: right;
+}
+
+.rows-columns .label {
+  flex: 0 0 40%;
+}
+
+.rows-columns .value {
+  padding-left: 1rem;
+}
+
+.rows-columns .below {
+  padding-left: calc(40% + 1rem);
 }
 
 .program .no-meeting {
@@ -182,18 +240,31 @@ body {
 /* Announcements, contacts, missionaries */
 
 .program a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-underline-offset: 0.25em;
 }
 
 .program .announcements ul {
   margin-top: 0.75rem;
-  padding-left: 1.25rem;
 }
 
 .program .announcement + .announcement,
 .program .announcement p + p {
   margin-top: 0.75rem;
+}
+
+.announcements-sections .announcements ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.announcements-centered .announcements {
+  text-align: center;
+}
+
+/* Without bullets, a wider space shows where the next announcement starts. */
+:is(.announcements-centered, .announcements-leadIn) .announcements :is(ul + ul, .announcement + .announcement) {
+  margin-top: 1.5rem;
 }
 
 /* A finger needs 44 px. The tall line keeps links on two lines from covering each other. */
@@ -293,6 +364,10 @@ body {
 
   .program img {
     height: 3in;
+  }
+
+  .coverShape-arch img {
+    width: 2.5in;
   }
 
   .program :is(.rows + .rows, section, footer) {

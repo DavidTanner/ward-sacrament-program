@@ -120,7 +120,7 @@ export type Ward = v.InferOutput<typeof Ward>
 
 export const Theme = v.object({
   preset: v.picklist(['classic']),
-  fonts: v.picklist(['garamond']),
+  fonts: v.picklist(['garamond', 'lora']),
   accent: v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i)),
   divider: v.picklist(['none', 'flourish', 'star']),
   rows: v.picklist(['dots', 'columns']),
