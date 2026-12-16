@@ -31,6 +31,11 @@ All come from the same data. See the [mockups](mockups/README.md). Light mode on
 
 - **Phone:** one column, in the order program, announcements, contacts. Built first.
 - **Print, landscape letter, two half-pages per side:** cover and program on one side, announcements and contacts on the other. Built first.
+  - It's the same page with print CSS. Contacts, missionaries and the "not an official publication" line share a half. Without announcements, they start on the left.
+  - What doesn't fit continues in the same half of an extra side. Nothing is cut off or shrunk.
+  - Links print as plain text, without their addresses.
+  - Nothing may depend on a printed background.
+  - Safari ignores CSS columns when printing, so the halves are floats. If it offers portrait pages, choose Landscape. Check print changes by eye in both Chrome and Safari.
 - **Later, when a ward asks:** standard fold (contacts and cover outside, announcements and program inside) and a single portrait page.
 
 ## Images
