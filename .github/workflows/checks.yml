@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # the merge of the pull request, and main before it
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -19,3 +21,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - name: Read the Public file of each ward this pull request adds or changes
+        run: |
+          changed=$(git diff --name-only --diff-filter=d HEAD^1 HEAD -- public/wards)
+          CHANGED_WARDS="$changed" npm test -- src/ward-files.test.ts
