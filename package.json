@@ -4,7 +4,8 @@
     "dev": "vite",
     "build": "node node_modules/@typescript/native/bin/tsc && vite build",
     "preview": "vite preview",
-    "lint": "eslint --flag unstable_native_nodejs_ts_config ."
+    "lint": "eslint --flag unstable_native_nodejs_ts_config .",
+    "test": "vitest run --passWithNoTests"
   },
   "repository": {
     "type": "git",
@@ -27,6 +28,7 @@
     "eslint": "10.17.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.1-alpha.23",
-    "vite": "8.4.3"
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
   }
 }

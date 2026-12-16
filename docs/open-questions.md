@@ -4,7 +4,6 @@ Use the default until the owner decides. Move an answer into the right design fi
 
 | Question | Default |
 |---|---|
-| Test runner | Vitest; Playwright later for page checks |
 | Validation library | Valibot |
 | Template engine | mustache.js |
 | DOMPurify | Leave out: templates come only from this repo |

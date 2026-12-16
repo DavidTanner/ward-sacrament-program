@@ -53,3 +53,5 @@ Editors sign in on the same site that shows ward data, so injected script could 
 ## Tooling
 
 Node 26, TypeScript 7.1 RC (as `@typescript/native`), Vite, ESLint with `typescript-eslint` canary and Stylistic. `typescript@6` is installed only because the lint parser needs it.
+
+Vitest for tests, in `*.test.ts` next to the code; Playwright later for page checks. GitHub Actions runs lint, build and tests on every pull request.
