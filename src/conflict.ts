@@ -9,8 +9,8 @@ export interface Versions {
   current: Entry | null
   /** What the editor has now. */
   mine: Entry | null
-  /** What this page last tried to save, if no reply came. */
-  sent?: Entry | null
+  /** What this page tried to save without getting a reply. Any one of these may have arrived. */
+  sent?: (Entry | null)[]
 }
 
 /** The whole entry, when one person changed it and the other removed it. */
@@ -26,7 +26,7 @@ const LATER_WINS = ['order', 'snapshot']
  * `ask` has the fields that both changed and that have no pick yet. Once it is empty, `entry` is the result,
  * to be saved with `loaded` as the version in the sheet, unless `save` is false: then the sheet has it already.
  */
-export function mergeEntry({ loaded, current, mine, sent }: Versions, picks: Picks = {}) {
+export function mergeEntry({ loaded, current, mine, sent = [] }: Versions, picks: Picks = {}) {
   const ask: string[] = []
   const entry = combine()
   return {
@@ -38,8 +38,8 @@ export function mergeEntry({ loaded, current, mine, sent }: Versions, picks: Pic
   }
 
   function combine(): Entry | null {
-    // If our last save did arrive, the entry in the sheet is where the editor continued from.
-    const before = sent !== undefined && isSame(sent, current) ? current : loaded
+    // If one of our saves did arrive, the entry in the sheet is where the editor continued from.
+    const before = sent.some(version => isSame(version, current)) ? current : loaded
     if (isSame(before, current)) return mine
     if (isSame(before, mine)) return current
     if (!current || !mine) {
@@ -66,7 +66,7 @@ function fieldsOf(...versions: (Entry | null)[]): string[] {
   return [...fields].filter(field => !['v', 'changedAt', 'changedBy'].includes(field))
 }
 
-function isSame(a: Entry | null, b: Entry | null): boolean {
+export function isSame(a: Entry | null, b: Entry | null): boolean {
   if (!a || !b) return a === b
   return fieldsOf(a, b).every(field => isEqual(a[field as keyof Entry], b[field as keyof Entry]))
 }

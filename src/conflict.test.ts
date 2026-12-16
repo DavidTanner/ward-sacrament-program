@@ -52,14 +52,15 @@ test('I removed the entry and someone else changed it', () => {
 })
 
 test('a save that worked but whose reply was lost', () => {
-  const sent = mine({ name: 'Sent' })
+  const saved = mine({ name: 'Sent' })
+  const sent = [mine({ name: 'Sent before' }), saved]
   const current = theirs({ name: 'Sent' })
-  expect(mergeEntry({ loaded, current, sent, mine: sent })).toMatchObject({ ask: [], save: false, entry: { v: 5 } })
+  expect(mergeEntry({ loaded, current, sent, mine: saved })).toMatchObject({ ask: [], save: false, entry: { v: 5 } })
   // The editor typed more since. Without `sent` this would look like two people's changes.
   expect(mergeEntry({ loaded, current, sent, mine: mine({ name: 'Sent and more' }) })).toMatchObject({ ask: [], loaded: 5, save: true, entry: { v: 5, name: 'Sent and more' } })
-  expect(mergeEntry({ loaded, current: null, sent: null, mine: mine({ name: 'Put back' }) })).toMatchObject({ ask: [], loaded: 0, save: true, entry: { v: 4, name: 'Put back' } })
+  expect(mergeEntry({ loaded, current: null, sent: [null], mine: mine({ name: 'Put back' }) })).toMatchObject({ ask: [], loaded: 0, save: true, entry: { v: 4, name: 'Put back' } })
   // It never arrived, and someone else changed the entry.
-  expect(mergeEntry({ loaded, current: theirs({ name: 'Theirs' }), sent, mine: sent }).ask).toEqual(['name'])
+  expect(mergeEntry({ loaded, current: theirs({ name: 'Theirs' }), sent, mine: saved }).ask).toEqual(['name'])
 })
 
 test('two people start the same week', () => {

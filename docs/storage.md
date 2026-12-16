@@ -45,7 +45,7 @@ When the page saves and refreshes is in [editing.md](editing.md#saving). Each sa
 
 **Conflict screen:** compare what was loaded, what is saved now, and the editor's version.
 - A field only one person changed is kept automatically.
-- A field that now has the same value in both is not a conflict. Nor is an entry that matches what this page last sent: that save worked but its reply was lost.
+- A field that now has the same value in both is not a conflict. Nor is an entry that matches a save from this page that got no reply: that save did arrive.
 - A field both changed to different values shows both with readable labels, who and when. The editor picks one. Then save again from step 1.
 - An entry's position (`order`) and a published snapshot are never asked about: the later save wins.
 
