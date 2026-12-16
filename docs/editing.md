@@ -4,7 +4,7 @@ Usually one person per area (speakers, prayers, announcements), each on their ow
 
 ## Weekly flow (proposed)
 
-1. Upcoming Sundays are already listed, filled in from the week type. Nobody "creates" a week.
+1. The next 12 Sundays are already listed, filled in from the [week type](program.md#week). Nobody "creates" a week. "Show more" goes up to one year ahead.
 2. Program entries and announcements [save as they're edited](#saving), as a draft the public can't see.
 3. The week lists what's missing ("no closing prayer"). Reminders only; nothing is blocked.
 4. Editors work [directly on the program](#editing-on-the-program), drawn by the same renderer as the public page and print.
@@ -42,12 +42,12 @@ The page keeps each entry as one object, so a speaker's name and topic are alway
 5. If it fails, the entries stay marked changed and the page shows "Not saved, retry".
 
 - Save without waiting when the editor changes weeks, publishes or leaves the tab. Publishing waits for the save to succeed.
-- Keep unsaved program and announcement edits on the device, with the version they started from, and offer them on the next visit. Bishopric notes aren't kept on the device; warn before closing instead **(proposed)**.
+- Keep unsaved program and announcement edits on the device, with the version they started from, and offer them on the next visit. Conducting blocks and scripts work the same way.
 - Settings entries save when the editor leaves that entry, not on a typing pause, because they go live.
 
 ## Undo
 
-Undo and Redo cover program entries, announcements and Bishopric notes since the page was opened. Older mistakes: the sheet's version history.
+Undo and Redo cover program entries, announcements, [conducting blocks](conducting.md#blocks) and scripts since the page was opened. Older mistakes: the sheet's version history.
 
 - While typing, Ctrl/Cmd+Z is the browser's own. Outside a field it is ours. Phones use the button.
 - One step is one field edit, add, remove, move or week type change, however the saves were grouped. A step lists each entry and field with its old and new value.
@@ -59,38 +59,38 @@ Undo and Redo cover program entries, announcements and Bishopric notes since the
 Other people's changes appear within a minute.
 
 - Refresh every 60 seconds while the tab is visible, and when the editor returns to the tab.
-- One request reads the Weeks key column, the open week's rows, Announcements and Config. The bishopric view also reads that week from the Bishopric file. If a row moved, read again. Don't re-read Images or other weeks.
+- One request reads the Weeks key column, the open week's rows, Announcements and Config. The bishopric view also reads that week, Scripts and Config from the Bishopric file. If a row moved, read again. Don't re-read Images or other weeks.
 - When the sign-in has expired, stop refreshing and show "Sign in again".
 - **Leave an entry alone, version included, if it has unsaved changes or is open for editing.** Taking the new version would pass the version check and overwrite the other person's change.
 
 ## Choosing the week
 
-- Default: the upcoming Sunday in the ward's timezone. On a Sunday, today. Skip `noMeeting` weeks.
+- Default: the upcoming Sunday in the ward's timezone. On a Sunday, today. Include weeks without a meeting, because their message has to be published too.
 - A date that isn't a Sunday moves to the next Sunday.
 - Changing weeks updates `?date=` so links and Back work.
-- The public page shows the soonest published Sunday that is today or later, or else the latest past one **(proposed)**.
+- The public page shows the soonest published Sunday that is today or later, or else [this week's activities](announcements.md#during-the-week), or else the latest past program. Members can't switch weeks.
 
-## Bishopric view
+## Settings
 
-The published or draft program plus private notes from the Bishopric file: business (sustainings, releases), confirmations, baby blessings, visiting leaders, and short speaker notes such as "ask again in spring". The [statement to wards](google.md#statement-to-wards) shows beside the notes, asking people to leave out sensitive details.
+`/<ward>/settings`, for program editors: contacts, missionaries, usual chorister and accompanist, announcement sections, look and labels, who can edit, and the flyer.
 
-**That week's chorister and accompanist are always at the top**, so the person conducting can thank them by name. They show even if the ward hides them on the public program, and always come from the latest saved edits, not the published copy, so a last-minute substitute appears without publishing again. If there is no name, say "Nobody this week" or "Not entered" instead of hiding the line.
+**Flyer:** a page to print with the ward's name, the address of its program and a QR code. Search engines don't list the site, so members find it through this or a link from the bishopric. Make the QR code in the browser, never with an outside service.
 
 ## Statistics
 
-Calculated in the browser from the Weeks tab; nothing extra is stored.
+Shown only on the bishopric page. Calculated in the browser from the Weeks tab; nothing extra is stored. This keeps them out of the way, not secret: program editors can open the same past programs.
 
 - For each typed name: last date and all dates, by role (speaker, youth speaker, prayer, musical number).
 - Names match ignoring case and extra spaces. Titles are kept, so "Bishop Jones" and "Brother Jones" count as two names. Removing titles would merge Brother Smith and Sister Smith.
-- Suggestions show a hint such as "last spoke 14 months ago".
+- Name suggestions show a hint such as "last spoke 14 months ago", only to the bishopric.
 - Say "not in the last 5 years", never "never spoken".
 - **Remove from statistics** when someone moves away or dies: add `{ name, hiddenAt }` to the Config `hiddenNames` entry. Statistics and suggestions ignore that name before that date. It can be undone in Settings. Past programs keep the name **(proposed)**.
 
 ## Retention
 
-Keep at least five years. Nothing is deleted automatically.
+Keep programs at least five years, and conducting pages one year **(proposed)**, since they only hold what was said that day. Nothing is deleted automatically.
 
-- Twice a year, after January 1 and July 1, the bishopric view shows a popup if either file has weeks from more than five years before that date. Never on a Sunday (ward's timezone), when someone may be conducting from this page. The oldest data is therefore about five and a half years old, or older if nobody confirms.
+- Twice a year, after January 1 and July 1, the bishopric view shows a popup if there are programs from more than five years before that date, or conducting pages from more than one. Never on a Sunday (ward's timezone), when someone may be conducting from this page. The oldest program is therefore about five and a half years old, or older if nobody confirms.
 - The popup says how many weeks and which dates, with **Delete** and **Not now**. "Not now" asks again on the next visit.
-- Delete removes those weeks from both the Program and Bishopric files. Read the dates again right before deleting, then delete from the bottom row up in one request per file.
+- Delete removes each file's own list of weeks. Read the dates again right before deleting, then delete from the bottom row up in one request per file.
 - Google's version history keeps old data for a while, so never call this permanent erasure.

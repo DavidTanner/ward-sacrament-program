@@ -5,7 +5,7 @@ Each ward has three Google Sheets files, because Google shares per file. The app
 | File | Who | Contents |
 |---|---|---|
 | **Program** | Editors | Tabs: Config, Weeks, Announcements, Images |
-| **Bishopric** | Bishopric only | Tab: Weeks (conducting and speaker notes) |
+| **Bishopric** | Bishopric only | Tabs: Weeks ([conducting blocks](conducting.md#blocks), the script choices for that week), Scripts, Config |
 | **Public** | Anyone with the link can view | The published data only |
 
 Private notes never go in Program or Public, not even hidden.
@@ -23,6 +23,8 @@ Column A is the row's key. Every other cell holds **one entry** as small JSON wi
 | Weeks | Sunday, `2026-12-20` | Week info, each officer, each program item, the published snapshot |
 | Config | `ward`, `theme`, `labels`, `display`, `sections`, `contacts`, `missionaries`, `officers`, `hiddenNames` | One |
 | Announcements | id | One |
+| Scripts (Bishopric file) | id | One: kind, title, text, order, and the set it belongs to (empty for the ward's) |
+| Config (Bishopric file) | `sets` | One: each [set](conducting.md#script-library)'s id and name |
 | Images | id | The image, split across cells. Never edited: a new image gets a new id. |
 
 - **Find the row by its key on every save.** Never reuse a row number from an earlier read: cleanup deletes old rows, which moves the rest up.

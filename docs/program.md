@@ -4,6 +4,9 @@
 
 Types: `regular`, `fast`, `wardConference`, `primary`, `noMeeting`. The type fills in the usual list of entries; editors can then move, add or remove any of them. A fast Sunday has testimonies instead of speakers and musical numbers.
 
+- **Starting type (proposed):** General Conference on the first Sunday of April and October, fast on the first Sunday of other months, otherwise regular. Anyone can change it, such as when conference moves fast Sunday.
+- **`noMeeting` has a reason:** General Conference, Stake Conference (twice a year, chosen on those weeks), or typed, such as for snow. The page shows "No sacrament meeting: General Conference" in place of the program, with announcements and contacts as usual. It has to be published like any week.
+
 Officers are optional and hidden when empty: presiding, conducting, chorister, accompanist.
 
 **Chorister and accompanist come from Settings**, where the ward enters the usual names. A week stores its own name only when it differs.
@@ -33,11 +36,12 @@ Names are typed by hand, including any title ("Sister Mary Evans"), with suggest
 ## Labels and languages
 
 - A ward has a language. Labels ("Opening Hymn") come from one file per language in this repo, never from template text.
+- English first. The homepage says translations are welcome and that we're looking for volunteers to make them.
 - A ward can override any label: Invocation, Benediction, Pianist, Closing Song, Ward Business.
 
 ## Display options
 
-- Which officers the public program shows. The [bishopric view](editing.md#bishopric-view) ignores this for the chorister and accompanist.
+- Which officers the public program shows. The [bishopric view](conducting.md#blocks) ignores this for presiding, chorister and accompanist.
 - Hymns as number and title, number only, or title only.
 - What an empty prayer shows, such as "By Invitation".
 - Cover subtitle and caption.

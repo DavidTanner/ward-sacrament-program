@@ -11,7 +11,8 @@ Read only the file your task links to. Work to do is in [todo/](../todo/README.m
 | [program.md](program.md) | Weeks, program entries, labels, hymns, contacts, missionaries |
 | [announcements.md](announcements.md) | Text format, dates, sections, styles |
 | [templates.md](templates.md) | Templates, themes, print layouts, images, seasonal looks |
-| [editing.md](editing.md) | Weekly flow, editing on the program, saving, undo, refresh, publishing, bishopric view, statistics, retention |
+| [editing.md](editing.md) | Weekly flow, editing on the program, saving, undo, refresh, publishing, statistics, retention |
+| [conducting.md](conducting.md) | The bishopric's page: blocks, script library, conduct mode, working without internet |
 | [google.md](google.md) | Sign-in, permissions, inviting editors, ward setup |
 | [open-questions.md](open-questions.md) | Undecided items and the default to use meanwhile |
 

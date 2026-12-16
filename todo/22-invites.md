@@ -3,7 +3,7 @@
 Needs: 02, 20
 Read: [google.md](../docs/google.md#inviting-an-editor)
 
-- Invite by email and role, sharing the right files.
+- In Settings, invite by email and role, sharing the right files.
 - List who has access, and remove someone from all of the ward's files.
 - First visit by an invited person: pick the files once, then the app finds them itself.
 
