@@ -1,0 +1,94 @@
+# Conducting page
+
+`/<ward>/bishopric`, for the bishopric only. It holds what will be said while conducting and nothing else: no tracking, no history, no notes about people. The [statement to wards](google.md#statement-to-wards) shows while editing.
+
+It has three views ([mockups](mockups/README.md)): **Prepare** (fill in the week), **Scripts** (the [library](#script-library)) and **Conduct** (read). On the Sunday itself it opens in Conduct.
+
+## Blocks
+
+The page is one list: the program's items, with blocks added between them. Blocks are entries in the Bishopric file, so saving, undo and refresh work as in [editing.md](editing.md#saving).
+
+| Block | Fields |
+|---|---|
+| Welcome | Visiting leaders, optional. Acknowledges who is presiding, from the program |
+| Thank the music | None: uses that week's chorister and accompanist |
+| Releases, sustainings | Name and calling, [one or more](#lists-of-names) |
+| Ordinations, new members | Names |
+| Baby blessing, confirmation | Name, who is giving it |
+| Fast Sunday, holiday | Wording only |
+| Anything else | Heading and text |
+
+- The week type adds the usual blocks, such as Fast Sunday. Editors add, remove and move the rest.
+- A block's `order` uses the same numbers as the program's items, so removing a program item never loses a block.
+- Names in both files always come from the **latest saved edits**, not the published copy. A last-minute substitute shows without publishing again.
+- **Who is presiding, the chorister and the accompanist are always at the top of Prepare and Conduct**, each on its own line, with or without the welcome and thank-you blocks, and even if the ward hides them on the public program. Without a name, say "Nobody this week" or "Not entered".
+
+## Script library
+
+A script is the wording for one kind of block or program item, with blanks for the names: "We'll now sing {hymn}...". There can be several for one kind, such as a short and a long welcome. The library has three groups:
+
+- **Built-in:** come with the app, in the [language files](program.md#labels-and-languages). They can't be changed, only copied. The owner approves them. Write our own words, and check sustainings and releases against the Church's handbook.
+- **Ward:** anyone in the bishopric can use and change them.
+- **One set per person:** a set has a name on it, such as "Brother Owen Pruitt", so the bishop and each counselor can have their own. A set doesn't need a script for everything.
+
+**Which set a week uses:** the one whose name matches who is conducting on the program, ignoring case and extra spaces. Prepare shows "Scripts: Brother Owen Pruitt" with a list to choose another. With no match, use the ward's. Two sets can't have the same name.
+
+**Which script a block uses**, first one found:
+
+1. Wording changed for this week only. It keeps its blanks, so a name added later still appears.
+2. A script chosen for this block.
+3. The first one of its kind in the week's set, then in the ward's, then built-in.
+
+- Choosing a script stores its id, so later changes to the script show in that week too. If the script is gone, continue down the list.
+- Choices and changed wording for a program item are stored in the Bishopric file, never in the Program file.
+- "Anything else" has no automatic script: choose one or type the text.
+
+**Writing a script:**
+
+- Buttons insert the blanks that fit its kind. `{people}` is always on a line of its own and becomes the [list of names](#lists-of-names). Mark an unknown blank and hold back only that script until it's fixed; other edits still save.
+- A line in square brackets, such as `[Pause]`, is a direction and not spoken.
+- Scripts are plain text, never HTML.
+- Never include the sacrament prayers or the words of an ordinance. The built-in scripts don't, and the editor says so to the ward.
+
+**Sets are not private.** Google shares the whole file, so everyone in the bishopric can read and change every set. Say so in the library. When someone is released, rename the set or remove it; removing asks first and says how many scripts go with it.
+
+### Lists of names
+
+Nobody words the list. In a release or sustaining block, type a name and a calling; Enter in the calling adds the next row. Rows can be moved and removed. The script supplies the words before and after:
+
+> We have called the following to serve. Please stand as your name is read:
+> - **Sister Hannah Doyle**, Primary teacher
+> - **Brother Peter Lindqvist**, Sunday School president
+>
+> Those in favor of sustaining them, please show it by raising your hand.
+
+- One person per line, in the order entered, with the name bold. In Conduct, the calling goes on its own line under the name. Leave out the comma when there is no calling. Never join people into one sentence: it's hard to read aloud.
+- Built-in scripts use words that fit one person or many ("the following", "them").
+- To sustain someone separately, add another block.
+- Empty rows are ignored. A calling without a name shows "Name not entered".
+
+## Conduct mode
+
+For someone nervous, at a pulpit, holding a phone.
+
+- One column, large text, nothing to edit and **no popups**. The only other control is a small link at the bottom back to Prepare.
+- **Words to say look different from everything else.** What to say is large and dark. What happens ("Opening prayer: Sister Evans") is a smaller heading above it. A direction in the middle, such as "Pause", gets its own small line. Never put spoken words in the small style.
+- One step is current, clearly highlighted, with the next one visible below it. Earlier steps are dimmed. A large **Next** button moves on, and tapping any step jumps there.
+- A long list of names scrolls, with **Next** always in view at the bottom. Never shrink the text to fit.
+- Keep the place through a reload, and keep the screen on (Screen Wake Lock, where the browser has it).
+- **Moving past the first step holds the scripts** for that Sunday, through a reload too. Until then, changes still arrive, because people open the page early. After that, names, program changes and wording changed for this week still update, but a change to the library or to who conducts never rewrites what someone is reading aloud. Going back to Prepare lets the new scripts in.
+- Updates from other people never move the page. Mark a changed step "Updated". If the current step is removed, keep it on screen marked "Removed" until Next.
+- Sign-in lasts about an hour, so updates can stop during a meeting. Show "Not updated since 9:05" quietly, and never ask for sign-in here.
+
+## Without internet
+
+The page must open and work with no connection and no sign-in.
+
+- A service worker, registered only for `/<ward>/bishopric`, keeps the app's files. It is a static file, not a server.
+- Every loaded week from today onward is copied to the device: program and blocks, plus the whole library, so a last-minute change of who conducts works too. Show that copy first, then refresh if online.
+- Connected but not working is as common as no connection. Use the copy after 3 seconds without an answer.
+- Show "Ready without internet, saved 8:42", or a clear warning if it isn't ready.
+- Edits made without internet wait on the device and go through the normal version check later.
+- **Delete each week's copy the first time the app opens after that Sunday**, unless it still has unsaved edits. "Remove from this device" deletes everything at once.
+- The copy can be read by anyone who can unlock the phone, and stays there after someone is removed from the ward's files. Say so on the page and in the privacy policy.
+- Safari can delete a site's stored data after seven days without a visit, so the help page says: open it on Sunday morning before leaving home.

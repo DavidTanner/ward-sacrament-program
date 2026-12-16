@@ -11,7 +11,7 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 
 - Domain: `sacrament.fyi`, registered with Cloudflare.
 - Cloudflare Workers static assets in single-page mode, with no Worker code **(proposed)**. Static requests are free and unlimited.
-- `_headers` sets the Content Security Policy.
+- `_headers` sets the Content Security Policy, and `X-Robots-Tag: noindex` on every page: programs list members' names. Don't also block pages in `robots.txt`, or search engines never see the header.
 
 ## Routes
 
@@ -22,12 +22,13 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 | `/new` | Create a ward's files | Site owner |
 | `/<ward>` | Public program | Anyone |
 | `/<ward>/edit` | Editor with preview | Program editors |
-| `/<ward>/bishopric` | Conducting view with private notes | Bishopric |
+| `/<ward>/settings` | [Settings](editing.md#settings) | Program editors |
+| `/<ward>/bishopric` | [Conducting page](conducting.md) and speaker statistics | Bishopric |
 
 - `edit` and `bishopric` accept `?date=YYYY-MM-DD` (a Sunday).
 - `/<ward>` and `/<ward>/` are the same page.
-- Reserved words can't be ward slugs: `new`, `help`, `privacy`, `about`, `assets`, `wards`, `templates`, `request`, `edit`, `bishopric`.
-- The public page must stay small. Load editor, bishopric and Google sign-in code only on their routes.
+- Reserved words can't be ward slugs: `new`, `help`, `privacy`, `about`, `assets`, `wards`, `templates`, `request`, `edit`, `settings`, `bishopric`.
+- The public page must stay small. Load editor, settings, bishopric and Google sign-in code only on their routes.
 
 ## Dates
 

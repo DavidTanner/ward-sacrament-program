@@ -29,7 +29,7 @@ One Google account, belonging to the site owner, owns every ward's files and the
 
 That makes this account critical:
 
-- **It can open every ward's files, including Bishopric notes.** See [the statement to wards](#statement-to-wards).
+- **It can open every ward's files, including conducting pages.** See [the statement to wards](#statement-to-wards).
 - **Losing it takes every ward offline.** Use two-step verification, saved recovery codes and a recovery contact, and keep [backups](#backups).
 - **Use it only to create wards**, never for everyday editing, because its sign-in can open every ward's files.
 - Only the account that owns a file can delete it, so a ward asks the site owner to delete its data.
@@ -37,7 +37,7 @@ That makes this account critical:
 
 ### Statement to wards
 
-Shown in the privacy policy, the help pages and beside the Bishopric notes. The owner approves the final wording:
+Shown in the privacy policy, the help pages and on the conducting page. The owner approves the final wording:
 
 > Your ward's files are stored in the Google account that runs this site. We won't open or read them unless you ask for help. Routine backups copy them without anyone reading them. Because we could technically open them, please leave out sensitive details, such as why someone was released or declined.
 
