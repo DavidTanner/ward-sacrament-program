@@ -9,9 +9,9 @@ async function show(view: Parameters<typeof demoPage>[0]): Promise<HTMLElement> 
 }
 
 test('each page links to the others and says what it is', async () => {
-  for (const [view, name] of [['sunday', 'Sunday'], ['weekday', 'Weekday']] as const) {
+  for (const [view, name] of [['sunday', 'Sunday'], ['weekday', 'Weekday'], ['edit', 'Editor']] as const) {
     const page = await show(view)
-    expect([...page.querySelectorAll('.demo-bar a')].map(link => link.getAttribute('href'))).toEqual(['/demo', '/demo/weekday'])
+    expect([...page.querySelectorAll('.demo-bar a')].map(link => link.getAttribute('href'))).toEqual(['/demo', '/demo/weekday', '/demo/edit'])
     expect(page.querySelector('[aria-current]')?.textContent).toBe(name)
     expect(page.textContent).toContain('Demo with made-up names.')
     expect(page.textContent).toContain('Maple Hollow Ward')
