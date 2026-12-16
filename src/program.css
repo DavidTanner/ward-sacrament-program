@@ -237,3 +237,90 @@ body {
   font-size: 0.75rem;
   text-align: center;
 }
+
+/* Print: landscape letter, two half-pages per side. Floats, because Safari ignores columns when printing. */
+
+@page {
+  size: letter landscape;
+  margin: 0.5in;
+}
+
+@media print {
+  :root {
+    font-size: 11pt;
+  }
+
+  .program {
+    max-width: none;
+    padding: 0;
+    line-height: 1.4;
+  }
+
+  .program > * {
+    box-sizing: border-box;
+    width: calc(50% - 0.5in);
+  }
+
+  /* The left half. What doesn't fit goes on to the same half of the next side. */
+  .program > :is(.cover:has(+ .rows, + .no-meeting), .announcements:has(+ section)) {
+    float: left;
+  }
+
+  /* The right half. */
+  .program > :is(.rows, .no-meeting, .rows + footer, .no-meeting + footer, .announcements + section, .announcements + section ~ *) {
+    margin-left: calc(50% + 0.5in);
+  }
+
+  .program > :is(.cover, .rows, .no-meeting):has(+ section) {
+    break-after: page;
+  }
+
+  .program li {
+    break-inside: avoid;
+  }
+
+  .program :is(h2, h3) {
+    break-after: avoid;
+  }
+
+  .program .cover {
+    padding: 1.25in 0 0;
+  }
+
+  .program figure {
+    margin: 0 0 2rem;
+  }
+
+  .program img {
+    height: 3in;
+  }
+
+  .program :is(.rows + .rows, section, footer) {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+  }
+
+  .program .rows > li + li {
+    margin-top: 0.5rem;
+  }
+
+  .program > section:not(.contacts + .missionaries) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .program a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .program .announcement a {
+    padding: 0;
+    line-height: inherit;
+  }
+
+  .program .contacts a {
+    min-height: 0;
+  }
+}
