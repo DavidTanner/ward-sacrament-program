@@ -1,7 +1,7 @@
 {
   "name": "ward-sacrament-program",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 15173 --strictPort",
     "build": "node node_modules/@typescript/native/bin/tsc && vite build",
     "preview": "vite preview",
     "lint": "eslint --flag unstable_native_nodejs_ts_config .",
