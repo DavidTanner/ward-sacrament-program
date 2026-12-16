@@ -42,7 +42,7 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 
 Editors sign in on the same site that shows ward data, so injected script could read private files.
 
-- Treat everything read from Google as untrusted. Validate it before use.
+- Treat everything read from Google as untrusted. Validate it before use, with Valibot and the schemas in `src/schema.ts` (what the public page reads) and `src/entries.ts` (what only editors read). Types come from the schemas.
 - Ward text reaches the page only through escaped templates or `textContent`.
 - Templates: no unescaped output (`{{{ }}}`), and no placeholders inside `href`, `src`, `style` or `on*` attributes. A check enforces this.
 - Theme values come from fixed lists, except the accent color, which must be a hex color.

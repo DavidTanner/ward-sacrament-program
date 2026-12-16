@@ -4,7 +4,6 @@ Use the default until the owner decides. Move an answer into the right design fi
 
 | Question | Default |
 |---|---|
-| Validation library | Valibot |
 | Template engine | mustache.js |
 | DOMPurify | Leave out: templates come only from this repo |
 | Does Google give the editor's display name with only `drive.file`? | Test in the spike; otherwise leave out `changedBy` |

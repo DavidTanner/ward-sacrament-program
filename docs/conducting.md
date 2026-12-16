@@ -25,7 +25,7 @@ The page is one list: the program's items, with blocks added between them. Block
 
 ## Script library
 
-A script is the wording for one kind of block or program item, with blanks for the names: "We'll now sing {hymn}...". There can be several for one kind, such as a short and a long welcome. The library has three groups:
+A script is the wording for one kind of block or program item, with blanks for the names: "We'll now sing {hymn}...". There can be several for one kind, such as a short and a long welcome. Ward business, the sacrament, testimonies and the Primary presentation are each a kind of their own. The library has three groups:
 
 - **Built-in:** come with the app, in the [language files](program.md#labels-and-languages). They can't be changed, only copied. The owner approves them. Write our own words, and check sustainings and releases against the Church's handbook.
 - **Ward:** anyone in the bishopric can use and change them.

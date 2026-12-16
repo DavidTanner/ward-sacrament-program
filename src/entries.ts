@@ -1,0 +1,128 @@
+// What the Program and Bishopric files hold: one entry per cell. Never import this from the public page.
+import * as v from 'valibot'
+import { Contact, Display, FORMAT_VERSION, Id, Item, Labels, Missionary, noMeetingReason, OfficerRole, PlainDate, Section, SectionName, Snapshot, Sunday, Theme, Ward, WeekType } from './schema'
+
+/**
+ * Reads one cell, and throws if it isn't valid. The entry keeps fields this app doesn't know.
+ * `v.parse` would drop them, and the next save would then erase what a newer app wrote.
+ */
+export function readEntry<S extends v.GenericSchema>(schema: S, cell: string): v.InferInput<S> {
+  const entry: unknown = JSON.parse(cell)
+  v.assert(schema, entry)
+  return entry
+}
+
+const saved = {
+  id: Id,
+  v: v.pipe(v.number(), v.integer(), v.minValue(0)), // 0 is not saved yet
+  changedAt: v.optional(v.pipe(v.string(), v.isoTimestamp(), v.check(time => v.is(PlainDate, time.slice(0, 10)), 'Not a real date'))),
+  changedBy: v.optional(v.string()),
+}
+const Saved = v.object(saved)
+const Ordered = v.object({ ...saved, order: v.pipe(v.number(), v.finite()) })
+
+// Program file, Weeks tab
+
+export const ItemEntry = v.intersect([Ordered, Item])
+export type ItemEntry = v.InferOutput<typeof ItemEntry>
+
+export const WeekEntry = v.union([
+  ItemEntry,
+  v.intersect([Saved, v.variant('kind', [
+    v.object({ id: v.literal('week'), kind: v.literal('week'), type: WeekType, ...noMeetingReason }),
+    v.object({ id: OfficerRole, kind: v.literal('officer'), name: v.string() }),
+    v.object({ id: v.literal('published'), kind: v.literal('published'), snapshot: Snapshot }),
+  ])]),
+])
+export type WeekEntry = v.InferOutput<typeof WeekEntry>
+
+// Program file, Config and Announcements tabs
+
+export const ConfigEntry = v.intersect([Saved, v.variant('id', [
+  v.object({ id: v.literal('ward'), formatVersion: v.literal(FORMAT_VERSION), ...Ward.entries }),
+  v.object({ id: v.literal('theme'), ...Theme.entries }),
+  v.object({ id: v.literal('labels'), labels: Labels }),
+  v.object({ id: v.literal('display'), ...Display.entries }),
+  v.object({ id: v.literal('sections'), sections: v.array(Section) }),
+  v.object({ id: v.literal('contacts'), contacts: v.array(Contact) }),
+  v.object({ id: v.literal('missionaries'), missionaries: v.array(Missionary) }),
+  v.object({ id: v.literal('officers'), chorister: v.optional(v.string()), accompanist: v.optional(v.string()) }),
+  v.object({ id: v.literal('hiddenNames'), names: v.array(v.object({ name: v.string(), hiddenAt: PlainDate })) }),
+])])
+export type ConfigEntry = v.InferOutput<typeof ConfigEntry>
+
+export const Announcement = v.object({
+  ...saved,
+  section: v.string(), // a section's id
+  text: v.string(),
+  from: Sunday,
+  until: v.optional(PlainDate),
+})
+export type Announcement = v.InferOutput<typeof Announcement>
+
+// Bishopric file, Weeks tab
+
+const scriptChoice = {
+  script: v.optional(Id),
+  wording: v.optional(v.string()), // for this week only; used before `script`
+}
+
+const PeopleKind = v.picklist(['releases', 'sustainings', 'ordinations', 'newMembers'])
+const OrdinanceKind = v.picklist(['babyBlessing', 'confirmation'])
+const WordingKind = v.picklist(['thankMusic', 'fastSunday', 'holiday'])
+
+export const Block = v.intersect([Ordered, v.variant('kind', [
+  v.object({ kind: v.literal('welcome'), visitors: v.optional(v.string()), ...scriptChoice }),
+  v.object({
+    kind: PeopleKind,
+    people: v.array(v.object({ name: v.string(), calling: v.optional(v.string()) })),
+    ...scriptChoice,
+  }),
+  v.object({ kind: OrdinanceKind, name: v.string(), givenBy: v.optional(v.string()), ...scriptChoice }),
+  v.object({ kind: WordingKind, ...scriptChoice }),
+  v.object({ kind: v.literal('other'), heading: v.string(), ...scriptChoice }), // its text is `wording`
+])])
+export type Block = v.InferOutput<typeof Block>
+
+export const ConductingEntry = v.union([
+  Block,
+  v.intersect([Saved, v.variant('kind', [
+    v.object({ kind: v.literal('itemScript'), ...scriptChoice }), // its id is the program item's id
+    v.object({ id: v.literal('set'), kind: v.literal('set'), set: v.string() }), // chosen for the week; empty is the ward's
+  ])]),
+])
+export type ConductingEntry = v.InferOutput<typeof ConductingEntry>
+
+// Bishopric file, Scripts and Config tabs
+
+/** A script is for one kind of block or program item. Each section has its own kind, because they need different words. */
+export const ScriptKind = v.picklist([
+  'welcome',
+  ...PeopleKind.options,
+  ...OrdinanceKind.options,
+  ...WordingKind.options,
+  'other',
+  'hymn',
+  'prayer',
+  'speaker',
+  'musicalNumber',
+  'custom',
+  ...SectionName.options,
+])
+export type ScriptKind = v.InferOutput<typeof ScriptKind>
+
+export const Script = v.object({
+  ...Ordered.entries,
+  kind: ScriptKind,
+  title: v.string(),
+  text: v.string(),
+  set: v.string(), // empty is the ward's
+})
+export type Script = v.InferOutput<typeof Script>
+
+export const ScriptSets = v.object({
+  ...saved,
+  id: v.literal('sets'),
+  sets: v.array(v.object({ id: Id, name: v.string() })),
+})
+export type ScriptSets = v.InferOutput<typeof ScriptSets>

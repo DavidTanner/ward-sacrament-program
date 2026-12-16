@@ -64,4 +64,6 @@ It contains the ward settings the page needs, the images in use, and the publish
 
 ## Format version
 
-The Config `ward` entry and the Public document carry a format version. Upgrade older data when reading. If the data is newer than the app, refuse to save and ask the editor to reload.
+The Config `ward` entry and the Public document carry a format version. Upgrade older data when reading. If the data is newer than the app, refuse to save and ask the editor to reload. Check the version before validating, since newer data may not fit the older schemas.
+
+Adding an optional field needs no new version: an older app keeps fields it doesn't know when it saves an entry. Anything else does, including a new `kind` or a new choice in a list. The Public document is the opposite: fields the app doesn't list are dropped, so nothing private gets in. A new field can go missing there after an older app publishes, until a current one publishes again.
