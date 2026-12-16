@@ -70,7 +70,10 @@ If the site owner can no longer run the app, each ward's files are transferred t
 
 1. Anyone can request a ward: ward name, unit number, slug, timezone, language.
 2. The site owner finds the bishop, confirms the request, and asks which Google account the bishop will use. It can use any email address, not only Gmail. A personal account is safer than a work or school one.
-3. The owner opens `/new`, signed in as the app's account, and enters those details. The app creates and tags the three files, makes Public viewable by link, and shares all three with the bishop.
+3. The owner opens `/new`, signed in as the app's account, and enters those details and the bishop's account, but not the unit number: nothing stores it. The app creates and tags the three files, makes Public viewable by link, and shares all three with the bishop.
+   - The bishop gets one email, with the link `/<slug>/edit#program=<id>&bishopric=<id>&public=<id>`.
+   - After a failure, enter the same details again: the app uses the files that are there and does what is missing.
+   - It stops if the files are shared with anyone else or belong to a ward with another name. Otherwise a second ward with the same slug would open the first one's private files to its bishop.
 4. The owner adds `public/wards/<slug>.json` by pull request. It holds only `{"publicFileId": "<id>"}`, and the site serves it as `/wards/<slug>.json`. Checks run; merging makes it live.
    - Every pull request, and `npm test`, checks the names and contents of all ward files without asking Google. Nothing else can be in that folder, and two wards can't have the same Public file.
    - Only the Public files of wards the pull request adds or changes are read, so another ward's broken sheet blocks nobody. An empty one passes: nothing is published yet. If Google is down, run the check again later.

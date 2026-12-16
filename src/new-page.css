@@ -1,0 +1,26 @@
+.new-ward label {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.new-ward :is(input, button) {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  font: inherit;
+}
+
+.new-ward input {
+  display: block;
+  width: 100%;
+  padding: 0 0.5rem;
+}
+
+.new-ward button {
+  padding: 0 1.5rem;
+}
+
+.new-ward output {
+  display: block;
+  margin: 1rem 0;
+  white-space: pre-line;
+}

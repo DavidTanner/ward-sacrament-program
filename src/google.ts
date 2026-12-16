@@ -65,6 +65,10 @@ export async function userName(): Promise<string> {
   return (await signedIn()).name
 }
 
+export async function userEmail(): Promise<string> {
+  return (await signedIn()).email
+}
+
 async function send(token: string, url: GoogleUrl, method: string, body: unknown): Promise<unknown> {
   const response = await fetch(url, {
     method,
