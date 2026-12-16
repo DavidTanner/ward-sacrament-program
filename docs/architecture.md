@@ -44,7 +44,8 @@ Editors sign in on the same site that shows ward data, so injected script could 
 
 - Treat everything read from Google as untrusted. Validate it before use, with Valibot and the schemas in `src/schema.ts` (what the public page reads) and `src/entries.ts` (what only editors read). Types come from the schemas.
 - Ward text reaches the page only through escaped templates or `textContent`.
-- Templates: no unescaped output (`{{{ }}}`), and no placeholders inside `href`, `src`, `style` or `on*` attributes. A check enforces this.
+- Templates: only `{{name}}`, `{{#name}}`, `{{^name}}` and `{{/name}}`, so no unescaped output, partials or changed delimiters. Inside a tag, a placeholder goes only in a quoted `data-*`, `class` or `datetime` attribute. Addresses and theme values are set in code. `src/templates.test.ts` enforces this.
+- No DOMPurify: templates come only from this repo.
 - Theme values come from fixed lists, except the accent color, which must be a hex color.
 - Ward images must be `data:image/jpeg` or `data:image/webp`.
 - Links must be `https:`. Directory links are rebuilt in code from validated parts ([program.md](program.md#contacts)).

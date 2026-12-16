@@ -1,0 +1,224 @@
+// @vitest-environment jsdom
+import { expect, test } from 'vitest'
+import en from './languages/en'
+import { renderProgram } from './render'
+import { sample } from './sample'
+import type { Display, Item, PublicDocument } from './schema'
+
+type Week = PublicDocument['weeks'][number]
+
+/** The sample with changes, rendered. */
+async function render(change: (data: PublicDocument, week: Week) => void = () => undefined, prompts = false) {
+  const data = structuredClone(sample)
+  const [week] = data.weeks
+  if (!week) throw new Error('The sample has no week')
+  change(data, week)
+  return renderProgram(data, week, prompts)
+}
+
+const textOf = (element: Element | null | undefined) => element?.textContent.replace(/\s+/g, ' ').trim()
+const texts = (page: Element, selector: string) => [...page.querySelectorAll(selector)].map(textOf)
+
+/** The rows for one item, as text, such as "Speaker|Sister Joanna Reyes|Finding peace". */
+async function renderItem(item: Item, display: Partial<Display> = {}, prompts = false) {
+  const page = await render((data, week) => {
+    Object.assign(data.display, display, { officers: [] })
+    week.items = [item]
+  }, prompts)
+  return [...page.querySelectorAll('.rows > li')].map(row => texts(row, '.label, .value, .below, h2').join('|'))
+}
+
+test('the sample shows everything, in order', async () => {
+  const page = await render()
+  expect(page.lang).toBe('en')
+  expect(page.style.getPropertyValue('--accent')).toBe('#2F5447')
+  expect(texts(page, 'h1, .ward, .date, figcaption')).toEqual(['Evening in the hollow', 'Sacrament Meeting', 'Maple Hollow Ward', 'January 17, 2027'])
+  expect(page.querySelector('img')?.src).toBe(sample.images[0]?.data)
+  expect(texts(page, '.row')).toEqual([
+    'Presiding Bishop Daniel Hartwell',
+    'Conducting Brother Owen Pruitt',
+    'Chorister Sister Lena Marsh',
+    'Accompanist Brother Theo Vance',
+    'Opening Hymn 2, The Spirit of God',
+    'Invocation Sister Clara Whitlock',
+    'Sacrament Hymn 193, I Stand All Amazed',
+    'Youth Speaker Miles Anders',
+    'Speaker Sister Joanna Reyes',
+    'Musical Number Ward Choir',
+    'Narrator Brother Elias Moreno',
+    'Speaker Brother Samuel Okoro',
+    'Closing Hymn 152, God Be with You Till We Meet Again',
+    'Benediction By Invitation',
+  ])
+  expect(texts(page, 'h2, h3')).toEqual([
+    'Ward Business',
+    'Administration of the Sacrament',
+    'Announcements',
+    'Events This Week',
+    'Save the Dates',
+    'Contacts',
+    'Missionaries',
+  ])
+  expect(page.querySelectorAll('.announcement')).toHaveLength(4)
+  expect(page.querySelector('.announcement a')?.getAttribute('href')).toBe('https://example.com/potluck')
+  expect([...page.querySelectorAll('.contacts a')].map(link => [link.textContent, link.getAttribute('href')])[3]).toEqual([
+    'Stake Young Women',
+    'https://directory.churchofjesuschrist.org/organizations/7654321/00000000-0000-4000-8000-000000000004',
+  ])
+  expect(texts(page, '.contacts .note')).toEqual(['Contact the executive secretary for appointments.'])
+  expect(texts(page, '.missionaries li')).toEqual([
+    'Elder Jonah Reyes, Peru Lima North Mission Home in March',
+    'Sister Amelia Frost, Japan Sapporo Mission',
+  ])
+  expect(textOf(page.lastElementChild)).toBe(en.notOfficial)
+})
+
+test('the page is in the ward\'s language', async () => {
+  const page = await render((data) => {
+    data.ward.language = 'es'
+  })
+  expect(page.lang).toBe('es')
+  expect(texts(page, '.date')).toEqual(['17 de enero de 2027'])
+})
+
+test('ward text containing HTML or template tags is displayed as text', async () => {
+  const attack = '"><img src=x onerror=alert(1)><script>alert(1)</script>{{{labels}}}\' onclick=alert(1) &amp;'
+  const replaceText = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(replaceText)
+    if (typeof value !== 'object' || value === null) return value
+    const kept = ['date', 'type', 'kind', 'role', 'timeZone', 'language', 'theme', 'display', 'images', 'unit', 'orgId', 'until', 'section']
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) =>
+      [key, typeof inner === 'string' && !kept.includes(key) ? attack : kept.includes(key) ? inner : replaceText(inner)]))
+  }
+  const page = await render((data, week) => {
+    Object.assign(data, replaceText({ ...data, weeks: [] }))
+    Object.assign(data.display, { emptyPrayer: attack, coverSubtitle: attack, coverCaption: attack })
+    Object.assign(data.labels, Object.fromEntries(Object.keys(en).map(key => [key, attack])))
+    // A section item's name is from a fixed list.
+    const items = week.items.map(item => item.kind === 'section' ? item : replaceText(item) as Item)
+    Object.assign(week, replaceText({ officers: week.officers, sections: week.sections }), { items })
+  })
+  expect(page.querySelectorAll('script, [onclick], [onerror]')).toHaveLength(0)
+  expect(page.querySelectorAll('img')).toHaveLength(1) // the cover
+  for (const selector of ['h1', '.ward', 'figcaption', '.label', '.text', '.below', 'h2', 'h3', '.announcement', '.contacts a', '.contacts .note', '.missionaries span', '.missionaries .note']) {
+    expect(textOf(page.querySelector(selector)), selector).toBe(attack)
+  }
+  expect(page.querySelector<HTMLElement>('.announcement')?.dataset.entry).toBe(attack)
+})
+
+test('each field has its entry id and field name', async () => {
+  const page = await render()
+  const field = (entry: string, name: string) => textOf(page.querySelector(`[data-entry="${entry}"][data-field="${name}"]`))
+  expect(field('presiding', 'name')).toBe('Bishop Daniel Hartwell')
+  expect(field('openingHymn', 'number')).toBe('2')
+  expect(field('openingHymn', 'title')).toBe('The Spirit of God')
+  expect(field('openingPrayer', 'name')).toBe('Sister Clara Whitlock')
+  expect(field('business', 'name')).toBe('Ward Business')
+  expect(field('speaker1', 'name')).toBe('Sister Joanna Reyes')
+  expect(field('speaker1', 'topic')).toBe('Finding peace in small things')
+  expect(field('musicalNumber', 'performers')).toBe('Ward Choir')
+  expect(field('musicalNumber', 'title')).toBe('Come, Come, Ye Saints')
+  expect(field('k3f', 'label')).toBe('Narrator')
+  expect(field('k3f', 'text')).toBe('Brother Elias Moreno')
+  expect(field('a2', 'text')).toContain('Temple night')
+  expect(field('contacts', 'label')).toBe('Bishopric')
+  expect(field('missionaries', 'mission')).toBe('Peru Lima North Mission')
+  expect(field('ward', 'name')).toBe('Maple Hollow Ward')
+})
+
+const hymn = (number: number | undefined, title: string): Item => ({ id: 'h', kind: 'hymn', role: 'opening', number, title })
+
+test.each([
+  ['numberAndTitle', 2, 'Title', ['Opening Hymn|2, Title']],
+  ['numberAndTitle', undefined, 'Title', ['Opening Hymn|Title']],
+  ['numberAndTitle', 2, '', ['Opening Hymn|2']],
+  ['numberAndTitle', undefined, ' ', []],
+  ['number', 2, 'Title', ['Opening Hymn|2']],
+  ['number', undefined, 'Title', ['Opening Hymn|Title']],
+  ['number', undefined, '', []],
+  ['title', 2, 'Title', ['Opening Hymn|Title']],
+  ['title', 2, '', ['Opening Hymn|2']],
+  ['title', undefined, '', []],
+] as const)('hymns shown as %s: number %s, title %j', async (hymns, number, title, rows) => {
+  expect(await renderItem(hymn(number, title), { hymns })).toEqual(rows)
+})
+
+test.each<[string, Item, string[]]>([
+  ['a speaker without a topic', { id: 'x', kind: 'speaker', name: 'A' }, ['Speaker|A']],
+  ['a topic without a speaker', { id: 'x', kind: 'speaker', name: '', topic: 'T' }, ['Speaker|T']],
+  ['an empty speaker', { id: 'x', kind: 'speaker', name: ' ' }, []],
+  ['a title without performers', { id: 'x', kind: 'musicalNumber', performers: '', title: 'T' }, ['Musical Number|T']],
+  ['a custom entry without text', { id: 'x', kind: 'custom', label: 'Narrator', text: '' }, []],
+  ['a custom entry without a label', { id: 'x', kind: 'custom', label: '', text: 'T' }, ['|T']],
+])('%s', async (_, item, rows) => {
+  expect(await renderItem(item)).toEqual(rows)
+})
+
+test('a prayer without a name shows the ward\'s text, or is hidden', async () => {
+  const prayer: Item = { id: 'p', kind: 'prayer', role: 'opening', name: ' ' }
+  expect(await renderItem(prayer, { emptyPrayer: 'By Invitation' })).toEqual(['Invocation|By Invitation'])
+  expect(await renderItem(prayer, { emptyPrayer: undefined })).toEqual([])
+})
+
+test('prompts take the place of empty fields, and only of those', async () => {
+  expect(await renderItem(hymn(undefined, ''), {}, true)).toEqual(['Opening Hymn|Add number, Add title'])
+  expect(await renderItem({ id: 'p', kind: 'prayer', role: 'closing' }, {}, true)).toEqual(['Benediction|Add Benediction'])
+  expect(await renderItem({ id: 's', kind: 'speaker', name: 'A' }, {}, true)).toEqual(['Speaker|A|Add topic'])
+  expect(await renderItem({ id: 'c', kind: 'custom', label: '', text: '' }, {}, true)).toEqual(['Add label|Add text'])
+
+  const page = await render((_, week) => {
+    week.officers = { presiding: 'A' }
+  }, true)
+  expect(page.querySelector('[data-entry="presiding"]')?.className).toBe('')
+  const prompt = page.querySelector('[data-entry="chorister"][data-field="name"]')
+  expect([prompt?.className, prompt?.textContent]).toEqual(['prompt', 'Add Chorister'])
+})
+
+test('only the officers the ward shows, and no list when all are empty', async () => {
+  const some = await render((data) => {
+    data.display.officers = ['chorister', 'presiding']
+  })
+  expect(texts(some, '.rows:first-of-type .label')).toEqual(['Presiding', 'Chorister'])
+  const none = await render((_, week) => {
+    week.officers = { chorister: '', presiding: ' ' }
+  })
+  expect(none.querySelectorAll('.rows')).toHaveLength(1)
+})
+
+test.each([
+  ['generalConference', 'old text', 'No sacrament meeting: General Conference'],
+  ['other', 'Snow', 'No sacrament meeting: Snow'],
+  ['other', undefined, 'No sacrament meeting'],
+  [undefined, undefined, 'No sacrament meeting'],
+] as const)('no meeting, with reason %s and text %s', async (reason, reasonText, message) => {
+  const page = await render((_, week) => {
+    Object.assign(week, { type: 'noMeeting', reason, reasonText })
+  })
+  expect(texts(page, '.no-meeting')).toEqual([message])
+  expect(page.querySelector('.rows')).toBeNull()
+  expect(page.querySelectorAll('.announcements, .contacts, .missionaries')).toHaveLength(3)
+})
+
+test('empty parts are hidden', async () => {
+  const page = await render((data, week) => {
+    data.contacts = []
+    data.missionaries = []
+    data.display = { officers: [], hymns: 'title' }
+    week.items = []
+    week.sections = [{ id: 's', heading: 'Empty', announcements: [{ id: 'a', text: ' \n' }] }]
+    week.theme.cover = 'missing'
+  })
+  expect([...page.children].map(part => part.className || part.localName)).toEqual(['cover', 'footer'])
+  expect(page.querySelector('figure')).toBeNull()
+  expect(texts(page, 'h1')).toEqual(['Maple Hollow Ward'])
+})
+
+test('a section with nothing to show is hidden, and a heading is optional', async () => {
+  const page = await render((_, week) => {
+    week.sections = [
+      { id: 's1', announcements: [{ id: 'a1', text: 'One' }, { id: 'blank', text: '' }, { id: 'a2', text: 'Two' }] },
+      { id: 's2', heading: 'Nothing', announcements: [] },
+    ]
+  })
+  expect(texts(page, '.announcements :is(h2, h3, li)')).toEqual(['Announcements', 'One', 'Two'])
+})

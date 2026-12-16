@@ -38,14 +38,14 @@ Names are typed by hand, including any title ("Sister Mary Evans"), with suggest
 - A ward has a language. Labels ("Opening Hymn") come from one file per language in `src/languages/`, never from template text. Each file loads only when used, except English, which is always there.
 - `pt-BR` uses its own file, or else `pt`. A label missing from the file shows in English.
 - English first. The homepage says translations are welcome and that we're looking for volunteers to make them.
-- A ward can override any label: Invocation, Benediction, Pianist, Closing Song. A blank override means the standard wording, not a hidden label.
+- A ward can override any label (Invocation, Benediction, Pianist, Closing Song) except the "Not an official publication" notice, which is this site's own. A blank override means the standard wording, not a hidden label.
 
 ## Display options
 
 - Which officers the public program shows. The [bishopric view](conducting.md#blocks) ignores this for presiding, chorister and accompanist.
-- Hymns as number and title, number only, or title only.
+- Hymns as number and title, number only, or title only. A hymn without the chosen part shows the other one.
 - What an empty prayer shows, such as "By Invitation".
-- Cover subtitle and caption.
+- Cover subtitle and caption. The caption shows only with a cover image.
 
 ## Hymns
 

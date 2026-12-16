@@ -1,0 +1,145 @@
+// Turns published data into the program page. Templates and their rules are in docs/templates.md.
+import Mustache from 'mustache'
+import { announcementText } from './announcement-text'
+import { formatDate } from './dates'
+import { directoryLink } from './directory-link'
+import { chooseLabels, loadLanguage, type LabelKey } from './labels'
+import './program.css'
+import { OfficerRole, type Item, type PublicDocument, type Theme } from './schema'
+
+type Week = PublicDocument['weeks'][number]
+type Labels = Record<LabelKey, string>
+
+const templates = import.meta.glob<string>('./templates/*.html', { query: '?raw', import: 'default' })
+
+/** The segments of each preset, in page order. */
+const presets: Record<Theme['preset'], string[]> = { classic: ['cover', 'program', 'footer'] }
+
+/** With `prompts`, for the editor, an empty field of the week shows text such as "Add Closing Prayer" instead of being hidden. */
+export async function renderProgram(data: PublicDocument, week: Week, prompts = false): Promise<HTMLElement> {
+  const [language, ...segments] = await Promise.all([
+    loadLanguage(data.ward.language),
+    ...presets[week.theme.preset].map(name => templates[`./templates/${name}.html`]?.()),
+  ])
+  const view = programView(data, week, chooseLabels(data.labels, language), prompts)
+  const template = document.createElement('template')
+  template.innerHTML = Mustache.render(segments.join(''), view)
+
+  const page = document.createElement('div')
+  page.className = 'program'
+  page.lang = data.ward.language
+  page.style.setProperty('--accent', week.theme.accent)
+  page.append(template.content)
+
+  // Addresses never go through a template: escaping doesn't make an address safe.
+  page.querySelector('.cover img')?.setAttribute('src', view.cover?.data ?? '')
+  for (const [index, link] of page.querySelectorAll<HTMLAnchorElement>('.contacts a').entries()) {
+    const contact = view.contacts?.list[index]
+    if (contact) link.href = directoryLink(contact)
+  }
+  const texts = view.announcements?.sections.flatMap(section => section.items) ?? []
+  for (const [index, item] of page.querySelectorAll('.announcement').entries()) {
+    item.append(announcementText(texts[index]?.text ?? ''))
+  }
+  return page
+}
+
+interface Field { entry: string, field: string, text: string, style: string }
+
+// A template reads a name it can't find from the object around it, so each object lists every name, even when empty.
+interface Row { heading?: Field, label: string, customLabel?: Field, value: (Field & { before: string })[], below: Field[] }
+
+function programView(data: PublicDocument, week: Week, labels: Labels, prompts: boolean) {
+  const { display, ward } = data
+  const noMeeting = week.type === 'noMeeting'
+
+  /** One field, or none if it's empty. `name` is for its prompt. */
+  function show(entry: string, field: string, text: string | undefined, name: string): Field[] {
+    if (text?.trim()) return [{ entry, field, text, style: '' }]
+    return prompts ? [{ entry, field, text: `Add ${name}`, style: 'prompt' }] : []
+  }
+
+  /** No row if nothing is filled in. The first line with text is beside the label, and the others are below. */
+  function row(label: string, lines: Field[][], customLabel?: Field): Row[] {
+    const [value, ...below] = lines.filter(line => line.length > 0)
+    if (!value) return []
+    return [{
+      heading: undefined,
+      label,
+      customLabel,
+      value: value.map((field, index) => ({ ...field, before: index > 0 ? ', ' : '' })),
+      below: below.flat(),
+    }]
+  }
+
+  function itemRow(item: Item): Row[] {
+    const { id } = item
+    switch (item.kind) {
+      case 'hymn': {
+        const number = item.number?.toString()
+        const { title } = item
+        const { hymns } = display
+        // A hymn without the part the ward shows, such as one with no number, shows the other part.
+        const hasNumber = hymns !== 'title' || !title.trim()
+        const hasTitle = hymns !== 'number' || !number
+        return row(labels[`${item.role}Hymn`], [[
+          ...hasNumber ? show(id, 'number', number, 'number') : [],
+          ...hasTitle ? show(id, 'title', title, 'title') : [],
+        ]])
+      }
+      case 'prayer': {
+        const label = labels[`${item.role}Prayer`]
+        return row(label, [show(id, 'name', item.name?.trim() || (prompts ? '' : display.emptyPrayer), label)])
+      }
+      case 'speaker': {
+        const label = item.youth ? labels.youthSpeaker : labels.speaker
+        return row(label, [show(id, 'name', item.name, label), show(id, 'topic', item.topic, 'topic')])
+      }
+      case 'musicalNumber':
+        return row(labels.musicalNumber, [
+          show(id, 'performers', item.performers, labels.musicalNumber),
+          show(id, 'title', item.title, 'title'),
+        ])
+      case 'section':
+        return [{ heading: { entry: id, field: 'name', text: labels[item.name], style: '' }, label: '', value: [], below: [] }]
+      case 'custom':
+        return row('', [show(id, 'text', item.text, 'text')], show(id, 'label', item.label, 'label')[0])
+    }
+  }
+
+  function reason(): Field[] {
+    if (week.reason === 'other') return show('week', 'reasonText', week.reasonText, 'reason')
+    return show('week', 'reason', week.reason && labels[week.reason], 'reason')
+  }
+
+  const officers = OfficerRole.options
+    .filter(role => display.officers.includes(role))
+    .flatMap(role => row(labels[role], [show(role, 'name', week.officers[role], labels[role])]))
+  const sections = week.sections
+    .map(({ heading, announcements }) => ({
+      heading: heading?.trim(),
+      items: announcements.filter(({ text }) => text.trim()),
+    }))
+    .filter(({ items }) => items.length > 0)
+  const contacts = data.contacts
+    .filter(({ label }) => label.trim())
+    .map(contact => ({ ...contact, note: contact.note?.trim() }))
+  const missionaries = data.missionaries
+    .filter(({ name }) => name.trim())
+    .map(({ name, mission, details }) => ({ name, mission: mission.trim(), details: details?.trim() }))
+
+  return {
+    labels,
+    cover: data.images.find(({ id }) => id === week.theme.cover),
+    caption: display.coverCaption?.trim(),
+    subtitle: display.coverSubtitle?.trim(),
+    ward: ward.name,
+    date: week.date,
+    longDate: formatDate(week.date, ward.language),
+    noMeeting: noMeeting && { reason: reason() },
+    lists: noMeeting ? [] : [officers, week.items.flatMap(itemRow)].filter(rows => rows.length > 0).map(rows => ({ rows })),
+    announcements: sections.length > 0 ? { sections } : undefined,
+    contacts: contacts.length > 0 ? { list: contacts } : undefined,
+    missionaries: missionaries.length > 0 ? { list: missionaries } : undefined,
+  }
+}

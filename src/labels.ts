@@ -23,12 +23,16 @@ export async function loadLanguage(language: string, files = languageFiles): Pro
   }
 }
 
-/** Every label: the ward's own wording, then its language, then English. A blank override counts as none. */
+/**
+ * Every label: the ward's own wording, then its language, then English. A blank override counts as none.
+ * `notOfficial` is this site's own notice, so a ward can't change it.
+ */
 export function chooseLabels(overrides: Labels, language: LanguageFile): Record<LabelKey, string> {
   const labels = { ...en }
   // Only our own keys are read, so an unknown one in the ward's data, such as `constructor`, does nothing.
   for (const key of Object.keys(en) as LabelKey[]) {
-    labels[key] = overrides[key]?.trim() || language[key] || en[key]
+    const override = key === 'notOfficial' ? '' : overrides[key]?.trim()
+    labels[key] = override || language[key] || en[key]
   }
   return labels
 }
