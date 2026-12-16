@@ -35,9 +35,10 @@ Names are typed by hand, including any title ("Sister Mary Evans"), with suggest
 
 ## Labels and languages
 
-- A ward has a language. Labels ("Opening Hymn") come from one file per language in this repo, never from template text.
+- A ward has a language. Labels ("Opening Hymn") come from one file per language in `src/languages/`, never from template text. Each file loads only when used, except English, which is always there.
+- `pt-BR` uses its own file, or else `pt`. A label missing from the file shows in English.
 - English first. The homepage says translations are welcome and that we're looking for volunteers to make them.
-- A ward can override any label: Invocation, Benediction, Pianist, Closing Song, Ward Business.
+- A ward can override any label: Invocation, Benediction, Pianist, Closing Song. A blank override means the standard wording, not a hidden label.
 
 ## Display options
 
