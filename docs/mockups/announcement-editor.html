@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Maple Hollow Ward — Sacrament Meeting Program</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Public+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#2F5447",
+            "background-light": "#f6f7f7",
+            "background-dark": "#161c1a",
+          },
+          fontFamily: {
+            "display": ["Public Sans"],
+            "serif-program": ["Newsreader", "Georgia", "serif"]
+          },
+          borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: "Public Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-program {
+      font-family: "Newsreader", Georgia, serif;
+    }
+    .dotted-leader {
+      flex: 1 1 auto;
+      border-bottom: 1.5px dotted #a8a29e;
+      margin: 0 0.65rem 0.35rem 0.65rem;
+      min-width: 1.5rem;
+    }
+  </style>
+</head>
+<body class="bg-background-light text-stone-900 min-h-screen flex flex-col">
+<!-- Top Bar -->
+<header class="sticky top-0 z-20 bg-white border-b border-stone-200 w-full h-12 px-5 flex items-center justify-between">
+<!-- Left: Ward Name & Week Selector -->
+<div class="flex items-center gap-4">
+<span class="text-sm font-semibold text-stone-900 tracking-tight">Maple Hollow Ward</span>
+<span aria-hidden="true" class="h-4 w-px bg-stone-200"></span>
+<div class="flex items-center gap-1">
+<button aria-label="Previous week" class="h-8 px-2 text-sm text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors" id="prev-week-btn" type="button">&lt;</button>
+<span class="text-sm text-stone-800 font-medium px-1.5" id="current-week-label">Sunday, January 17, 2027</span>
+<button aria-label="Next week" class="h-8 px-2 text-sm text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors" id="next-week-btn" type="button">&gt;</button>
+</div>
+<select aria-label="Week type" class="h-8 pl-2.5 pr-7 text-xs font-medium text-stone-700 bg-white border border-stone-200 rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+<option selected="" value="regular">Regular</option>
+<option value="fast">Fast &amp; Testimony</option>
+<option value="ward-conference">Ward Conference</option>
+<option value="stake-conference">Stake Conference</option>
+</select>
+</div>
+<!-- Middle: Quiet Status -->
+<div class="flex items-center">
+<span class="text-xs text-stone-500" id="save-status">Saved</span>
+</div>
+<!-- Right: Actions -->
+<div class="flex items-center gap-2">
+<button class="h-8 px-2.5 text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors" type="button">Undo</button>
+<button class="h-8 px-2.5 text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors" type="button">Redo</button>
+<button class="h-8 px-3 text-xs font-medium text-stone-700 border border-stone-200 bg-white hover:bg-stone-50 rounded transition-colors" type="button">Preview</button>
+<div aria-hidden="true" class="h-4 w-px bg-stone-200 mx-1"></div>
+<button class="h-8 px-4 text-xs font-medium text-white bg-primary hover:opacity-95 rounded transition-opacity" id="publish-btn" type="button">Publish</button>
+<span class="text-xs text-amber-700 pl-1" id="publish-status">Changed since published</span>
+</div>
+</header>
+<!-- Main Workspace -->
+<div class="flex-1 flex min-h-0">
+<!-- Center: Printed Program Sheet -->
+<main class="flex-1 overflow-y-auto py-10 px-6">
+<article class="max-w-[640px] w-full mx-auto bg-white border border-stone-200 px-12 py-14 font-program text-stone-900"><div class="space-y-3.5 text-[17px] leading-relaxed"><div class="flex items-baseline"><span class="text-stone-700 shrink-0">Closing Hymn</span><span aria-hidden="true" class="dotted-leader"></span><span class="text-stone-900 shrink-0">152, God Be with You Till We Meet Again</span></div><div class="flex items-baseline"><span class="text-stone-700 shrink-0">Benediction</span><span aria-hidden="true" class="dotted-leader"></span><span class="text-stone-900 shrink-0">Brother Peter Lindqvist</span></div></div><section class="mt-10 pt-8 border-t border-stone-200"><h2 class="text-xs font-display uppercase tracking-[0.18em] text-primary font-medium text-center mb-6">Announcements</h2><div class="space-y-6 text-[17px] leading-relaxed"><div><h3 class="text-xs font-display uppercase tracking-wider text-stone-400 font-medium mb-3" style="color: #3F4A45;">Events This Week</h3><div class="space-y-4"><div><p class="text-stone-900"><strong class="font-semibold">Youth activity</strong> Wednesday at 7:00 p.m. in the gym. Bring a board game.</p><p class="text-xs font-display text-stone-500 mt-1">Shows Jan 10 to Jan 20</p></div><div><p class="text-stone-900"><strong class="font-semibold">Temple night</strong> Friday at 6:30 p.m. Meet in the foyer.</p><p class="text-xs font-display text-stone-500 mt-1">Shows Jan 17 to Jan 23</p></div></div></div><div><h3 class="text-xs font-display uppercase tracking-wider text-stone-400 font-medium mb-3" style="color: #3F4A45;">Save the Dates</h3><div class="my-2 -mx-4 px-4 py-3.5 rounded border border-primary/50 bg-primary/[0.03]" id="selected-announcement-row"><p class="text-stone-900"><strong class="font-semibold">Ward potluck</strong> Saturday, February 6 at 5:30 p.m. Sign up in the foyer.</p><p class="text-xs font-display text-stone-500 mt-1">Shows Jan 17 to Feb 6</p></div></div></div><div class="mt-6"><button class="w-full h-11 border border-dashed border-stone-300 rounded text-sm font-display text-stone-500 hover:border-primary hover:text-primary transition-colors" type="button">Add announcement</button></div></section></article>
+</main>
+<!-- Right Side Panel -->
+<aside class="shrink-0 bg-white border-l border-stone-200 p-6 flex flex-col justify-between w-[340px]"><div class="space-y-6"><div><h2 class="text-base font-semibold text-stone-900">Announcement</h2><p class="text-xs text-stone-500 mt-1 leading-relaxed">Changes show in every week it appears in, after you publish.</p></div><div><div class="flex items-center gap-2 mb-1.5"><button class="px-2 py-1 text-xs font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 rounded transition-colors" type="button">Bold</button><button class="px-2 py-1 text-xs font-medium text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 rounded transition-colors" type="button">Link</button></div><div class="w-full min-h-[88px] text-sm text-stone-900 bg-white border border-primary rounded px-3 py-2 leading-relaxed focus:outline-none focus:ring-1 focus:ring-primary" contenteditable="true" role="textbox"><strong class="font-semibold">Ward potluck</strong> Saturday, February 6 at 5:30 p.m. Sign up in the foyer.</div></div><div><label class="block text-xs font-medium text-stone-700 mb-1.5" for="announcement-section-select">Section</label><select class="w-full h-9 pl-2.5 pr-7 text-sm text-stone-800 bg-white border border-stone-200 rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="announcement-section-select"><option value="events-this-week">Events This Week</option><option selected="" value="save-the-dates">Save the Dates</option></select></div><div><p class="text-xs font-medium text-stone-700 mb-2">When it shows</p><div class="space-y-2.5 text-sm text-stone-800"><label class="flex items-center gap-2"><input class="text-primary focus:ring-primary border-stone-300" name="when-shows" type="radio" value="this-sunday"/><span>This week only</span></label><div><label class="flex items-center gap-2"><input checked="" class="text-primary focus:ring-primary border-stone-300" name="when-shows" type="radio" value="through-date"/><span>Through a date</span></label><div class="mt-2.5 pl-6 grid grid-cols-2 gap-2.5"><div><label class="block text-xs text-stone-500 mb-1" for="first-sunday-input">First Sunday</label><input class="w-full h-8 px-2.5 text-xs text-stone-800 bg-white border border-stone-200 rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="first-sunday-input" type="text" value="January 17, 2027"/></div><div><label class="block text-xs text-stone-500 mb-1" for="last-day-input">Last day</label><input class="w-full h-8 px-2.5 text-xs text-stone-800 bg-white border border-stone-200 rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="last-day-input" type="text" value="February 6, 2027"/></div></div></div><label class="flex items-center gap-2"><input class="text-primary focus:ring-primary border-stone-300" name="when-shows" type="radio" value="until-removed"/><span>Until I remove it</span></label></div><p class="text-xs text-stone-500 mt-3">Announcements are in order of their last day.</p></div><div><button class="w-full h-9 px-3 text-left text-sm text-stone-500 hover:text-stone-800 hover:bg-stone-50 rounded transition-colors" type="button">Remove</button></div></div><div class="pt-5 border-t border-stone-200"><a class="text-sm text-primary hover:underline font-medium" href="#expired-announcements">Expired announcements (3)</a></div></aside>
+</div>
+</body></html>

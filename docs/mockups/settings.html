@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Maple Hollow Ward — Settings</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Public+Sans:wght@400;500;600&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#2F5447",
+            "background-light": "#f6f7f7",
+            "background-dark": "#161c1a",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+        },
+      },
+    }
+  </script>
+<style>
+    .font-garamond {
+      font-family: "EB Garamond", Georgia, serif;
+    }
+    .font-serif-body {
+      font-family: "Source Serif 4", Georgia, serif;
+    }
+    body {
+      font-family: "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FFFFFF;
+      color: #1A1A1A;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="url"],
+    select {
+      border-color: #D1D5DB;
+      border-radius: 0.125rem;
+    }
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    input[type="url"]:focus,
+    select:focus {
+      border-color: #2F5447;
+      box-shadow: none;
+      outline: 1px solid #2F5447;
+    }
+  </style>
+</head>
+<body class="bg-white text-gray-900 antialiased">
+<!-- Top Bar -->
+<header class="sticky top-0 z-20 w-full bg-white border-b border-gray-200">
+<div class="max-w-6xl mx-auto px-6 h-12 flex items-center justify-between text-sm">
+<div class="flex items-center gap-3">
+<span class="font-medium text-gray-900">Maple Hollow Ward</span>
+<span aria-hidden="true" class="text-gray-300">|</span>
+<span class="text-gray-600">Settings</span>
+</div>
+<div aria-live="polite" class="text-gray-500 text-xs tracking-wide" id="save-status">Saved</div>
+<div>
+<a class="text-primary hover:underline underline-offset-4 font-medium min-h-[44px] inline-flex items-center" href="#">Back to the program</a>
+</div>
+</div>
+</header>
+<!-- Two-Column Layout -->
+<div class="max-w-6xl mx-auto px-6 py-12 flex flex-col md:flex-row gap-12 lg:gap-16 items-start">
+<!-- Left Sidebar: Jump Links -->
+<aside class="w-full md:w-56 shrink-0 md:sticky md:top-20">
+<nav aria-label="Settings sections">
+<ul class="space-y-1 text-sm">
+<li>
+<a class="nav-jump block py-1.5 text-primary font-medium hover:text-primary transition-colors" href="#chorister-accompanist">Usual chorister and accompanist</a>
+</li>
+<li>
+<a class="nav-jump block py-1.5 text-gray-600 hover:text-gray-900 transition-colors" href="#contacts">Contacts</a>
+</li>
+<li>
+<a class="nav-jump block py-1.5 text-gray-600 hover:text-gray-900 transition-colors" href="#missionaries">Missionaries</a>
+</li>
+<li>
+<a class="nav-jump block py-1.5 text-gray-600 hover:text-gray-900 transition-colors" href="#announcement-sections">Announcement sections</a>
+</li>
+<li>
+<a class="nav-jump block py-1.5 text-gray-600 hover:text-gray-900 transition-colors" href="#who-can-edit">Who can edit</a>
+</li>
+<li>
+<a class="nav-jump block py-1.5 text-gray-600 hover:text-gray-900 transition-colors" href="#flyer">Flyer</a>
+</li>
+</ul>
+</nav>
+</aside>
+<!-- Main Column (~680px wide) -->
+<main class="w-full max-w-[680px] pb-24">
+<!-- SECTION 1: Usual chorister and accompanist -->
+<section class="scroll-mt-20 pb-10 border-b border-gray-200" id="chorister-accompanist">
+<h2 class="font-garamond text-2xl font-medium text-gray-900 tracking-tight">Usual chorister and accompanist</h2>
+<p class="mt-1.5 text-sm text-gray-600">Used every week unless you change one week on the program.</p>
+<div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+<div>
+<label class="block text-sm font-medium text-gray-800 mb-1.5" for="usual-chorister">Chorister</label>
+<input class="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" id="usual-chorister" type="text" value="Sister Lena Marsh"/>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-800 mb-1.5" for="usual-accompanist">Accompanist</label>
+<input class="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" id="usual-accompanist" type="text" value="Brother Theo Vance"/>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Contacts -->
+<section class="scroll-mt-20 py-10 border-b border-gray-200" id="contacts">
+<h2 class="font-garamond text-2xl font-medium text-gray-900 tracking-tight">Contacts</h2>
+<p class="mt-1.5 text-sm text-gray-600">People and organizations listed for members to reach out to.</p>
+<p class="mt-3 text-sm text-primary font-medium border-l-2 border-primary pl-3 py-0.5">Changes here show on the public page right away.</p>
+<div class="mt-6 divide-y divide-gray-200 border-t border-b border-gray-200" id="contacts-list">
+<!-- Bishopric (Open for editing) -->
+<div class="py-4" data-contact-row="">
+<div class="flex items-center justify-between gap-4">
+<span class="text-sm font-medium text-gray-900">Bishopric</span>
+<div class="flex items-center gap-4 text-sm">
+<button class="text-primary hover:underline underline-offset-4 font-medium min-h-[44px] px-1" type="button">Done</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move up</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move down</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</div>
+</div>
+<div class="mt-4 pl-4 border-l border-gray-200 space-y-4" data-edit-panel="">
+<div>
+<label class="block text-sm font-medium text-gray-800 mb-1">Name</label>
+<input class="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" type="text" value="Bishopric"/>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-800 mb-1">Directory link</label>
+<input class="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" type="url" value="https://directory.churchofjesuschrist.org/..."/>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-800 mb-1">Note</label>
+<input class="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" type="text" value="Contact the executive secretary for appointments."/>
+</div>
+</div>
+</div>
+<!-- Elders Quorum -->
+<div class="py-3 flex items-center justify-between gap-4" data-contact-row="">
+<span class="text-sm text-gray-900">Elders Quorum</span>
+<div class="flex items-center gap-4 text-sm">
+<button class="text-primary hover:underline underline-offset-4 min-h-[44px] px-1" type="button">Edit</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move up</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move down</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</div>
+</div>
+<!-- Relief Society -->
+<div class="py-3 flex items-center justify-between gap-4" data-contact-row="">
+<span class="text-sm text-gray-900">Relief Society</span>
+<div class="flex items-center gap-4 text-sm">
+<button class="text-primary hover:underline underline-offset-4 min-h-[44px] px-1" type="button">Edit</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move up</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move down</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</div>
+</div>
+<!-- Primary -->
+<div class="py-3 flex items-center justify-between gap-4" data-contact-row="">
+<span class="text-sm text-gray-900">Primary</span>
+<div class="flex items-center gap-4 text-sm">
+<button class="text-primary hover:underline underline-offset-4 min-h-[44px] px-1" type="button">Edit</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move up</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move down</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</div>
+</div>
+</div>
+<div class="mt-4">
+<button class="text-sm font-medium text-primary border border-gray-300 hover:border-primary px-4 py-2 rounded min-h-[44px] transition-colors" type="button">Add contact</button>
+</div>
+</section>
+<!-- SECTION 3: Missionaries -->
+<section class="scroll-mt-20 py-10 border-b border-gray-200" id="missionaries">
+<h2 class="font-garamond text-2xl font-medium text-gray-900 tracking-tight">Missionaries</h2>
+<p class="mt-1.5 text-sm text-gray-600">Full-time missionaries currently serving from the ward.</p>
+<p class="mt-3 text-sm text-primary font-medium border-l-2 border-primary pl-3 py-0.5">Changes here show on the public page right away.</p>
+<div class="mt-6 divide-y divide-gray-200 border-t border-b border-gray-200">
+<!-- First row (Open for editing) -->
+<div class="py-4" data-missionary-row="">
+<div class="flex items-center justify-between gap-4">
+<span class="text-sm font-medium text-gray-900">Elder Jonah Reyes, Peru Lima North Mission</span>
+<div class="flex items-center gap-4 text-sm">
+<button class="text-primary hover:underline underline-offset-4 font-medium min-h-[44px] px-1" type="button">Done</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move up</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move down</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</div>
+</div>
+<div class="mt-4 pl-4 border-l border-gray-200 space-y-4" data-edit-panel="">
+<div>
+<label class="block text-sm font-medium text-gray-800 mb-1">Name</label>
+<input class="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" type="text" value="Elder Jonah Reyes"/>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-800 mb-1">Mission</label>
+<input class="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" type="text" value="Peru Lima North Mission"/>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-800 mb-1">Details</label>
+<div class="flex flex-col sm:flex-row sm:items-center gap-3">
+<input class="w-full sm:w-80 px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" type="text" value=""/>
+<span class="text-xs text-gray-500">Anyone with the page's link can read this.</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Second row (Collapsed) -->
+<div class="py-3 flex items-center justify-between gap-4" data-missionary-row="">
+<span class="text-sm text-gray-900">Sister Amelia Frost, Japan Sapporo Mission</span>
+<div class="flex items-center gap-4 text-sm">
+<button class="text-primary hover:underline underline-offset-4 min-h-[44px] px-1" type="button">Edit</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move up</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move down</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</div>
+</div>
+</div>
+<div class="mt-4">
+<button class="text-sm font-medium text-primary border border-gray-300 hover:border-primary px-4 py-2 rounded min-h-[44px] transition-colors" type="button">Add missionary</button>
+</div>
+</section>
+<!-- SECTION 4: Announcement sections -->
+<section class="scroll-mt-20 py-10 border-b border-gray-200" id="announcement-sections">
+<h2 class="font-garamond text-2xl font-medium text-gray-900 tracking-tight">Announcement sections</h2>
+<p class="mt-1.5 text-sm text-gray-600">Headings used to group ward announcements on the program.</p>
+<div class="mt-6 divide-y divide-gray-200 border-t border-b border-gray-200">
+<div class="py-3 flex items-center justify-between gap-4">
+<span class="text-sm text-gray-900">Events This Week</span>
+<div class="flex items-center gap-4 text-sm">
+<button class="text-primary hover:underline underline-offset-4 min-h-[44px] px-1" type="button">Rename</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move up</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move down</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</div>
+</div>
+<div class="py-3 flex items-center justify-between gap-4">
+<span class="text-sm text-gray-900">Save the Dates</span>
+<div class="flex items-center gap-4 text-sm">
+<button class="text-primary hover:underline underline-offset-4 min-h-[44px] px-1" type="button">Rename</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move up</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Move down</button>
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</div>
+</div>
+</div>
+<div class="mt-4">
+<button class="text-sm font-medium text-primary border border-gray-300 hover:border-primary px-4 py-2 rounded min-h-[44px] transition-colors" type="button">Add section</button>
+</div>
+</section>
+<!-- SECTION 5: Who can edit -->
+<section class="scroll-mt-20 py-10 border-b border-gray-200" id="who-can-edit">
+<h2 class="font-garamond text-2xl font-medium text-gray-900 tracking-tight">Who can edit</h2>
+<p class="mt-1.5 text-sm text-gray-600">People invited to update the weekly program or conducting sheet.</p>
+<div class="mt-6 overflow-x-auto">
+<table class="w-full text-left border-collapse text-sm">
+<thead>
+<tr class="border-b border-gray-200 text-gray-500 font-medium">
+<th class="py-2.5 pr-4 font-medium">Email</th>
+<th class="py-2.5 px-4 font-medium">Can open</th>
+<th class="py-2.5 pl-4 text-right font-medium"></th>
+</tr>
+</thead>
+<tbody class="divide-y divide-gray-200">
+<tr>
+<td class="py-3 pr-4 text-gray-900">clara@example.com</td>
+<td class="py-3 px-4 text-gray-700">Program</td>
+<td class="py-3 pl-4 text-right">
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</td>
+</tr>
+<tr>
+<td class="py-3 pr-4 text-gray-900">owen@example.com</td>
+<td class="py-3 px-4 text-gray-700">Program and conducting page</td>
+<td class="py-3 pl-4 text-right">
+<button class="text-gray-600 hover:text-gray-900 min-h-[44px] px-1" type="button">Remove</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="mt-6 pt-5 border-t border-gray-200">
+<div class="flex flex-col sm:flex-row sm:items-end gap-4">
+<div class="flex-1">
+<label class="block text-sm font-medium text-gray-800 mb-1.5" for="invite-email">Email</label>
+<input class="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" id="invite-email" placeholder="name@example.com" type="email"/>
+</div>
+<div class="sm:w-64">
+<label class="block text-sm font-medium text-gray-800 mb-1.5" for="invite-role">Can open</label>
+<select class="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-300 rounded" id="invite-role">
+<option value="Program">Program</option>
+<option value="Program and conducting page">Program and conducting page</option>
+</select>
+</div>
+<div>
+<button class="w-full sm:w-auto text-sm font-medium text-white bg-primary hover:opacity-95 px-5 py-2 rounded min-h-[44px] transition-opacity" type="button">Invite</button>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 6: Flyer -->
+<section class="scroll-mt-20 pt-10" id="flyer">
+<h2 class="font-garamond text-2xl font-medium text-gray-900 tracking-tight">Flyer</h2>
+<p class="mt-1.5 text-sm text-gray-600">Print this for the foyer so members can find the program.</p>
+<div class="mt-5">
+<button class="text-sm font-medium text-primary border border-gray-300 hover:border-primary px-4 py-2 rounded min-h-[44px] transition-colors" type="button">Open flyer</button>
+</div>
+</section>
+</main>
+</div>
+</body></html>

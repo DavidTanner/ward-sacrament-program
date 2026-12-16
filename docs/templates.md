@@ -26,7 +26,7 @@ Example programs the owner collected are commercial templates. Use their general
 
 ## Layouts
 
-All come from the same data. Light mode only. Every page is designed for a phone first. The editor is mostly used on a laptop, where its panel sits beside the program.
+All come from the same data. See the [mockups](mockups/README.md). Light mode only. Every page is designed for a phone first. The editor is mostly used on a laptop, where its panel sits beside the program.
 
 - **Phone:** one column, in the order program, announcements, contacts. Built first.
 - **Print, landscape letter, two half-pages per side:** cover and program on one side, announcements and contacts on the other. Built first.

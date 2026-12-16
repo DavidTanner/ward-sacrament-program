@@ -2,7 +2,7 @@
 
 `/<ward>/bishopric`, for the bishopric only. It holds what will be said while conducting and nothing else: no tracking, no history, no notes about people. The [statement to wards](google.md#statement-to-wards) shows while editing.
 
-It has three views: **Prepare** (fill in the week), **Scripts** (the [library](#script-library)) and **Conduct** (read). On the Sunday itself it opens in Conduct.
+It has three views ([mockups](mockups/README.md)): **Prepare** (fill in the week), **Scripts** (the [library](#script-library)) and **Conduct** (read). On the Sunday itself it opens in Conduct.
 
 ## Blocks
 

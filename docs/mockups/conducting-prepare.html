@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Maple Hollow Ward — Conducting</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#2F5447",
+            "background-light": "#f6f7f7",
+            "background-dark": "#161c1a",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+        },
+      },
+    }
+  </script>
+<style>
+    .font-serif-program {
+      font-family: "Source Serif 4", Georgia, Cambria, "Times New Roman", Times, serif;
+    }
+  </style>
+</head>
+<body class="bg-white text-neutral-900 font-display antialiased min-h-screen flex flex-col">
+<!-- Top Bar -->
+<header class="w-full bg-white border-b border-neutral-200 px-6 h-12 flex items-center justify-between shrink-0">
+<!-- Left -->
+<div class="flex items-center gap-3 text-sm">
+<span class="font-medium text-neutral-900">Maple Hollow Ward</span>
+<span class="text-neutral-300">|</span>
+<span class="text-neutral-600">Conducting</span><span class="text-neutral-300">|</span><nav class="flex items-center gap-4"><button class="text-primary font-medium border-b-2 border-primary py-3" type="button">Prepare</button><button class="text-neutral-600 hover:text-neutral-900 py-3 transition-colors" type="button">Scripts</button><button class="text-neutral-600 hover:text-neutral-900 py-3 transition-colors" type="button">Conduct</button></nav>
+<span class="text-neutral-300">|</span>
+<div class="flex items-center gap-1.5">
+<button aria-label="Previous Sunday" class="px-2 py-1 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded transition-colors" id="prev-date" type="button">&lt;</button>
+<span class="text-neutral-900 font-medium px-1" id="current-date">Sunday, January 17, 2027</span>
+<button aria-label="Next Sunday" class="px-2 py-1 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded transition-colors" id="next-date" type="button">&gt;</button>
+</div>
+</div>
+<!-- Middle -->
+<div class="text-xs text-neutral-500">
+      Saved
+    </div>
+<!-- Right -->
+<div class="flex items-center gap-3 text-sm">
+<button class="px-2.5 py-1.5 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded transition-colors" type="button">Undo</button>
+<button class="px-2.5 py-1.5 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded transition-colors" type="button">Redo</button>
+</div>
+</header>
+<!-- Main Layout -->
+<div class="flex-1 flex w-full">
+<!-- Left/Center Main Workspace -->
+<main class="flex-1 flex justify-center px-8 py-8">
+<div class="w-full max-w-[680px]">
+<!-- Names Block -->
+<section class="mb-10 text-sm text-neutral-600 space-y-1">
+<p>Presiding: <span class="text-neutral-900">Bishop Daniel Hartwell</span></p>
+<p>Chorister: <span class="text-neutral-900">Sister Lena Marsh</span></p>
+<p>Accompanist: <span class="text-neutral-900">Brother Theo Vance</span></p>
+<div class="pt-3"><label class="block text-xs text-neutral-500 mb-1" for="scripts-select">Scripts</label><select class="text-sm text-neutral-900 bg-white border border-neutral-300 rounded px-3 py-1.5 focus:outline-none focus:border-primary focus:ring-0 min-w-[280px]" id="scripts-select"><option selected="" value="Brother Owen Pruitt">Brother Owen Pruitt</option></select></div></section>
+<!-- Ordered List -->
+<div class="space-y-6">
+<!-- 1. Block: Welcome -->
+<div class="py-1 cursor-pointer">
+<div class="text-xs font-medium text-neutral-500 mb-1.5">Welcome</div>
+<p class="font-serif-program text-[24px] leading-[1.6] text-neutral-900">Good morning, and welcome. Bishop Daniel Hartwell is presiding, and I am Brother Owen Pruitt.</p>
+</div>
+<!-- 2. Block: Thank the music -->
+<div class="py-1 cursor-pointer">
+<div class="text-xs font-medium text-neutral-500 mb-1.5">Thank the music</div>
+<p class="font-serif-program text-[24px] leading-[1.6] text-neutral-900">
+              Thank you to Sister Lena Marsh for leading the music and to Brother Theo Vance for accompanying.
+            </p>
+</div>
+<!-- 3. Program item: Opening Hymn -->
+<div class="py-1.5 text-sm text-neutral-500 select-none">
+            Opening Hymn, 2, The Spirit of God
+          </div>
+<!-- 4. Program item: Invocation -->
+<div class="py-1.5 text-sm text-neutral-500 select-none">
+            Invocation, Sister Clara Whitlock
+          </div>
+<!-- 5. Block: Release -->
+<div class="py-1 cursor-pointer">
+<div class="text-xs font-medium text-neutral-500 mb-1.5">Release</div>
+<p class="font-serif-program text-[24px] leading-[1.6] text-neutral-900">
+              Sister Ruth Calloway has been released as a Primary teacher.
+            </p>
+</div>
+<!-- 6. Thin quiet horizontal line with "Add block here" centered on it -->
+<div class="relative flex items-center py-2">
+<div class="flex-grow border-t border-neutral-200"></div>
+<span class="px-3 text-xs text-neutral-400 bg-white">Add block here</span>
+<div class="flex-grow border-t border-neutral-200"></div>
+</div>
+<!-- 7. Block: Sustaining (OPEN FOR EDITING, selected state with 1px evergreen border) -->
+<div class="border border-primary rounded p-5 bg-white"><div class="text-xs font-medium text-primary mb-4">Sustaining</div><div class="space-y-2.5 mb-2"><div class="grid grid-cols-[1fr_1fr_52px] gap-3"><div class="text-xs text-neutral-600">Name</div><div class="text-xs text-neutral-600">Calling</div><div></div></div><div class="grid grid-cols-[1fr_1fr_52px] gap-3 items-center"><input class="w-full text-sm text-neutral-900 bg-white border border-neutral-300 rounded px-3 py-2 focus:outline-none focus:border-primary focus:ring-0" type="text" value="Sister Hannah Doyle"/><input class="w-full text-sm text-neutral-900 bg-white border border-neutral-300 rounded px-3 py-2 focus:outline-none focus:border-primary focus:ring-0" type="text" value="Primary teacher"/><button class="text-xs text-neutral-400 hover:text-neutral-700 text-right py-1 transition-colors" type="button">Remove</button></div><div class="grid grid-cols-[1fr_1fr_52px] gap-3 items-center"><input class="w-full text-sm text-neutral-900 bg-white border border-neutral-300 rounded px-3 py-2 focus:outline-none focus:border-primary focus:ring-0" type="text" value="Brother Peter Lindqvist"/><input class="w-full text-sm text-neutral-900 bg-white border border-neutral-300 rounded px-3 py-2 focus:outline-none focus:border-primary focus:ring-0" type="text" value="Sunday School president"/><button class="text-xs text-neutral-400 hover:text-neutral-700 text-right py-1 transition-colors" type="button">Remove</button></div><div class="grid grid-cols-[1fr_1fr_52px] gap-3 items-center"><input class="w-full text-sm text-neutral-900 bg-white border border-neutral-300 rounded px-3 py-2 focus:outline-none focus:border-primary focus:ring-0" type="text" value="Sister Clara Whitlock"/><input class="w-full text-sm text-neutral-900 bg-white border border-neutral-300 rounded px-3 py-2 focus:outline-none focus:border-primary focus:ring-0" type="text" value="Relief Society secretary"/><button class="text-xs text-neutral-400 hover:text-neutral-700 text-right py-1 transition-colors" type="button">Remove</button></div><div class="grid grid-cols-[1fr_1fr_52px] gap-3 items-center"><input class="w-full text-sm text-neutral-900 bg-white border border-neutral-300 rounded px-3 py-2 focus:outline-none focus:border-primary focus:ring-0" placeholder="Name" type="text" value=""/><input class="w-full text-sm text-neutral-900 bg-white border border-neutral-300 rounded px-3 py-2 focus:outline-none focus:border-primary focus:ring-0" placeholder="Calling" type="text" value=""/><div></div></div></div><div class="mb-5 text-xs text-neutral-400">Press Enter to add the next person.</div><div class="space-y-4 mb-4"><p class="font-serif-program text-[24px] leading-[1.6] text-neutral-900">We have called the following to serve. Please stand as your name is read:</p><ul class="font-serif-program text-[24px] leading-[1.6] text-neutral-900 pl-6 space-y-1"><li><strong class="font-semibold">Sister Hannah Doyle</strong>, Primary teacher</li><li><strong class="font-semibold">Brother Peter Lindqvist</strong>, Sunday School president</li><li><strong class="font-semibold">Sister Clara Whitlock</strong>, Relief Society secretary</li></ul><p class="font-serif-program text-[24px] leading-[1.6] text-neutral-900">Those in favor of sustaining them, please show it by raising your hand.</p><div class="flex items-center gap-3 py-1"><span class="text-xs font-medium tracking-wider uppercase text-neutral-400">PAUSE</span><div class="w-12 border-t border-neutral-200"></div></div><p class="font-serif-program text-[24px] leading-[1.6] text-neutral-900">Any opposed, by the same sign.</p></div><div><button class="text-xs text-primary font-medium hover:underline py-1" type="button">Change the wording this week</button><button class="text-xs text-primary font-medium hover:underline py-1 ml-4" type="button">Choose another script</button></div></div>
+<!-- 8. Program item: Sacrament Hymn -->
+<div class="py-1.5 text-sm text-neutral-500 select-none">
+            Sacrament Hymn, 193, I Stand All Amazed
+          </div>
+<!-- 9. Program item: Administration of the Sacrament -->
+<div class="py-1.5 text-sm text-neutral-500 select-none">
+            Administration of the Sacrament
+          </div>
+</div>
+</div>
+</main>
+<!-- Right Side Panel (~300px wide, flat with left border) -->
+<aside class="w-[300px] shrink-0 border-l border-neutral-200 bg-white px-6 py-8 flex flex-col justify-between">
+<div>
+<!-- Selected block -->
+<div class="mb-6">
+<div class="text-xs text-neutral-500 mb-1">Selected block</div>
+<h2 class="text-base font-medium text-neutral-900 mb-4">Sustaining</h2>
+<div class="space-y-2">
+<button class="w-full text-left text-sm text-neutral-900 border border-neutral-300 rounded px-3 py-2 hover:bg-neutral-50 transition-colors" type="button">
+              Move up
+            </button>
+<button class="w-full text-left text-sm text-neutral-900 border border-neutral-300 rounded px-3 py-2 hover:bg-neutral-50 transition-colors" type="button">
+              Move down
+            </button>
+<button class="w-full text-left text-sm text-neutral-500 border border-neutral-200 rounded px-3 py-2 hover:text-neutral-900 hover:border-neutral-300 transition-colors" type="button">
+              Remove
+            </button>
+</div>
+</div>
+<hr class="border-neutral-200 my-6"/>
+<!-- Add a block -->
+<div>
+<h3 class="text-sm font-medium text-neutral-900 mb-3">Add a block</h3>
+<ul class="space-y-1 text-sm text-neutral-700">
+<li><button class="w-full text-left py-1.5 px-2 -mx-2 rounded hover:bg-neutral-100 hover:text-neutral-900 transition-colors" type="button">Release</button></li>
+<li><button class="w-full text-left py-1.5 px-2 -mx-2 rounded hover:bg-neutral-100 hover:text-neutral-900 transition-colors" type="button">Sustaining</button></li>
+<li><button class="w-full text-left py-1.5 px-2 -mx-2 rounded hover:bg-neutral-100 hover:text-neutral-900 transition-colors" type="button">Ordination</button></li>
+<li><button class="w-full text-left py-1.5 px-2 -mx-2 rounded hover:bg-neutral-100 hover:text-neutral-900 transition-colors" type="button">New member</button></li>
+<li><button class="w-full text-left py-1.5 px-2 -mx-2 rounded hover:bg-neutral-100 hover:text-neutral-900 transition-colors" type="button">Baby blessing</button></li>
+<li><button class="w-full text-left py-1.5 px-2 -mx-2 rounded hover:bg-neutral-100 hover:text-neutral-900 transition-colors" type="button">Confirmation</button></li>
+<li><button class="w-full text-left py-1.5 px-2 -mx-2 rounded hover:bg-neutral-100 hover:text-neutral-900 transition-colors" type="button">Fast Sunday</button></li>
+<li><button class="w-full text-left py-1.5 px-2 -mx-2 rounded hover:bg-neutral-100 hover:text-neutral-900 transition-colors" type="button">Holiday</button></li>
+<li><button class="w-full text-left py-1.5 px-2 -mx-2 rounded hover:bg-neutral-100 hover:text-neutral-900 transition-colors" type="button">Something else</button></li>
+</ul>
+</div>
+</div>
+<!-- Bottom note -->
+<p class="text-xs text-neutral-500 leading-relaxed pt-8">
+        Please leave out sensitive details, such as why someone was released or declined.
+      </p>
+</aside>
+</div>
+</body></html>

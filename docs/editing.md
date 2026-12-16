@@ -72,9 +72,9 @@ Other people's changes appear within a minute.
 
 ## Settings
 
-`/<ward>/settings`, for program editors: contacts, missionaries, usual chorister and accompanist, announcement sections, look and labels, who can edit, and the flyer.
+`/<ward>/settings` ([mockup](mockups/settings.png)), for program editors: contacts, missionaries, usual chorister and accompanist, announcement sections, look and labels, who can edit, and the flyer.
 
-**Flyer:** a page to print with the ward's name, the address of its program and a QR code. Search engines don't list the site, so members find it through this or a link from the bishopric. Make the QR code in the browser, never with an outside service.
+**Flyer** ([mockup](mockups/flyer.png)): a page to print with the ward's name, the address of its program and a QR code. Search engines don't list the site, so members find it through this or a link from the bishopric. Make the QR code in the browser, never with an outside service.
 
 ## Statistics
 

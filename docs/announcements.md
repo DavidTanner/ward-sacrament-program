@@ -22,7 +22,7 @@ It shows on Sunday `S` when `from <= S` and (`until` is empty or `S <= until`). 
 
 ## During the week
 
-Monday to Saturday after a published Sunday, the public page shows **"This week"** instead of that past program.
+Monday to Saturday after a published Sunday, the public page shows **"This week"** ([mockup](mockups/this-week.png)) instead of that past program.
 
 - It lists the announcements published for that Sunday whose `until` hasn't passed, in the ward's timezone, then a line saying Sunday's program will be here once it's published, contacts and missionaries. So the Public file keeps each announcement's `until`.
 - If next Sunday's program is already published, show that program, with what's left of "This week" above it, leaving out announcements that program also lists. Otherwise Wednesday's activity would disappear early, because it isn't in next Sunday's announcements.
