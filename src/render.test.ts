@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import licenses from '../public/font-licenses.txt?raw'
 import en from './languages/en'
 import css from './program.css?raw'
-import { renderProgram } from './render'
+import { renderProgram, renderThisWeek } from './render'
 import { sample } from './sample'
 import { Theme, type Display, type Item, type PublicDocument } from './schema'
 
@@ -276,4 +276,22 @@ test('ornaments are hidden from screen readers', async () => {
   const ornaments = [...(await render()).querySelectorAll('svg')]
   expect(ornaments.map(ornament => ornament.getAttribute('class'))).toEqual(['flourish', 'star'])
   expect(ornaments.every(ornament => ornament.getAttribute('aria-hidden') === 'true')).toBe(true)
+})
+
+test('This Week has the announcements that have not passed, and no program', async () => {
+  const [week] = sample.weeks
+  if (!week) throw new Error('The sample has no week')
+  const page = await renderThisWeek(sample, week, '2027-01-21')
+  expect(texts(page, 'h1, .ward, .date')).toEqual(['This Week', 'Maple Hollow Ward', 'January 18 – 23, 2027'])
+  expect(texts(page, '.announcement strong')).toEqual(['Temple night', 'Ward potluck'])
+  expect(texts(page, '.announcement').at(-1)).toBe('The building is cleaned every Saturday at 9:00 a.m.') // it has no end date
+  expect(page.querySelector('.later')?.textContent).toBe('Sunday’s program will be here once it’s published.')
+  expect(page.querySelectorAll('.rows, .no-meeting')).toHaveLength(0)
+  expect(page.querySelectorAll('.contacts, .missionaries')).toHaveLength(2)
+  expect((await render()).querySelector('.later')).toBeNull()
+
+  // The last day still counts.
+  expect(texts(await renderThisWeek(sample, week, '2027-01-20'), '.announcement strong')).toContain('Youth activity')
+  // Also after a Sunday without a meeting.
+  expect((await renderThisWeek(sample, { ...week, type: 'noMeeting' }, '2027-01-21')).querySelector('.no-meeting')).toBeNull()
 })

@@ -68,6 +68,8 @@ If the site owner can no longer run the app, each ward's files are transferred t
 
 ## Adding a ward
 
+**The site owner approves every ward.** A request only reaches the owner: it creates no files and puts nothing online. Both happen by hand, in steps 3 and 4.
+
 1. Anyone can request a ward: ward name, unit number, slug, timezone, language.
 2. The site owner finds the bishop, confirms the request, and asks which Google account the bishop will use. It can use any email address, not only Gmail. A personal account is safer than a work or school one.
 3. The owner opens `/new`, signed in as the app's account, and enters those details and the bishop's account, but not the unit number: nothing stores it. The app creates and tags the three files, makes Public viewable by link, and shares all three with the bishop.

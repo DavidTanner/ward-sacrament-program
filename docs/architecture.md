@@ -22,6 +22,7 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 | `/` | What this is, how a ward starts | Anyone |
 | `/privacy`, `/help` | Privacy policy, instructions for bishops and editors | Anyone |
 | `/new` | Create a ward's files | Site owner |
+| `/demo`, `/demo/weekday` | [Demo ward](#demo-ward) | Anyone |
 | `/<ward>` | Public program | Anyone |
 | `/<ward>/edit` | Editor with preview | Program editors |
 | `/<ward>/settings` | [Settings](editing.md#settings) | Program editors |
@@ -32,8 +33,14 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 - Any other address is "Page not found", including one with extra parts, double slashes or percent-encoding.
 - Links are ordinary links that load a page.
 - A slug has only lowercase letters and digits, with single hyphens between them, such as `maple-hollow`. Check it with `Slug` in `src/routes.ts`, which also refuses the reserved words.
-- Reserved words can't be ward slugs: `new`, `help`, `privacy`, `about`, `assets`, `wards`, `templates`, `request`, `edit`, `settings`, `bishopric`.
+- Reserved words can't be ward slugs: `new`, `help`, `privacy`, `about`, `assets`, `wards`, `templates`, `request`, `demo`, `edit`, `settings`, `bishopric`.
 - The public page must stay small. Load editor, settings, bishopric and Google sign-in code only on their routes.
+
+## Demo ward
+
+`/demo` shows what a ward gets, with the made-up ward in `src/sample.ts`. It has no files in Google, needs no sign-in and saves nothing.
+
+Every demo page runs the app's real code on made-up data, so it can't differ from what a ward gets.
 
 ## Dates
 

@@ -1,0 +1,34 @@
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  align-items: center;
+  padding: 0 1.5rem 0.5rem;
+  border-bottom: 1px solid #d8dfdb;
+  background: #f5f7f6;
+  color: #1f2421;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.demo-bar a {
+  padding: 0.6rem 0;
+  color: #2f5447;
+}
+
+.demo-bar [aria-current] {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.demo-bar p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+@media print {
+  .demo-bar {
+    display: none;
+  }
+}
