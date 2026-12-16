@@ -64,7 +64,7 @@ If the site owner can no longer run the app, each ward's files are transferred t
 1. Anyone can request a ward: ward name, unit number, slug, timezone, language.
 2. The site owner finds the bishop, confirms the request, and asks which Google account the bishop will use. It can use any email address, not only Gmail. A personal account is safer than a work or school one.
 3. The owner opens `/new`, signed in as the app's account, and enters those details. The app creates and tags the three files, makes Public viewable by link, and shares all three with the bishop.
-4. The owner adds `wards/<slug>.json` by pull request. Checks run; merging makes it live.
+4. The owner adds `public/wards/<slug>.json` by pull request. It holds only `{"publicFileId": "<id>"}`, and the site serves it as `/wards/<slug>.json`. Checks run; merging makes it live.
 5. The bishop opens the edit link, picks the files once, invites editors and adds contacts in Settings.
 
 Bishop contact details never go in this repo.

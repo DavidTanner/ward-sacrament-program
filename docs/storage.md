@@ -62,6 +62,8 @@ It contains the ward settings the page needs, the images in use, and the publish
 - **Read it** from `https://docs.google.com/spreadsheets/d/<id>/export?format=csv`. This works from a browser without an API key (tested). Don't use the `gviz` endpoint: it guesses column types and can drop values.
 - `JSON.stringify` writes no `\r` or `\n`, so each row is one CSV line. It can leave other separators, such as U+2028, inside a cell. Split only on `\r?\n`, strip the outer quotes and turn `""` into `"`. No CSV library needed.
 
+**When Google fails:** the public page waits for the latest document, so nothing moves while someone reads. It keeps the last good one in the browser, one per ward, and shows it with a note if the latest can't be reached or is broken, or takes longer than 8 seconds. Without a copy it waits 30 seconds, then asks to try again. This doesn't make the site itself open without internet.
+
 ## Format version
 
 The Config `ward` entry and the Public document carry a format version. Upgrade older data when reading. If the data is newer than the app, refuse to save and ask the editor to reload. Check the version before validating, since newer data may not fit the older schemas.

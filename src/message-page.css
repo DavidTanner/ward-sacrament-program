@@ -6,7 +6,7 @@
   overflow-wrap: anywhere;
 }
 
-/* shortcut: the note above the sample would push its print layout out of place. Remove it with the sample, in todo 14. */
+/* The note above a saved program would push its print layout out of place. */
 @media print {
   .message:has(+ .program) {
     display: none;
