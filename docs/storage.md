@@ -52,15 +52,15 @@ There are no locks and no "someone is editing" indicator until we see how wards 
 
 ## Public file
 
-One JSON document, split down column A in chunks of 30,000 characters.
+One JSON document down column A, with each element on its own row: `JSON.stringify(document, null, 1)`, one line per cell. A line over 30,000 characters, such as an image, is split across rows. The page joins all the rows and parses them as one object.
 
 It contains the ward settings the page needs, the images in use, and the published snapshots: the latest past Sunday plus every published future Sunday. Snapshots are ready to display, with announcements already chosen.
 
 - **Publish rebuilds the whole document.** So does saving contacts, missionaries, theme or labels. It uses saved snapshots, so an unfinished draft is never published. **Read the snapshots from the sheet right before rebuilding**, never from the page's memory: it may hold an old version of another week.
-- **Write all chunks in one request, and blank any leftover rows** from a longer earlier version. Otherwise the old tail breaks the JSON for every viewer.
-- **Never split an emoji between chunks.** Half of a surrogate pair can turn into `�`.
-- **Read it** from `https://docs.google.com/spreadsheets/d/<id>/export?format=csv`. This works from a browser without an API key (tested). Don't use the `gviz` endpoint: it guesses column types and can drop values.
-- `JSON.stringify` writes no `\r` or `\n`, so each row is one CSV line. It can leave other separators, such as U+2028, inside a cell. Split only on `\r?\n`, strip the outer quotes and turn `""` into `"`. No CSV library needed.
+- **Write all rows in one request, and blank every row below them** to the bottom of the sheet, not just the rows in use: someone else may have just published a longer version. A leftover tail breaks the JSON for every viewer.
+- **Never split an emoji between rows.** Half of a surrogate pair can turn into `�`.
+- **Read it** from `https://docs.google.com/spreadsheets/d/<id>/export?format=csv`. This works from a browser without an API key or sign-in, showed an edit in under a second, and returned awkward characters at the edges of cells unchanged (tested). Don't use the `gviz` endpoint: it guesses column types and can drop values.
+- Line breaks inside text are written as `\n` escapes, so no cell holds a real one and each row is one CSV line. It can leave other separators, such as U+2028, inside a cell. Split only on `\r?\n`, strip the outer quotes and turn `""` into `"`. No CSV library needed.
 
 **When Google fails:** the public page waits for the latest document, so nothing moves while someone reads. It keeps the last good one in the browser, one per ward, and shows it with a note if the latest can't be reached or is broken, or takes longer than 8 seconds. Without a copy it waits 30 seconds, then asks to try again. This doesn't make the site itself open without internet.
 

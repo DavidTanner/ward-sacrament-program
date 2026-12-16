@@ -4,10 +4,10 @@
 
 - Google Identity Services token client, in the browser. No client secret is used; never commit one.
 - The client IDs, Picker API keys and project number are public. Local and production each have their own client ID and key, in the **same Cloud project**, because file access belongs to the project.
-- Each key is limited to the Picker API, `https://docs.google.com/*` and its own site. `localhost` is never on the production key or client.
+- Each key is limited to the Picker API, `https://docs.google.com/*` and its own site. `localhost` is never on the production key or client. The local site is `http://localhost:15173`, set in `package.json`.
 - The app reads them from `import.meta.env`, using the names in [`.env.example`](../.env.example). **Local:** copy that file to `.env`, which git ignores. **Production:** GitHub Actions variables with the same names, passed to the build.
 - Vite puts every `VITE_` value into the public code. Never give a secret that prefix.
-- Tokens are short-lived and a new one needs a click. Keep unsaved edits in the browser and show "Sign in again".
+- A token lasts an hour and a new one needs a click. Keep unsaved edits in the browser and show "Sign in again".
 
 ## `drive.file`
 
@@ -21,7 +21,12 @@ The app can open only files it created or the user picked in the Google Picker. 
 2. The app shares the files and Google's email includes our edit link. Program editors need **both** Program and Public, because editors can publish. Bishopric members get all three.
 3. The invited person signs in and picks the files once, in a Picker limited to them. The link carries the file IDs after `#`; an ID alone gives no access.
 
-Not yet proven with only `drive.file`, especially a bishop sharing files that the app's account owns, and removing people again. See [todo 02](../todo/02-google-spike.md).
+Tested on 2026-12-16 with three real accounts and only `drive.file`:
+
+- The bishop can share files the app's account owns, and remove people again. Once removed, an editor couldn't open the private file or change the public one when checked a few seconds later.
+- Until someone picks a file, the app gets a 404 for it, even if it is shared with them. Both files can be picked at once. The editor could then read and write them; the bishop didn't try writing.
+- After that, the app finds the files by their labels. Not yet tried after a new sign-in.
+- The signed-in person's display name and email are available, and so are the names of the people a file is shared with. That list also has an entry for "anyone with the link".
 
 ## The app's account
 

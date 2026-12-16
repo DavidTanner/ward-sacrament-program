@@ -23,7 +23,7 @@ body {
   --dots: #7c8a83;
 
   box-sizing: border-box;
-  max-width: 28rem;
+  max-width: 40rem;
   margin: 0 auto;
   padding: 0 1.5rem 3rem;
   background: var(--page);
@@ -307,6 +307,31 @@ body {
   color: var(--soft-text);
   font-size: 0.75rem;
   text-align: center;
+}
+
+/* Laptop: the cover across the top, the program on the left, and the rest on the right. Without both, it stays one column. */
+
+@media screen and (min-width: 60rem) {
+  .program:has(> .rows + section) {
+    max-width: 72rem;
+    columns: 2;
+    column-gap: 5rem;
+  }
+
+  .program > :is(.cover, footer) {
+    column-span: all;
+  }
+
+  .program > .rows + :is(.announcements, .contacts, .missionaries) {
+    break-before: column;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .coverShape-banner img {
+    height: 20rem;
+  }
 }
 
 /* Print: landscape letter, two half-pages per side. Floats, because Safari ignores columns when printing. */

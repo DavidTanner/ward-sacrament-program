@@ -15,9 +15,9 @@ function withCaption(coverCaption: string): PublicDocument {
   return { ...sample, display: { ...sample.display, coverCaption } }
 }
 
-const captionStart = JSON.stringify(withCaption('@')).indexOf('@')
+const captionStart = '  "coverCaption": "'.length
 
-/** Puts `text` so that its second character is the first one past the 30,000 limit. */
+/** Puts `text` so that its second character is the first one past the 30,000 limit of its line. */
 function acrossBoundary(text: string): PublicDocument {
   return withCaption('x'.repeat(29_999 - captionStart) + text + 'x'.repeat(40_000))
 }
@@ -38,9 +38,13 @@ test.each([
 test.each(['🎵', '""', '",', ',"', '  ', '==', '\'\'', '\n', '\\"', '\u2028\u2028', '12'])('a chunk boundary inside %j', (text) => {
   const document = acrossBoundary(text)
   const cells = toPublicCells(document, 0)
-  expect(cells.length).toBe(3)
+  expect(cells.length).toBe(toPublicCells(sample, 0).length + 2)
   expect(cells.every(cell => cell.length <= 30_000 && cell.isWellFormed())).toBe(true)
   expect(readPublicCsv(toCsv(cells))).toEqual(document)
+})
+
+test('each element has its own cell', () => {
+  expect(toPublicCells(sample, 0)).toContain('     "name": "Sister Joanna Reyes",')
 })
 
 test('a chunk that needs no quotes', () => {
@@ -54,7 +58,7 @@ test('a chunk that needs no quotes', () => {
 test('a short document replaces a longer one', () => {
   const sheet = toPublicCells(acrossBoundary(''), 0)
   const cells = toPublicCells(sample, sheet.length)
-  expect(cells).toEqual([JSON.stringify(sample), '', ''])
+  expect(cells.slice(-3)).toEqual(['}', '', ''])
   sheet.splice(0, cells.length, ...cells)
   expect(readPublicCsv(toCsv(sheet))).toEqual(sample)
   expect(readPublicCsv(`${toCsv(sheet)}\r\n`)).toEqual(sample)
@@ -62,7 +66,7 @@ test('a short document replaces a longer one', () => {
 
 test('only public fields are written', () => {
   const entry = { ...sample, hiddenNames: ['Sister Clara Whitlock'], ward: { ...sample.ward, changedBy: 'Brother Theo Vance' } }
-  expect(toPublicCells(entry, 0)).toEqual([JSON.stringify(sample)])
+  expect(toPublicCells(entry, 0)).toEqual(toPublicCells(sample, 0))
 })
 
 test('a bad document is not written', () => {
@@ -78,7 +82,7 @@ test('a newer format is reported, even if the rest changed', () => {
 })
 
 test.each([
-  ['a missing chunk', toCsv(toPublicCells(acrossBoundary(''), 0).slice(0, 1))],
+  ['a missing end', toCsv(toPublicCells(sample, 0).slice(0, -1))],
   ['a web page', '<!DOCTYPE html><html></html>'],
   ['not a document', 'null'],
   ['a bad value', toCsv([JSON.stringify({ ...sample, images: [{ id: 'x', data: 'https://example.com/a.jpg' }] })])],

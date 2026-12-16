@@ -36,6 +36,7 @@ Example programs the owner collected are commercial templates. Use their general
 All come from the same data. See the [mockups](mockups/README.md). Light mode only. Every page is designed for a phone first. The editor is mostly used on a laptop, where its panel sits beside the program.
 
 - **Phone:** one column, in the order program, announcements, contacts. Built first.
+- **Laptop:** from 60rem wide, the cover goes across the top, with the program on the left and announcements and contacts on the right. Without a meeting, or with nothing for the right side, it stays one column. It's the same page with other CSS.
 - **Print, landscape letter, two half-pages per side:** cover and program on one side, announcements and contacts on the other. Built first.
   - It's the same page with print CSS. Contacts, missionaries and the "not an official publication" line share a half. Without announcements, they start on the left.
   - What doesn't fit continues in the same half of an extra side. Nothing is cut off or shrunk.
