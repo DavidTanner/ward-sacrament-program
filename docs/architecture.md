@@ -25,8 +25,11 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 | `/<ward>/settings` | [Settings](editing.md#settings) | Program editors |
 | `/<ward>/bishopric` | [Conducting page](conducting.md) and speaker statistics | Bishopric |
 
-- `edit` and `bishopric` accept `?date=YYYY-MM-DD` (a Sunday).
-- `/<ward>` and `/<ward>/` are the same page.
+- `edit` and `bishopric` accept `?date=YYYY-MM-DD` (a Sunday). Another day moves to the next Sunday. If it isn't a real date, it is ignored, and so is `?date=` on other pages.
+- `/<ward>` and `/<ward>/` are the same page. Capitals count as lowercase.
+- Any other address is "Page not found", including one with extra parts, double slashes or percent-encoding.
+- Links are ordinary links that load a page.
+- A slug has only lowercase letters and digits, with single hyphens between them, such as `maple-hollow`. Check it with `Slug` in `src/routes.ts`, which also refuses the reserved words.
 - Reserved words can't be ward slugs: `new`, `help`, `privacy`, `about`, `assets`, `wards`, `templates`, `request`, `edit`, `settings`, `bishopric`.
 - The public page must stay small. Load editor, settings, bishopric and Google sign-in code only on their routes.
 

@@ -1,0 +1,14 @@
+.message {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1rem 1.5rem;
+  font: 1rem/1.625 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+/* shortcut: the note above the sample would push its print layout out of place. Remove it with the sample, in todo 14. */
+@media print {
+  .message:has(+ .program) {
+    display: none;
+  }
+}
