@@ -40,7 +40,7 @@ Monday to Saturday after a published Sunday, the public page shows **"This week"
 One announcement is one item. Its text supports:
 
 - `**bold**`
-- `[text](https://...)` and bare `https://` addresses. Any other link type stays plain text.
+- `[text](https://...)` and bare `https://` addresses. Any other link type stays plain text. So does an address with a username or an invisible character, and a link whose text shows an address on a different site.
 - line breaks and blank lines between paragraphs
 
 Build the output with DOM methods and `textContent`, never from an HTML string.
