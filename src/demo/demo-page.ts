@@ -1,16 +1,18 @@
 // /demo: what a ward gets, with made-up names. Nothing is saved or sent anywhere.
-import cover from '../../docs/mockups/cover.jpg'
+import cover from '../../docs/mockups/cover.jpg?inline'
 import { addDays } from '../dates'
 import { renderProgram, renderThisWeek } from '../render'
 import type { Route } from '../routes'
 import { sample } from '../sample'
 import './demo.css'
+import { sampleProgram } from './sample-program'
 
 type View = Extract<Route, { page: 'demo' }>['view']
 
 const views: Record<View, { path: string, name: string, about: string }> = {
   sunday: { path: '/demo', name: 'Sunday', about: 'What members see on Sunday.' },
   weekday: { path: '/demo/weekday', name: 'Weekday', about: 'What members see from Monday to Saturday.' },
+  edit: { path: '/demo/edit', name: 'Editor', about: 'Where a ward fills in its program. Choose a Sunday or an item to try it. Nothing can be changed here.' },
 }
 
 export async function demoPage(view: View): Promise<Node> {
@@ -42,5 +44,9 @@ async function showView(view: View): Promise<Node> {
       return renderProgram(data, week)
     case 'weekday':
       return renderThisWeek(data, week, addDays(week.date, 1))
+    case 'edit': {
+      const { weekEditor } = await import('../week-editor')
+      return weekEditor({ ...sampleProgram(), images: data.images }, week.date)
+    }
   }
 }

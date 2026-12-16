@@ -12,6 +12,7 @@ test.each([
   ['/new', { page: 'new' }],
   ['/demo', { page: 'demo', view: 'sunday' }],
   ['/demo/weekday', { page: 'demo', view: 'weekday' }],
+  ['/demo/edit', { page: 'demo', view: 'edit' }],
   ['/maple-hollow', { page: 'ward', slug }],
   ['/maple-hollow/edit', { page: 'edit', slug, date: undefined }],
   ['/maple-hollow/settings', { page: 'settings', slug }],
@@ -47,7 +48,7 @@ test.each([
 test.each(reserved)('%s can\'t be a ward', (word) => {
   expect(v.is(Slug, word)).toBe(false)
   expect(matchRoute(`/${word}`, '').page).not.toBe('ward')
-  expect(matchRoute(`/${word}/edit`, '')).toEqual({ page: 'notFound' })
+  expect(matchRoute(`/${word}/edit`, '').page).not.toBe('edit')
 })
 
 test.each(['maple', 'maple-hollow-2', '2nd-ward', 'new-hope'])('%s can be a slug', (text) => {

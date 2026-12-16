@@ -22,7 +22,7 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 | `/` | What this is, how a ward starts | Anyone |
 | `/privacy`, `/help` | Privacy policy, instructions for bishops and editors | Anyone |
 | `/new` | Create a ward's files | Site owner |
-| `/demo`, `/demo/weekday` | [Demo ward](#demo-ward) | Anyone |
+| `/demo`, `/demo/weekday`, `/demo/edit` | [Demo ward](#demo-ward) | Anyone |
 | `/<ward>` | Public program | Anyone |
 | `/<ward>/edit` | Editor with preview | Program editors |
 | `/<ward>/settings` | [Settings](editing.md#settings) | Program editors |
@@ -40,7 +40,7 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 
 `/demo` shows what a ward gets, with the made-up ward in `src/sample.ts`. It has no files in Google, needs no sign-in and saves nothing.
 
-Every demo page runs the app's real code on made-up data, so it can't differ from what a ward gets.
+Every demo page runs the app's real code on made-up data, so it can't differ from what a ward gets. The editor is read-only there, and gains each feature as it's built.
 
 ## Dates
 

@@ -1,0 +1,128 @@
+.week-editor {
+  display: grid;
+  grid-template-columns: 1fr 17rem;
+  background: #f5f7f6;
+  color: #1f2421;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.week-bar {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  padding: 0.5rem 1.5rem;
+  border-bottom: 1px solid #d8dfdb;
+  background: #fff;
+}
+
+.week-editor :is(button, select, input) {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #7c8a83;
+  border-radius: 0.125rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.week-editor [aria-pressed="true"] {
+  border-color: #2f5447;
+  background: #2f5447;
+  color: #fff;
+}
+
+.week-sheet {
+  min-width: 0;
+  padding: 2rem;
+}
+
+.week-panel {
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 1.5rem;
+  overflow: auto;
+  border-left: 1px solid #d8dfdb;
+  background: #fff;
+}
+
+.week-panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.week-panel * + h2 {
+  margin-top: 1.5rem;
+}
+
+.week-panel button {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  text-align: left;
+}
+
+/* One column, as on a phone, because the panel is beside it. */
+.week-sheet .program:has(> .rows + section) {
+  max-width: 40rem;
+  columns: auto;
+}
+
+.week-sheet .program > .rows + section {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+}
+
+.week-sheet .program {
+  border: 1px solid #d8dfdb;
+}
+
+.week-sheet [role="button"] {
+  cursor: pointer;
+}
+
+.week-sheet [role="button"]:hover {
+  background: #e6ece9;
+}
+
+.program .rows > li:has(.week-fields) {
+  padding: 0.75rem;
+  border: 1px solid #2f5447;
+  background: #f5f7f6;
+}
+
+.week-fields {
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.week-fields label {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.week-fields input {
+  display: block;
+  width: 100%;
+}
+
+@media (max-width: 60rem) {
+  .week-editor {
+    display: block;
+  }
+
+  .week-sheet {
+    padding: 0;
+  }
+
+  .week-panel {
+    position: static;
+    height: auto;
+    border-top: 1px solid #d8dfdb;
+    border-left: 0;
+  }
+}

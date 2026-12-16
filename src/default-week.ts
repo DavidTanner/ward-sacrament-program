@@ -40,3 +40,11 @@ export function defaultWeek(type: WeekType): WeekEntry[] {
     ...items[type],
   ])
 }
+
+/** What a Sunday nobody has edited starts as: General Conference in April and October, and otherwise a fast Sunday first in the month. */
+export function startingWeek(date: string): WeekEntry[] {
+  const [, month, day] = date.split('-')
+  if (Number(day) > 7) return defaultWeek('regular')
+  if (month !== '04' && month !== '10') return defaultWeek('fast')
+  return defaultWeek('noMeeting').map(entry => entry.kind === 'week' ? { ...entry, reason: 'generalConference' } : entry)
+}
