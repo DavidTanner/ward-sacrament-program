@@ -5,4 +5,6 @@ Read: [conducting.md](../docs/conducting.md#blocks)
 
 `/<ward>/bishopric` in Prepare mode: the program with blocks to add, edit, remove and move, saved only to the Bishopric file. Releases and sustainings take a list of names and callings, quick to type with only a keyboard. Saving, undo and refresh cover the blocks too. Show the [statement to wards](../docs/google.md#statement-to-wards).
 
+- `@page` in `src/program.css` makes every page print in landscape. Print this one in portrait.
+
 Done when: a program editor without access gets a clear message, and tests show that blocks are never written to Program or Public, and that who is presiding and a substitute chorister appear without publishing, even when the ward hides officers.

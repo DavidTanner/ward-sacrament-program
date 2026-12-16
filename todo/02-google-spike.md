@@ -10,5 +10,6 @@ Throwaway page on its own branch, not merged. The **owner** signs in as the app'
 - The editor picks it, then finds it again later by searching `appProperties`.
 - The app's account shares a sheet by link and a signed-out browser reads its CSV export.
 - Check whether the editor's display name is available, how long a token lasts, and how soon the CSV shows an edit.
+- Write one awkward Public document with `toPublicCells`, then read its CSV with `readPublicCsv`: several rows, blanked rows, an emoji, U+2028, and cells that start with `=`, `'`, a space or a quote.
 
 Done when: the results are written into `docs/google.md` and `docs/open-questions.md`.
