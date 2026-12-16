@@ -335,6 +335,7 @@ body {
   /* The left half. What doesn't fit goes on to the same half of the next side. */
   .program > :is(.cover:has(+ .rows, + .no-meeting), .announcements:has(+ section)) {
     float: left;
+    clear: left; /* A cover too tall for side one ends above the announcements, not beside them. */
   }
 
   /* The right half. */
