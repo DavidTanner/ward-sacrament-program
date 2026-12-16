@@ -1,8 +1,9 @@
 // The program editor: the program itself, with a panel beside it. See "Editing on the program" in docs/editing.md.
-import { addDays, formatDate, toSunday } from './dates'
+import { toSunday } from './dates'
 import { startingWeek } from './default-week'
 import { findMissing, itemTitle, officerName, sortItems, toDocument, type Program } from './draft'
 import { chooseLabels, loadLanguage } from './labels'
+import { button, element, sundaySelect } from './page-elements'
 import { renderProgram } from './render'
 import { OfficerRole, type Item } from './schema'
 import './week-editor.css'
@@ -36,11 +37,7 @@ export async function weekEditor(program: Program, today: string): Promise<HTMLE
   const panel = element('aside', 'week-panel')
   editor.append(bar, sheet, panel)
 
-  const dates = document.createElement('select')
-  dates.setAttribute('aria-label', 'Sunday')
-  const next = Array.from({ length: 12 }, (_, index) => addDays(date, index * 7))
-  for (const sunday of new Set([...program.Weeks.keys(), ...next].sort())) dates.add(new Option(formatDate(sunday, ward.language), sunday))
-  dates.value = date
+  const dates = sundaySelect(program.Weeks.keys(), date, ward.language)
   dates.addEventListener('change', () => {
     date = dates.value
     open = undefined
@@ -124,19 +121,4 @@ export async function weekEditor(program: Program, today: string): Promise<HTMLE
     const target = editor.querySelector<HTMLElement>('.week-fields input') ?? item
     target?.focus()
   }
-}
-
-function element(name: string, className = '', text = ''): HTMLElement {
-  const created = document.createElement(name)
-  created.className = className
-  created.textContent = text
-  return created
-}
-
-function button(text: string, onClick: () => void): HTMLButtonElement {
-  const created = document.createElement('button')
-  created.type = 'button'
-  created.textContent = text
-  created.addEventListener('click', onClick)
-  return created
 }

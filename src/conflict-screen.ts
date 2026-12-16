@@ -1,6 +1,7 @@
 // Asks the editor which version to keep when two people changed the same thing.
 import { mergeEntry, WHOLE, type Picks, type Versions } from './conflict'
 import './conflict-screen.css'
+import { element } from './page-elements'
 import type { Entry } from './sheet-store'
 
 /** `title` is what the editor knows the entry as, such as "Opening Hymn". */
@@ -34,19 +35,19 @@ export async function askConflicts(conflicts: Conflict[]): Promise<Picks[]> {
   dialog.className = 'conflicts'
   const form = document.createElement('form')
   form.method = 'dialog'
-  const heading = element('h2', 'Someone else changed this too')
+  const heading = element('h2', '', 'Someone else changed this too')
   heading.id = 'conflicts-heading'
   dialog.setAttribute('aria-labelledby', heading.id)
   form.append(
     heading,
-    element('p', 'Choose what to keep. Everything else has been combined.'),
+    element('p', '', 'Choose what to keep. Everything else has been combined.'),
   )
   for (const [index, { title, versions }] of conflicts.entries()) {
     const fields = questions[index] ?? []
-    if (fields.length > 0) form.append(element('h3', title))
+    if (fields.length > 0) form.append(element('h3', '', title))
     for (const field of fields) form.append(question(`${index.toString()} ${field}`, field, versions))
   }
-  form.append(element('button', 'Save'))
+  form.append(element('button', '', 'Save'))
   dialog.append(form)
   // Escape can't be blocked in every browser, and closing without an answer would leave the edit unsaved.
   dialog.addEventListener('close', () => {
@@ -73,7 +74,7 @@ function question(name: string, field: string, { current, mine }: Versions): HTM
   const group = document.createElement('fieldset')
   if (field === WHOLE) {
     group.append(
-      element('legend', current ? `You removed this, but ${whoChanged(current)} changed it.` : 'Someone else removed this while you were changing it.'),
+      element('legend', '', current ? `You removed this, but ${whoChanged(current)} changed it.` : 'Someone else removed this while you were changing it.'),
       option(name, 'mine', 'You', current ? 'Remove it' : 'Put it back with your changes'),
       option(name, 'current', whoChanged(current), current ? 'Keep it with their changes' : 'Leave it removed'),
     )
@@ -81,7 +82,7 @@ function question(name: string, field: string, { current, mine }: Versions): HTM
   }
   const read = (entry: object | null) => toText(new Map<string, unknown>(Object.entries(entry ?? {})).get(field)) || '(empty)'
   group.append(
-    element('legend', fieldNames[field] ?? toWords(field)),
+    element('legend', '', fieldNames[field] ?? toWords(field)),
     option(name, 'mine', 'You', read(mine)),
     option(name, 'current', whoChanged(current), read(current)),
   )
@@ -96,10 +97,8 @@ function option(name: string, value: string, who: string, text: string): HTMLEle
   input.value = value
   input.required = true
   const words = document.createElement('span')
-  const by = element('span', who)
-  by.className = 'who'
-  const shown = element('span', text)
-  shown.className = 'text'
+  const by = element('span', 'who', who)
+  const shown = element('span', 'text', text)
   words.append(by, shown)
   label.append(input, words)
   return label
@@ -126,10 +125,4 @@ function toText(value: unknown): string {
 /** `wardConference` is "Ward conference". */
 function toWords(text: string): string {
   return text.replace(/[A-Z]/g, letter => ` ${letter.toLowerCase()}`).replace(/^./, letter => letter.toUpperCase())
-}
-
-function element(name: string, text: string): HTMLElement {
-  const created = document.createElement(name)
-  created.textContent = text
-  return created
 }

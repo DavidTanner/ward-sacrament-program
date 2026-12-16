@@ -5,6 +5,7 @@ import { renderProgram, renderThisWeek } from '../render'
 import type { Route } from '../routes'
 import { sample } from '../sample'
 import './demo.css'
+import { sampleBishopric } from './sample-bishopric'
 import { sampleProgram } from './sample-program'
 
 type View = Extract<Route, { page: 'demo' }>['view']
@@ -13,6 +14,7 @@ const views: Record<View, { path: string, name: string, about: string }> = {
   sunday: { path: '/demo', name: 'Sunday', about: 'What members see on Sunday.' },
   weekday: { path: '/demo/weekday', name: 'Weekday', about: 'What members see from Monday to Saturday.' },
   edit: { path: '/demo/edit', name: 'Editor', about: 'Where a ward fills in its program. Choose a Sunday or an item to try it. Nothing can be changed here.' },
+  bishopric: { path: '/demo/bishopric', name: 'Bishopric', about: 'What the person conducting will say. Only a ward’s bishopric can open theirs. The words are examples, and nothing can be changed here.' },
 }
 
 export async function demoPage(view: View): Promise<Node> {
@@ -47,6 +49,10 @@ async function showView(view: View): Promise<Node> {
     case 'edit': {
       const { weekEditor } = await import('../week-editor')
       return weekEditor({ ...sampleProgram(), images: data.images }, week.date)
+    }
+    case 'bishopric': {
+      const { conductingView } = await import('../conducting-view')
+      return conductingView(sampleProgram(), sampleBishopric(), week.date)
     }
   }
 }
