@@ -23,7 +23,7 @@
   <h2>{{labels.announcements}}</h2>
   {{#sections}}
   {{#heading}}<h3 data-entry="sections" data-field="heading">{{.}}</h3>{{/heading}}
-  <ul>
+  <ul role="list">
     {{#items}}
     <li class="announcement" data-entry="{{id}}" data-field="text"></li>
     {{/items}}

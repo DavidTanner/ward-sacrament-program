@@ -16,12 +16,18 @@ Wards can't paste custom HTML or share it with each other. New looks arrive by p
 
 | Setting | Choices |
 |---|---|
-| Font pair | Fixed list, heading plus body. Self-hosted open-license fonts, no Google Fonts. |
-| Accent color | Hex color |
+| Font pair | `garamond`: EB Garamond and Source Serif 4. `lora`: Lora and Source Sans 3, for plainer reading text. |
+| Accent color | Any hex color |
 | Divider | None, flourish, star |
 | Rows | Dot leaders, two columns |
 | Cover image | Banner, arch |
 | Announcements | Sections, centered, lead-in ([announcements.md](announcements.md#styles)) |
+
+- Each choice is a class on the page, such as `rows-dots`, with its look in `src/program.css`. A test fails if a choice has no style.
+- Ornaments and the arch are ours, and print without backgrounds. Ornaments are hidden from screen readers.
+- The accent is used as picked for ornaments. For text it's darkened until its contrast on white is at least 4.5 to 1, so no color has to be refused.
+- Fonts are self-hosted from the Fontsource packages, never from Google Fonts. Their licenses are in `public/font-licenses.txt`, which ships with the site: add each new font there.
+- A phone downloads only the font files its page needs, about 100 to 150 KB. The main files cover Spanish, Portuguese and other Western European names. Other Latin letters, Cyrillic, Greek and Vietnamese load when used. Any other script uses the device's own font, and so does all text until the fonts load.
 
 Example programs the owner collected are commercial templates. Use their general patterns, never their art or exact layouts.
 

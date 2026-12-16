@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest'
+import licenses from '../public/font-licenses.txt?raw'
 import en from './languages/en'
+import css from './program.css?raw'
 import { renderProgram } from './render'
 import { sample } from './sample'
-import type { Display, Item, PublicDocument } from './schema'
+import { Theme, type Display, type Item, type PublicDocument } from './schema'
 
 type Week = PublicDocument['weeks'][number]
 
@@ -221,4 +223,57 @@ test('a section with nothing to show is hidden, and a heading is optional', asyn
     ]
   })
   expect(texts(page, '.announcements :is(h2, h3, li)')).toEqual(['Announcements', 'One', 'Two'])
+})
+
+/** Settings with a class for each choice. A preset chooses segments instead. */
+const choices = Object.entries(Theme.entries).flatMap(([setting, schema]) =>
+  setting !== 'preset' && 'options' in schema ? schema.options.map(choice => [setting, choice] as const) : [])
+
+test.each(choices)('the theme setting %s: %s reaches the page and has a style', async (setting, choice) => {
+  const page = await render((_, week) => {
+    Object.assign(week.theme, { [setting]: choice })
+  })
+  const classes = [...page.classList].filter(name => name.startsWith(`${setting}-`))
+  expect(classes).toEqual([`${setting}-${choice}`])
+  expect(css).toMatch(new RegExp(`\\.${setting}-${choice}\\b`))
+})
+
+test('no style is left for a choice that doesn\'t exist', () => {
+  const names = choices.map(([setting, choice]) => `${setting}-${choice}`)
+  const pattern = new RegExp(`\\.((?:${choices.map(([setting]) => setting).join('|')})-\\w+)`, 'g')
+  expect(new Set([...css.matchAll(pattern)].map(match => match[1]))).toEqual(new Set(names))
+})
+
+test('each font is on the site with its license', () => {
+  const fonts = new Set([...css.matchAll(/"([\w ]+) Variable"/g)].map(([, name = '']) => name))
+  expect(fonts.size).toBeGreaterThan(0)
+  for (const font of fonts) {
+    expect(css).toContain(`@import "@fontsource-variable/${font.toLowerCase().replaceAll(' ', '-')}";`)
+    expect(licenses).toMatch(new RegExp(`^${font}\\n(?:Copyright|©) .*\\d{4}`, 'm'))
+  }
+  expect(licenses).toContain('SIL OPEN FONT LICENSE Version 1.1')
+})
+
+// Worked out separately with the WCAG formula. Each text color has a contrast between 4.5 and 4.7 on white, unless the accent was already darker.
+test.each([
+  ['#2F5447', 'rgb(47, 84, 71)'],
+  ['#000000', 'rgb(0, 0, 0)'],
+  ['#767676', 'rgb(118, 118, 118)'], // the lightest gray that is dark enough
+  ['#777777', 'rgb(116, 116, 116)'],
+  ['#ffffff', 'rgb(117, 117, 117)'],
+  ['#E0B000', 'rgb(144, 112, 0)'],
+  ['#00ff00', 'rgb(0, 138, 0)'],
+  ['#ffc0cb', 'rgb(144, 106, 114)'],
+])('the accent %s is kept for ornaments, and text gets %s', async (accent, text) => {
+  const page = await render((_, week) => {
+    week.theme.accent = accent
+  })
+  expect(page.style.getPropertyValue('--accent')).toBe(accent)
+  expect(page.style.getPropertyValue('--accent-text')).toBe(text)
+})
+
+test('ornaments are hidden from screen readers', async () => {
+  const ornaments = [...(await render()).querySelectorAll('svg')]
+  expect(ornaments.map(ornament => ornament.getAttribute('class'))).toEqual(['flourish', 'star'])
+  expect(ornaments.every(ornament => ornament.getAttribute('aria-hidden') === 'true')).toBe(true)
 })
