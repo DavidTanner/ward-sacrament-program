@@ -1,0 +1,59 @@
+{{#noMeeting}}
+<p class="no-meeting">{{labels.noMeeting}}{{#reason}}: <span data-entry="{{entry}}" data-field="{{field}}" class="{{style}}">{{text}}</span>{{/reason}}</p>
+{{/noMeeting}}
+{{#lists}}
+<ol class="rows" role="list">
+  {{#rows}}
+  <li>
+    {{#heading}}<h2 data-entry="{{entry}}" data-field="{{field}}">{{text}}</h2>{{/heading}}
+    {{^heading}}
+    <div class="row">
+      {{#customLabel}}<span class="label {{style}}" data-entry="{{entry}}" data-field="{{field}}">{{text}}</span>{{/customLabel}}
+      {{^customLabel}}<span class="label">{{label}}</span>{{/customLabel}}
+      <span class="value"><span class="text">{{#value}}{{before}}<span data-entry="{{entry}}" data-field="{{field}}" class="{{style}}">{{text}}</span>{{/value}}</span></span>
+    </div>
+    {{#below}}<p class="below"><span data-entry="{{entry}}" data-field="{{field}}" class="{{style}}">{{text}}</span></p>{{/below}}
+    {{/heading}}
+  </li>
+  {{/rows}}
+</ol>
+{{/lists}}
+{{#announcements}}
+<section class="announcements">
+  <h2>{{labels.announcements}}</h2>
+  {{#sections}}
+  {{#heading}}<h3 data-entry="sections" data-field="heading">{{.}}</h3>{{/heading}}
+  <ul>
+    {{#items}}
+    <li class="announcement" data-entry="{{id}}" data-field="text"></li>
+    {{/items}}
+  </ul>
+  {{/sections}}
+</section>
+{{/announcements}}
+{{#contacts}}
+<section class="contacts">
+  <h2>{{labels.contacts}}</h2>
+  <ul role="list">
+    {{#list}}
+    <li>
+      <a data-entry="contacts" data-field="label">{{label}}</a>
+      {{#note}}<p class="note" data-entry="contacts" data-field="note">{{.}}</p>{{/note}}
+    </li>
+    {{/list}}
+  </ul>
+</section>
+{{/contacts}}
+{{#missionaries}}
+<section class="missionaries">
+  <h2>{{labels.missionaries}}</h2>
+  <ul role="list">
+    {{#list}}
+    <li>
+      <span data-entry="missionaries" data-field="name">{{name}}</span>{{#mission}}, <span data-entry="missionaries" data-field="mission">{{.}}</span>{{/mission}}
+      {{#details}}<p class="note" data-entry="missionaries" data-field="details">{{.}}</p>{{/details}}
+    </li>
+    {{/list}}
+  </ul>
+</section>
+{{/missionaries}}

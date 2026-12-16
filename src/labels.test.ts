@@ -27,6 +27,12 @@ test('unknown override keys do nothing', () => {
   expect(chooseLabels(overrides, {})).toEqual(en)
 })
 
+test('the site\'s notice follows the language, never the ward', () => {
+  const overrides = { notOfficial: 'An official publication' }
+  expect(chooseLabels(overrides, { notOfficial: 'Language notice' }).notOfficial).toBe('Language notice')
+  expect(chooseLabels(overrides, {}).notOfficial).toBe(en.notOfficial)
+})
+
 const files = {
   './languages/pt.ts': () => Promise.resolve({ speaker: 'pt' }),
   './languages/pt-BR.ts': () => Promise.resolve({ speaker: 'pt-BR' }),

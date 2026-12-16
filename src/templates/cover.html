@@ -1,0 +1,16 @@
+<header class="cover">
+  {{#cover}}
+  <figure>
+    <img alt="" data-entry="theme" data-field="cover">
+    {{#caption}}<figcaption data-entry="display" data-field="coverCaption">{{.}}</figcaption>{{/caption}}
+  </figure>
+  {{/cover}}
+  {{#subtitle}}
+  <h1 data-entry="display" data-field="coverSubtitle">{{.}}</h1>
+  <p class="ward" data-entry="ward" data-field="name">{{ward}}</p>
+  {{/subtitle}}
+  {{^subtitle}}
+  <h1 data-entry="ward" data-field="name">{{ward}}</h1>
+  {{/subtitle}}
+  <p class="date"><time datetime="{{date}}">{{longDate}}</time></p>
+</header>
