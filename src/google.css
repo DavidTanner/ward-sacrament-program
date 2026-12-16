@@ -1,0 +1,26 @@
+.sign-in {
+  position: sticky;
+  bottom: 0;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #7c8a83;
+  background: #fff;
+  color: #1f2421;
+  font: 1rem/1.625 system-ui, sans-serif;
+  text-align: center;
+}
+
+.sign-in p {
+  margin: 0 0 0.5rem;
+}
+
+.sign-in button {
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  font: inherit;
+}
+
+@media print {
+  .sign-in {
+    display: none;
+  }
+}

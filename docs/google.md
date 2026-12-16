@@ -8,6 +8,8 @@
 - The app reads them from `import.meta.env`, using the names in [`.env.example`](../.env.example). **Local:** copy that file to `.env`, which git ignores. **Production:** GitHub Actions variables with the same names, passed to the build.
 - Vite puts every `VITE_` value into the public code. Never give a secret that prefix.
 - A token lasts an hour and a new one needs a click. Keep unsaved edits in the browser and show "Sign in again".
+- The token is only in the page's memory, so every page load needs a sign-in click too.
+- `src/google.ts` does all of this. Every request to Google goes through `googleRequest`, which waits for a sign-in and tries an expired request once more. After an expired sign-in, Google's window suggests the same account.
 
 ## `drive.file`
 
