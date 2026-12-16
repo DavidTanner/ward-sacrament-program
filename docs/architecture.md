@@ -10,8 +10,10 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 ## Hosting
 
 - Domain: `sacrament.fyi`, registered with Cloudflare.
-- Cloudflare Workers static assets in single-page mode, with no Worker code **(proposed)**. Static requests are free and unlimited.
-- `_headers` sets the Content Security Policy, and `X-Robots-Tag: noindex` on every page: programs list members' names. Don't also block pages in `robots.txt`, or search engines never see the header.
+- Cloudflare Workers static assets in single-page mode, with no Worker code (`wrangler.jsonc`). Static requests are free and unlimited.
+- Every change to `main` is tested, built and put online by `.github/workflows/deploy.yml`. It needs the Actions variables named in [`.env.example`](../.env.example) and the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+- To try a build with the real headers: `npm run build`, then `npx wrangler dev`.
+- `public/_headers` sets the Content Security Policy, and `X-Robots-Tag: noindex` on every page: programs list members' names. Don't also block pages in `robots.txt`, or search engines never see the header.
 
 ## Routes
 
@@ -52,7 +54,10 @@ Editors sign in on the same site that shows ward data, so injected script could 
 - Theme values come from fixed lists, except the accent color, which must be a hex color.
 - Ward images must be `data:image/jpeg` or `data:image/webp`.
 - Links must be `https:`. Directory links are rebuilt in code from validated parts ([program.md](program.md#contacts)).
-- Strict CSP: no inline script, no outside requests except the Google hosts we need.
+- Strict CSP: no inline script or style, no outside requests except the Google hosts we need.
+  - `docs.google.com` and `*.googleusercontent.com` are for the Public file: Google redirects the export from one to the other.
+  - Google's sign-in script tries to add an inline style for buttons we don't use. The browser blocks it and logs an error, which is harmless.
+  - `Cross-Origin-Opener-Policy` has to allow pop-ups, or Google's sign-in window can't answer the page.
 
 ## Tooling
 
