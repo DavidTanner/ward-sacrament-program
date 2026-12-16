@@ -26,8 +26,8 @@ The app can open only files it created or the user picked in the Google Picker. 
 Tested on 2026-12-16 with three real accounts and only `drive.file`:
 
 - The bishop can share files the app's account owns, and remove people again. Once removed, an editor couldn't open the private file or change the public one when checked a few seconds later.
-- Until someone picks a file, the app gets a 404 for it, even if it is shared with them. Both files can be picked at once. The editor could then read and write them; the bishop didn't try writing.
-- After that, the app finds the files by their labels. Not yet tried after a new sign-in.
+- Until someone picks a file, the app gets a 404 for it, even if it is shared with them. Both files can be picked at once. The bishop and the editor could then read and write them.
+- After that, the app finds the files by their labels. After a reload and a new sign-in, the bishop could read and write them without picking again.
 - The signed-in person's display name and email are available, and so are the names of the people a file is shared with. That list also has an entry for "anyone with the link".
 
 ## The app's account
