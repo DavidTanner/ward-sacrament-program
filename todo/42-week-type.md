@@ -5,6 +5,6 @@ Read: [program.md](../docs/program.md#week), [editing.md](../docs/editing.md#edi
 
 Choose or change a week's type. Remove only entries nobody filled in, add the missing ones, and keep the rest.
 
-Starting types by date. `noMeeting` asks for a reason, and its message replaces the program.
+The starting type by date is done, in `startingWeek`. `noMeeting` asks for a reason, and its message replaces the program.
 
 Done when a test covers: regular to fast Sunday keeps a speaker already entered and a chorister set to nobody, one Undo restores the old type and entries, and the first Sundays of March, April and October get the right type.

@@ -1,0 +1,90 @@
+import { expect, test } from 'vitest'
+import { startingBlocks, toSteps, weekSet, type Bishopric } from './conducting'
+import { startingWeek } from './default-week'
+import { sampleBishopric } from './demo/sample-bishopric'
+import { sampleProgram } from './demo/sample-program'
+import type { ConductingEntry, WeekEntry } from './entries'
+import { chooseLabels } from './labels'
+
+const SUNDAY = '2027-01-17'
+const program = sampleProgram()
+const week = program.Weeks.get(SUNDAY) ?? []
+const labels = chooseLabels({}, {})
+const blocks = (bishopric: Bishopric) => bishopric.Weeks.get(SUNDAY) ?? []
+const script = { v: 1, order: 99, title: '', set: '' }
+
+function step(id: string, { bishopric = sampleBishopric(), entries = week, extra = [], set = '' }: { bishopric?: Bishopric, entries?: WeekEntry[], extra?: ConductingEntry[], set?: string } = {}) {
+  const found = toSteps(program, entries, bishopric, [...blocks(bishopric).filter(entry => !extra.some(({ id }) => id === entry.id)), ...extra], set, labels).find(step => step.id === id)
+  return found ?? expect.fail(`no step ${id}`)
+}
+
+test('blocks go between the program items', () => {
+  const ids = toSteps(program, week, sampleBishopric(), blocks(sampleBishopric()), '', labels).map(({ id }) => id)
+  expect(ids.slice(0, 7)).toEqual(['welcome', 'thankMusic', 'openingHymn', 'openingPrayer', 'business', 'r1', 'r2'])
+})
+
+test('a list of names is never joined into a sentence', () => {
+  expect(step('r2').lines).toEqual([
+    { say: 'We have called the following to serve. Please stand as your name is read:' },
+    { people: [{ name: 'Sister Hannah Doyle', calling: 'Primary teacher' }, { name: 'Brother Peter Lindqvist', calling: 'Sunday School president' }] },
+    { say: 'Those in favor of sustaining them, please show it by raising your hand.' },
+    { direction: 'Pause' },
+    { say: 'Any opposed, by the same sign.' },
+  ])
+  const people = [{ name: ' ', calling: '' }, { name: '', calling: 'Ward clerk' }, { name: 'Brother Ian Cole' }]
+  expect(step('r2', { extra: [{ id: 'r2', v: 1, kind: 'sustainings', order: 3.6, people }] }).lines[1]).toEqual({ people: [
+    { name: 'Name not entered', calling: 'Ward clerk' },
+    { name: 'Brother Ian Cole', calling: '' },
+  ] })
+  expect(step('r2', { extra: [{ id: 'r2', v: 1, kind: 'sustainings', order: 3.6, people: [] }] }).lines[1]).toEqual({ say: 'Not entered' })
+})
+
+test('wording for the week, then the chosen script, then the set, then the ward', () => {
+  const say = (options: Parameters<typeof step>[1]) => step('welcome', options).lines[0]
+  const bishopric = sampleBishopric()
+  bishopric.Scripts.set('long', [{ ...script, id: 'long', kind: 'welcome', text: 'A long welcome from {conducting}.' }])
+  const welcome = { id: 'welcome', v: 1, kind: 'welcome' as const, order: 0.4 }
+  expect(say({ bishopric })).toEqual({ say: 'Welcome to sacrament meeting. Bishop Daniel Hartwell is presiding, and Brother Owen Pruitt is conducting.' })
+  expect(say({ bishopric, set: 'owen' })).toEqual({ say: 'Good morning, and welcome. Bishop Daniel Hartwell is presiding, and I am Brother Owen Pruitt.' })
+  expect(say({ bishopric, set: 'owen', extra: [{ ...welcome, script: 'long' }] })).toEqual({ say: 'A long welcome from Brother Owen Pruitt.' })
+  expect(say({ bishopric, extra: [{ ...welcome, script: 'long', wording: 'Hello from {conducting}.' }] })).toEqual({ say: 'Hello from Brother Owen Pruitt.' })
+  // The chosen script was removed.
+  expect(say({ bishopric, set: 'owen', extra: [{ ...welcome, script: 'gone' }] })).toEqual(say({ bishopric, set: 'owen' }))
+  expect(step('speaker1', { extra: [{ id: 'speaker1', v: 1, kind: 'itemScript', wording: '{name} will speak about {topic}.' }] }).lines)
+    .toEqual([{ say: 'Sister Joanna Reyes will speak about Finding peace in small things.' }])
+})
+
+test('a script with an unknown blank is never read out', () => {
+  expect(step('welcome', { extra: [{ id: 'welcome', v: 1, kind: 'welcome', order: 0.4, wording: 'Hello.\nHere is {name}.' }] }).lines)
+    .toEqual([{ direction: 'This script can’t be used: there is no blank {name} here.' }])
+})
+
+test('“Something else” gets no script by itself', () => {
+  const bishopric = sampleBishopric()
+  bishopric.Scripts.set('x', [{ ...script, id: 'x', kind: 'other', text: 'Anything' }])
+  const other = { id: 'o', v: 1, kind: 'other' as const, order: 3.9, heading: 'Thanks to the choir' }
+  expect(step('o', { bishopric, extra: [other] })).toMatchObject({ title: 'Thanks to the choir', lines: [] })
+  expect(step('o', { bishopric, extra: [{ ...other, script: 'x' }] }).lines).toEqual([{ say: 'Anything' }])
+})
+
+test('a prayer nobody has been asked to give', () => {
+  expect(step('closingPrayer')).toEqual({ id: 'closingPrayer', title: 'Closing Prayer', detail: 'Not entered', lines: [{ say: 'Not entered will offer the prayer.' }] })
+})
+
+test('the set is the one named for who conducts, unless the week has its own', () => {
+  const bishopric = sampleBishopric()
+  const conducting = (name: string): WeekEntry[] => [{ id: 'conducting', v: 1, kind: 'officer', name }]
+  expect(weekSet(program, week, bishopric, [])).toBe('owen')
+  expect(weekSet(program, conducting(' brother  OWEN pruitt '), bishopric, [])).toBe('owen')
+  expect(weekSet(program, conducting('Brother Sam Lee'), bishopric, [])).toBe('')
+  expect(weekSet(program, [], bishopric, [])).toBe('')
+  expect(weekSet(program, week, bishopric, [{ id: 'set', v: 1, kind: 'set', set: '' }])).toBe('')
+  expect(weekSet(program, week, bishopric, [{ id: 'set', v: 1, kind: 'set', set: 'removed' }])).toBe('owen')
+})
+
+test('a week nobody has prepared gets the usual blocks', () => {
+  const steps = (date: string, type: 'regular' | 'fast') => toSteps(program, startingWeek(date), sampleBishopric(), startingBlocks(type), '', labels).map(({ id }) => id)
+  expect(steps('2027-02-14', 'regular').slice(0, 3)).toEqual(['welcome', 'thankMusic', 'openingHymn'])
+  const fast = steps('2027-02-07', 'fast')
+  expect(fast.slice(fast.indexOf('sacrament'), fast.indexOf('sacrament') + 3)).toEqual(['sacrament', 'fastSunday', 'testimonies'])
+})

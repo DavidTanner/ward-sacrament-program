@@ -1,0 +1,63 @@
+@import "@fontsource-variable/source-serif-4";
+
+.week-editor.conducting {
+  display: block;
+  min-height: 100vh;
+  background: #fff;
+}
+
+.conducting-page {
+  box-sizing: border-box;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.conducting-page dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #d8dfdb;
+}
+
+.conducting-page dt {
+  color: #4a5550;
+}
+
+.conducting-page dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.conducting-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conducting-steps > li {
+  margin-top: 1.5rem;
+}
+
+.conducting-steps h2 {
+  margin: 0;
+  color: #4a5550;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.conducting-steps .say {
+  margin: 0.25rem 0 0.75rem;
+  font: 1.5rem/1.5 "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+}
+
+.conducting-steps .direction {
+  margin: 0.5rem 0;
+  color: #4a5550;
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}

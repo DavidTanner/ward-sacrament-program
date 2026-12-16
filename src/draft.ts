@@ -17,7 +17,7 @@ export interface Program {
 const theme: Theme = { preset: 'classic', fonts: 'garamond', accent: '#2F5447', divider: 'flourish', rows: 'dots', coverShape: 'banner', announcements: 'sections' }
 const display: Display = { officers: OfficerRole.options, hymns: 'numberAndTitle', coverSubtitle: 'Sacrament Meeting' }
 
-function config<Id extends ConfigEntry['id']>(program: Program, id: Id): Extract<ConfigEntry, { id: Id }> | undefined {
+export function config<Id extends ConfigEntry['id']>(program: Program, id: Id): Extract<ConfigEntry, { id: Id }> | undefined {
   return program.Config.get(id)?.[0] as Extract<ConfigEntry, { id: Id }> | undefined
 }
 

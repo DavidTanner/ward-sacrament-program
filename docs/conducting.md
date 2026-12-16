@@ -43,6 +43,8 @@ A script is the wording for one kind of block or program item, with blanks for t
 - Choices and changed wording for a program item are stored in the Bishopric file, never in the Program file.
 - "Anything else" has no automatic script: choose one or type the text.
 
+**Blanks:** `{presiding}`, `{conducting}`, `{chorister}` and `{accompanist}` work in every script. The others come from the block or item: `{hymn}`, `{name}`, `{topic}`, `{performers}`, `{title}`, `{visitors}`, `{givenBy}` and `{people}`. One that isn't filled in yet shows "Not entered".
+
 **Writing a script:**
 
 - Buttons insert the blanks that fit its kind. `{people}` is always on a line of its own and becomes the [list of names](#lists-of-names). Mark an unknown blank and hold back only that script until it's fixed; other edits still save.

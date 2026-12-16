@@ -2,6 +2,7 @@
 import * as v from 'valibot'
 import { isSame, mergeEntry } from './conflict'
 import { askConflicts } from './conflict-screen'
+import { button } from './page-elements'
 import { NewerFormatError, saveEntries, type Entry, type Tabs } from './sheet-store'
 
 const PAUSE = 2000
@@ -241,12 +242,4 @@ function isChanged({ loaded, mine, sent }: Slot): boolean {
 
 function slotKey({ tab, key, id }: Place): string {
   return JSON.stringify([tab, key, id])
-}
-
-function button(text: string, onClick: () => void): HTMLButtonElement {
-  const created = document.createElement('button')
-  created.type = 'button'
-  created.textContent = text
-  created.addEventListener('click', onClick)
-  return created
 }
