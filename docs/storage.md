@@ -60,7 +60,7 @@ It contains the ward settings the page needs, the images in use, and the publish
 - **Write all chunks in one request, and blank any leftover rows** from a longer earlier version. Otherwise the old tail breaks the JSON for every viewer.
 - **Never split an emoji between chunks.** Half of a surrogate pair can turn into `�`.
 - **Read it** from `https://docs.google.com/spreadsheets/d/<id>/export?format=csv`. This works from a browser without an API key (tested). Don't use the `gviz` endpoint: it guesses column types and can drop values.
-- `JSON.stringify` writes no line breaks, so each row is one CSV line. Split on `\r?\n`, strip the outer quotes and turn `""` into `"`. No CSV library needed.
+- `JSON.stringify` writes no `\r` or `\n`, so each row is one CSV line. It can leave other separators, such as U+2028, inside a cell. Split only on `\r?\n`, strip the outer quotes and turn `""` into `"`. No CSV library needed.
 
 ## Format version
 
