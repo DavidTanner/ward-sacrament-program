@@ -104,7 +104,8 @@ type Blanks = Record<string, string | undefined | Person[]>
 function itemBlanks(item: ItemEntry): Blanks {
   switch (item.kind) {
     case 'hymn':
-      return { hymn: itemDetail(item) }
+      // Read aloud as "Hymn number 2, The Spirit of God".
+      return { hymn: [item.number && `Hymn number ${String(item.number)}`, item.title.trim()].filter(Boolean).join(', ') || NOT_ENTERED }
     case 'prayer':
       return { name: item.name }
     case 'speaker':
@@ -144,7 +145,7 @@ function blockBlanks(block: Block): Blanks {
 function itemDetail(item: ItemEntry): string {
   switch (item.kind) {
     case 'hymn':
-      return [item.number?.toString(), item.title.trim()].filter(Boolean).join(', ') || NOT_ENTERED
+      return [item.number && `#${String(item.number)}`, item.title.trim()].filter(Boolean).join(' ') || NOT_ENTERED
     case 'prayer':
     case 'speaker':
       return item.name?.trim() || NOT_ENTERED

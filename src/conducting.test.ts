@@ -88,3 +88,9 @@ test('a week nobody has prepared gets the usual blocks', () => {
   const fast = steps('2027-02-07', 'fast')
   expect(fast.slice(fast.indexOf('sacrament'), fast.indexOf('sacrament') + 3)).toEqual(['sacrament', 'fastSunday', 'testimonies'])
 })
+
+test('a hymn is shown as "#2 The Spirit of God" and read as "Hymn number 2, The Spirit of God"', () => {
+  expect(step('openingHymn')).toMatchObject({ detail: '#2 The Spirit of God', lines: [{ say: 'We’ll now sing Hymn number 2, The Spirit of God.' }] })
+  const noTitle = week.map(entry => entry.id === 'openingHymn' ? { ...entry, title: '' } : entry)
+  expect(step('openingHymn', { entries: noTitle })).toMatchObject({ detail: '#2', lines: [{ say: 'We’ll now sing Hymn number 2.' }] })
+})

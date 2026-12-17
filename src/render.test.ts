@@ -41,15 +41,15 @@ test('the sample shows everything, in order', async () => {
     'Conducting Brother Owen Pruitt',
     'Chorister Sister Lena Marsh',
     'Accompanist Brother Theo Vance',
-    'Opening Hymn 2, The Spirit of God',
+    'Opening Hymn #2 The Spirit of God',
     'Invocation Sister Clara Whitlock',
-    'Sacrament Hymn 193, I Stand All Amazed',
+    'Sacrament Hymn #193 I Stand All Amazed',
     'Youth Speaker Miles Anders',
     'Speaker Sister Joanna Reyes',
     'Musical Number Ward Choir',
     'Narrator Brother Elias Moreno',
     'Speaker Brother Samuel Okoro',
-    'Closing Hymn 152, God Be with You Till We Meet Again',
+    'Closing Hymn #152 God Be with You Till We Meet Again',
     'Benediction By Invitation',
   ])
   expect(texts(page, 'h2, h3')).toEqual([
@@ -112,7 +112,7 @@ test('each field has its entry id and field name', async () => {
   const page = await render()
   const field = (entry: string, name: string) => textOf(page.querySelector(`[data-entry="${entry}"][data-field="${name}"]`))
   expect(field('presiding', 'name')).toBe('Bishop Daniel Hartwell')
-  expect(field('openingHymn', 'number')).toBe('2')
+  expect(field('openingHymn', 'number')).toBe('#2')
   expect(field('openingHymn', 'title')).toBe('The Spirit of God')
   expect(field('openingPrayer', 'name')).toBe('Sister Clara Whitlock')
   expect(field('business', 'name')).toBe('Ward Business')
@@ -131,15 +131,15 @@ test('each field has its entry id and field name', async () => {
 const hymn = (number: number | undefined, title: string): Item => ({ id: 'h', kind: 'hymn', role: 'opening', number, title })
 
 test.each([
-  ['numberAndTitle', 2, 'Title', ['Opening Hymn|2, Title']],
+  ['numberAndTitle', 2, 'Title', ['Opening Hymn|#2 Title']],
   ['numberAndTitle', undefined, 'Title', ['Opening Hymn|Title']],
-  ['numberAndTitle', 2, '', ['Opening Hymn|2']],
+  ['numberAndTitle', 2, '', ['Opening Hymn|#2']],
   ['numberAndTitle', undefined, ' ', []],
-  ['number', 2, 'Title', ['Opening Hymn|2']],
+  ['number', 2, 'Title', ['Opening Hymn|#2']],
   ['number', undefined, 'Title', ['Opening Hymn|Title']],
   ['number', undefined, '', []],
   ['title', 2, 'Title', ['Opening Hymn|Title']],
-  ['title', 2, '', ['Opening Hymn|2']],
+  ['title', 2, '', ['Opening Hymn|#2']],
   ['title', undefined, '', []],
 ] as const)('hymns shown as %s: number %s, title %j', async (hymns, number, title, rows) => {
   expect(await renderItem(hymn(number, title), { hymns })).toEqual(rows)
@@ -163,7 +163,7 @@ test('a prayer without a name shows the ward\'s text, or is hidden', async () =>
 })
 
 test('prompts take the place of empty fields, and only of those', async () => {
-  expect(await renderItem(hymn(undefined, ''), {}, true)).toEqual(['Opening Hymn|Add number, Add title'])
+  expect(await renderItem(hymn(undefined, ''), {}, true)).toEqual(['Opening Hymn|Add number Add title'])
   expect(await renderItem({ id: 'p', kind: 'prayer', role: 'closing' }, {}, true)).toEqual(['Benediction|Add Benediction'])
   expect(await renderItem({ id: 's', kind: 'speaker', name: 'A' }, {}, true)).toEqual(['Speaker|A|Add topic'])
   expect(await renderItem({ id: 'c', kind: 'custom', label: '', text: '' }, {}, true)).toEqual(['Add label|Add text'])
