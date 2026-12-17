@@ -102,14 +102,14 @@ function programView(data: PublicDocument, week: Week, labels: Labels, prompts: 
   }
 
   /** No row if nothing is filled in. The first line with text is beside the label, and the others are below. */
-  function row(label: string, lines: Field[][], customLabel?: Field): Row[] {
+  function row(label: string, lines: Field[][], customLabel?: Field, separator = ', '): Row[] {
     const [value, ...below] = lines.filter(line => line.length > 0)
     if (!value) return []
     return [{
       heading: undefined,
       label,
       customLabel,
-      value: value.map((field, index) => ({ ...field, before: index > 0 ? ', ' : '' })),
+      value: value.map((field, index) => ({ ...field, before: index > 0 ? separator : '' })),
       below: below.flat(),
     }]
   }
@@ -118,7 +118,8 @@ function programView(data: PublicDocument, week: Week, labels: Labels, prompts: 
     const { id } = item
     switch (item.kind) {
       case 'hymn': {
-        const number = item.number?.toString()
+        // Printed as "#2 The Spirit of God".
+        const number = item.number === undefined ? undefined : `#${String(item.number)}`
         const { title } = item
         const { hymns } = display
         // A hymn without the part the ward shows, such as one with no number, shows the other part.
@@ -127,7 +128,7 @@ function programView(data: PublicDocument, week: Week, labels: Labels, prompts: 
         return row(labels[`${item.role}Hymn`], [[
           ...hasNumber ? show(id, 'number', number, 'number') : [],
           ...hasTitle ? show(id, 'title', title, 'title') : [],
-        ]])
+        ]], undefined, ' ')
       }
       case 'prayer': {
         const label = labels[`${item.role}Prayer`]
