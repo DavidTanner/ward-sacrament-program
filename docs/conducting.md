@@ -48,6 +48,8 @@ A step with no script shows only its heading and specifics, such as "Opening Hym
 
 **Blanks:** `{presiding}`, `{conducting}`, `{chorister}` and `{accompanist}` work in every script. The others come from the block or item: `{number}`, `{title}`, `{name}`, `{topic}`, `{performers}`, `{visitors}`, `{givenBy}` and `{people}`. One that isn't filled in yet shows "Not entered".
 
+**Any program item, from any script:** `{speaker1}` is what the program shows for it, and `{speaker1.topic}` or `{closingHymn.number}` one part of it, so a closing script can say "We thank {speaker1} and {speaker2}…". Items are named as in the program: `openingHymn`, `speaker1`, `closingPrayer`. A script that names an item the week doesn't have, such as a speaker on fast Sunday, says so instead of being read out.
+
 **Writing a script:**
 
 - Buttons insert the blanks that fit its kind. `{people}` is always on a line of its own and becomes the [list of names](#lists-of-names). Mark an unknown blank and hold back only that script until it's fixed; other edits still save.
