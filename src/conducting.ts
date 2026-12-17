@@ -37,6 +37,7 @@ const blockTitles: Record<Block['kind'], string> = {
 }
 
 function blockTitle(block: Block): string {
+  if (block.kind === 'ordinations' && block.office?.trim()) return `${blockTitles.ordinations}: ${block.office.trim()}`
   return (block.kind === 'other' && block.heading.trim()) || blockTitles[block.kind]
 }
 
@@ -134,19 +135,22 @@ function blockBlanks(block: Block): Blanks {
     case 'babyBlessing':
     case 'confirmation':
       return { name: block.name, givenBy: block.givenBy }
+    case 'ordinations':
+      return { office: block.office, people: peopleList(block.people) }
     case 'releases':
     case 'sustainings':
-    case 'ordinations':
     case 'newMembers':
-      return {
-        people: block.people
-          .map(({ name, calling = '' }) => ({ name: name.trim(), calling: calling.trim() }))
-          .filter(({ name, calling }) => name || calling)
-          .map(({ name, calling }) => ({ name: name || 'Name not entered', calling })),
-      }
+      return { people: peopleList(block.people) }
     default:
       return {}
   }
+}
+
+function peopleList(people: { name: string, calling?: string | undefined }[]): Person[] {
+  return people
+    .map(({ name, calling = '' }) => ({ name: name.trim(), calling: calling.trim() }))
+    .filter(({ name, calling }) => name || calling)
+    .map(({ name, calling }) => ({ name: name || 'Name not entered', calling }))
 }
 
 /** What the program shows beside an item's title. */
