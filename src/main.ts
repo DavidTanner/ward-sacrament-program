@@ -1,8 +1,11 @@
+import { loadedFine, reloadOnLoadError } from './load-error'
 import { messagePage } from './message-page'
 import { publicPage } from './public-page'
 import { matchRoute, type Route } from './routes'
 
+reloadOnLoadError()
 document.querySelector('#app')?.replaceChildren(await showPage(matchRoute(location.pathname, location.search)))
+loadedFine()
 
 /** Pages that only editors use are imported here when needed, to keep the public page small. */
 async function showPage(route: Route): Promise<Node> {
