@@ -67,7 +67,8 @@ const scriptChoice = {
   wording: v.optional(v.string()), // for this week only; used before `script`
 }
 
-const PeopleKind = v.picklist(['releases', 'sustainings', 'ordinations', 'newMembers'])
+const PeopleKind = v.picklist(['releases', 'sustainings', 'newMembers'])
+const People = v.array(v.object({ name: v.string(), calling: v.optional(v.string()) }))
 const OrdinanceKind = v.picklist(['babyBlessing', 'confirmation'])
 const WordingKind = v.picklist(['thankMusic', 'fastSunday', 'holiday'])
 
@@ -75,9 +76,11 @@ export const Block = v.intersect([Ordered, v.variant('kind', [
   v.object({ kind: v.literal('welcome'), visitors: v.optional(v.string()), ...scriptChoice }),
   v.object({
     kind: PeopleKind,
-    people: v.array(v.object({ name: v.string(), calling: v.optional(v.string()) })),
+    people: People,
     ...scriptChoice,
   }),
+  // One block per office, such as deacon, so a script can say the office once for everyone in it.
+  v.object({ kind: v.literal('ordinations'), office: v.optional(v.string()), people: People, ...scriptChoice }),
   v.object({ kind: OrdinanceKind, name: v.string(), givenBy: v.optional(v.string()), ...scriptChoice }),
   v.object({ kind: WordingKind, ...scriptChoice }),
   v.object({ kind: v.literal('other'), heading: v.string(), ...scriptChoice }), // its text is `wording`
@@ -99,6 +102,7 @@ export type ConductingEntry = v.InferOutput<typeof ConductingEntry>
 export const ScriptKind = v.picklist([
   'welcome',
   ...PeopleKind.options,
+  'ordinations',
   ...OrdinanceKind.options,
   ...WordingKind.options,
   'other',

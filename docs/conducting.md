@@ -15,7 +15,7 @@ The page is one list: the program's items, with blocks added between them. Block
 | Welcome | Visiting leaders, optional. Acknowledges who is presiding, from the program |
 | Thank the music | None: uses that week's chorister and accompanist |
 | Releases, sustainings | Name and calling, [one or more](#lists-of-names) |
-| Ordinations | Name and office, [one or more](#lists-of-names): priesthood advancements to deacon, teacher, priest or elder, typed freely |
+| Ordinations | An office, such as deacon, teacher, priest or elder, typed freely, and [one or more names](#lists-of-names). One block per office: deacons and teachers on the same Sunday are two blocks |
 | New members | Names |
 | Baby blessing, confirmation | Name, who is giving it |
 | Fast Sunday, holiday | Wording only |
@@ -47,7 +47,7 @@ A step with no script shows only its heading and specifics, such as "Opening Hym
 - Choices and changed wording for a program item are stored in the Bishopric file, never in the Program file.
 - "Anything else" has no automatic script: choose one or type the text.
 
-**Blanks:** `{presiding}`, `{conducting}`, `{chorister}` and `{accompanist}` work in every script. The others come from the block or item: `{number}`, `{title}`, `{name}`, `{topic}`, `{performers}`, `{visitors}`, `{givenBy}` and `{people}`. One that isn't filled in yet shows "Not entered".
+**Blanks:** `{presiding}`, `{conducting}`, `{chorister}` and `{accompanist}` work in every script. The others come from the block or item: `{number}`, `{title}`, `{name}`, `{topic}`, `{performers}`, `{visitors}`, `{givenBy}`, `{office}` and `{people}`. One that isn't filled in yet shows "Not entered".
 
 **Any program item, from any script:** `{speaker1}` is what the program shows for it, and `{speaker1.topic}` or `{closingHymn.number}` one part of it, so a closing script can say "We thank {speaker1} and {speaker2}…". Items are named as in the program: `openingHymn`, `speaker1`, `closingPrayer`. A script that names an item the week doesn't have, such as a speaker on fast Sunday, says so instead of being read out.
 

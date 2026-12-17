@@ -108,3 +108,17 @@ test('any script can name any program item', () => {
   expect(step('closingHymn', { entries: fast, extra: [{ id: 'closingHymn', v: 1, kind: 'itemScript', wording }] }).lines)
     .toEqual([{ direction: 'This script can’t be used: there is no blank {speaker1} here.' }])
 })
+
+test('ordinations name their office once, with one block per office', () => {
+  const bishopric = sampleBishopric()
+  bishopric.Scripts.set('o', [{ ...script, id: 'o', kind: 'ordinations', text: 'The following are being considered for ordination to the office of {office}:\n{people}\nAll in favor, please show it.' }])
+  const ordination = (id: string, office: string, names: string[]) => ({ id, v: 1, kind: 'ordinations' as const, order: 3.7, office, people: names.map(name => ({ name })) })
+  const deacons = step('d', { bishopric, extra: [ordination('d', 'deacon', ['Brother Ian Cole', 'Brother Levi Shaw'])] })
+  expect(deacons.title).toBe('Ordinations: deacon')
+  expect(deacons.lines).toEqual([
+    { say: 'The following are being considered for ordination to the office of deacon:' },
+    { people: [{ name: 'Brother Ian Cole', calling: '' }, { name: 'Brother Levi Shaw', calling: '' }] },
+    { say: 'All in favor, please show it.' },
+  ])
+  expect(step('t', { bishopric, extra: [ordination('t', ' ', ['Brother Ian Cole'])] })).toMatchObject({ title: 'Ordinations', lines: [{ say: 'The following are being considered for ordination to the office of Not entered:' }, {}, {}] })
+})
