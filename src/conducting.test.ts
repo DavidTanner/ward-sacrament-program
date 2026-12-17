@@ -67,8 +67,8 @@ test('“Something else” gets no script by itself', () => {
   expect(step('o', { bishopric, extra: [{ ...other, script: 'x' }] }).lines).toEqual([{ say: 'Anything' }])
 })
 
-test('a prayer nobody has been asked to give', () => {
-  expect(step('closingPrayer')).toEqual({ id: 'closingPrayer', title: 'Closing Prayer', detail: 'Not entered', lines: [{ say: 'Not entered will offer the prayer.' }] })
+test('a step with no script shows only its specifics', () => {
+  expect(step('closingPrayer')).toEqual({ id: 'closingPrayer', title: 'Closing Prayer', detail: 'Not entered', lines: [] })
 })
 
 test('the set is the one named for who conducts, unless the week has its own', () => {
@@ -90,12 +90,13 @@ test('a week nobody has prepared gets the usual blocks', () => {
 })
 
 test('a hymn shows as "#2 The Spirit of God", and a script words it from {number} and {title}', () => {
-  expect(step('openingHymn')).toMatchObject({ detail: '#2 The Spirit of God', lines: [{ say: 'We’ll now sing hymn number 2, The Spirit of God.' }] })
-  const noTitle = week.map(entry => entry.id === 'openingHymn' ? { ...entry, title: ' ' } : entry)
-  expect(step('openingHymn', { entries: noTitle })).toMatchObject({ detail: '#2', lines: [{ say: 'We’ll now sing hymn number 2, Not entered.' }] })
+  expect(step('sacramentHymn')).toMatchObject({ detail: '#193 I Stand All Amazed', lines: [{ say: 'We’ll now sing hymn number 193, I Stand All Amazed.' }] })
+  const noTitle = week.map(entry => entry.id === 'sacramentHymn' ? { ...entry, title: ' ' } : entry)
+  expect(step('sacramentHymn', { entries: noTitle })).toMatchObject({ detail: '#193', lines: [{ say: 'We’ll now sing hymn number 193, Not entered.' }] })
 })
 
 test('any script can name any program item', () => {
+  expect(step('openingHymn').lines).toEqual([{ say: 'We’ll begin by singing hymn number 2, The Spirit of God, after which Sister Clara Whitlock will offer the invocation.' }])
   const wording = 'We thank {speaker1} and {speaker2} for their thoughts.\nWe’ll close with hymn {closingHymn.number}, {closingHymn.title}. {closingPrayer} will offer the benediction.\nOur theme was {speaker1.topic}.'
   expect(step('closingHymn', { extra: [{ id: 'closingHymn', v: 1, kind: 'itemScript', wording }] }).lines).toEqual([
     { say: 'We thank Sister Joanna Reyes and Brother Samuel Okoro for their thoughts.' },
