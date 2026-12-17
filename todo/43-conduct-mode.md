@@ -1,6 +1,6 @@
 # Conduct mode
 
-Needs: 28, 44
+Needs: 28
 Read: [conducting.md](../docs/conducting.md#conduct-mode)
 
 `src/conduct-page.ts` already shows the steps, Next, tap to jump, the screen kept on, and the place kept through a reload. `/demo/conduct` uses it. What is left:

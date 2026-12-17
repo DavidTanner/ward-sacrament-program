@@ -8,7 +8,7 @@ const scripts: Omit<Script, 'v' | 'order'>[] = [
   { id: 's1', set: '', kind: 'welcome', title: 'Welcome', text: 'Welcome to sacrament meeting. {presiding} is presiding, and {conducting} is conducting.' },
   { id: 's2', set: 'owen', kind: 'welcome', title: 'Short welcome', text: 'Good morning, and welcome. {presiding} is presiding, and I am {conducting}.' },
   { id: 's3', set: '', kind: 'thankMusic', title: 'Thank the music', text: 'Thank you to {chorister} for leading the music and to {accompanist} for accompanying.' },
-  { id: 's4', set: '', kind: 'hymn', title: 'Hymn', text: 'We’ll now sing {hymn}.' },
+  { id: 's4', set: '', kind: 'hymn', title: 'Hymn', text: 'We’ll now sing hymn number {number}, {title}.' },
   { id: 's5', set: '', kind: 'prayer', title: 'Prayer', text: '{name} will offer the prayer.' },
   { id: 's6', set: '', kind: 'releases', title: 'Release', text: 'The following have been released, and we thank them for their service:\n{people}\nThose who wish to thank them may show it by raising their hand.' },
   { id: 's7', set: '', kind: 'sustainings', title: 'Sustaining', text: 'We have called the following to serve. Please stand as your name is read:\n{people}\nThose in favor of sustaining them, please show it by raising your hand.\n[Pause]\nAny opposed, by the same sign.' },

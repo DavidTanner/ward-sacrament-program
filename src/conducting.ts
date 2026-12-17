@@ -89,7 +89,6 @@ export function toSteps(program: Program, entries: WeekEntry[], bishopric: Bisho
 }
 
 /** Wording for this week, then the chosen script, then the first of its kind in the week's set, then in the ward's. */
-// shortcut: no built-in scripts, until todo 44 and the owner's approval of their wording.
 function chooseText(scripts: Script[], kind: ScriptKind, choice: { script?: string | undefined, wording?: string | undefined } | undefined, set: string): string {
   if (choice?.wording?.trim()) return choice.wording
   const chosen = scripts.find(({ id }) => id === choice?.script)
@@ -104,8 +103,7 @@ type Blanks = Record<string, string | undefined | Person[]>
 function itemBlanks(item: ItemEntry): Blanks {
   switch (item.kind) {
     case 'hymn':
-      // Read aloud as "Hymn number 2, The Spirit of God".
-      return { hymn: [item.number && `Hymn number ${String(item.number)}`, item.title.trim()].filter(Boolean).join(', ') || NOT_ENTERED }
+      return { number: item.number?.toString(), title: item.title }
     case 'prayer':
       return { name: item.name }
     case 'speaker':

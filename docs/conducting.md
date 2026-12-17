@@ -2,6 +2,8 @@
 
 `/<ward>/bishopric`, for the bishopric only. It holds what will be said while conducting and nothing else: no tracking, no history, no notes about people. The [statement to wards](google.md#statement-to-wards) shows while editing.
 
+**The app gives no wording of its own.** Each ward, and each person in the bishopric, writes what they say, from every word to nothing at all. The app only fills in the specifics: names, hymn numbers and titles, callings.
+
 It has three views ([mockups](mockups/README.md)): **Prepare** (fill in the week), **Scripts** (the [library](#script-library)) and **Conduct** (read). On the Sunday itself it opens in Conduct.
 
 ## Blocks
@@ -25,9 +27,8 @@ The page is one list: the program's items, with blocks added between them. Block
 
 ## Script library
 
-A script is the wording for one kind of block or program item, with blanks for the names: "We'll now sing {hymn}...". There can be several for one kind, such as a short and a long welcome. Ward business, the sacrament, testimonies and the Primary presentation are each a kind of their own. The library has three groups:
+A script is the wording for one kind of block or program item, with blanks for the specifics: "We'll now sing hymn number {number}...". There can be several for one kind, such as a short and a long welcome. Ward business, the sacrament, testimonies and the Primary presentation are each a kind of their own. The library starts empty and has two groups:
 
-- **Built-in:** come with the app, in the [language files](program.md#labels-and-languages). They can't be changed, only copied. The owner approves them. Write our own words, and check sustainings and releases against the Church's handbook.
 - **Ward:** anyone in the bishopric can use and change them.
 - **One set per person:** a set has a name on it, such as "Brother Owen Pruitt", so the bishop and each counselor can have their own. A set doesn't need a script for everything.
 
@@ -37,20 +38,22 @@ A script is the wording for one kind of block or program item, with blanks for t
 
 1. Wording changed for this week only. It keeps its blanks, so a name added later still appears.
 2. A script chosen for this block.
-3. The first one of its kind in the week's set, then in the ward's, then built-in.
+3. The first one of its kind in the week's set, then in the ward's.
+
+A step with no script shows only its heading and specifics, such as "Opening Hymn" with "#2 The Spirit of God". Someone who wants only the specifics needs no scripts.
 
 - Choosing a script stores its id, so later changes to the script show in that week too. If the script is gone, continue down the list.
 - Choices and changed wording for a program item are stored in the Bishopric file, never in the Program file.
 - "Anything else" has no automatic script: choose one or type the text.
 
-**Blanks:** `{presiding}`, `{conducting}`, `{chorister}` and `{accompanist}` work in every script. The others come from the block or item: `{hymn}`, `{name}`, `{topic}`, `{performers}`, `{title}`, `{visitors}`, `{givenBy}` and `{people}`. One that isn't filled in yet shows "Not entered".
+**Blanks:** `{presiding}`, `{conducting}`, `{chorister}` and `{accompanist}` work in every script. The others come from the block or item: `{number}`, `{title}`, `{name}`, `{topic}`, `{performers}`, `{visitors}`, `{givenBy}` and `{people}`. One that isn't filled in yet shows "Not entered".
 
 **Writing a script:**
 
 - Buttons insert the blanks that fit its kind. `{people}` is always on a line of its own and becomes the [list of names](#lists-of-names). Mark an unknown blank and hold back only that script until it's fixed; other edits still save.
 - A line in square brackets, such as `[Pause]`, is a direction and not spoken.
 - Scripts are plain text, never HTML.
-- Never include the sacrament prayers or the words of an ordinance. The built-in scripts don't, and the editor says so to the ward.
+- The editor reminds the ward not to include the sacrament prayers or the words of an ordinance.
 
 **Sets are not private.** Google shares the whole file, so everyone in the bishopric can read and change every set. Say so in the library. When someone is released, rename the set or remove it; removing asks first and says how many scripts go with it.
 
@@ -65,7 +68,6 @@ Nobody words the list. In a release or sustaining block, type a name and a calli
 > Those in favor of sustaining them, please show it by raising your hand.
 
 - One person per line, in the order entered, with the name bold. In Conduct, the calling goes on its own line under the name. Leave out the comma when there is no calling. Never join people into one sentence: it's hard to read aloud.
-- Built-in scripts use words that fit one person or many ("the following", "them").
 - To sustain someone separately, add another block.
 - Empty rows are ignored. A calling without a name shows "Name not entered".
 
