@@ -4,6 +4,8 @@ import { PlainDate, Sunday } from './schema'
 
 const RESERVED = ['new', 'help', 'privacy', 'about', 'assets', 'wards', 'templates', 'request', 'demo', 'edit', 'settings', 'bishopric']
 
+const DEMO_VIEWS = ['weekday', 'edit', 'bishopric', 'conduct'] as const
+
 /** A ward's part of the address, such as `maple-hollow`. */
 export const Slug = v.pipe(
   v.string(),
@@ -16,7 +18,7 @@ const DateParameter = v.pipe(PlainDate, v.transform(toSunday), Sunday)
 
 export type Route =
   | { page: 'home' | 'privacy' | 'help' | 'new' | 'notFound' }
-  | { page: 'demo', view: 'sunday' | 'weekday' | 'edit' | 'bishopric' }
+  | { page: 'demo', view: 'sunday' | typeof DEMO_VIEWS[number] }
   | { page: 'ward' | 'settings', slug: string }
   /** Without a date, the page chooses the week. */
   | { page: 'edit' | 'bishopric', slug: string, date: string | undefined }
@@ -26,7 +28,10 @@ export function matchRoute(path: string, search: string): Route {
   const [first, second, ...extra] = path.toLowerCase().replace(/\/$/, '').split('/').slice(1)
   if (first === undefined) return { page: 'home' }
   if (second === undefined && (first === 'privacy' || first === 'help' || first === 'new')) return { page: first }
-  if (first === 'demo' && extra.length === 0 && (second === undefined || second === 'weekday' || second === 'edit' || second === 'bishopric')) return { page: 'demo', view: second ?? 'sunday' }
+  if (first === 'demo' && extra.length === 0) {
+    const view = second === undefined ? 'sunday' : DEMO_VIEWS.find(name => name === second)
+    if (view) return { page: 'demo', view }
+  }
   if (extra.length > 0 || !v.is(Slug, first)) return { page: 'notFound' }
   switch (second) {
     case undefined:

@@ -77,7 +77,7 @@ For someone nervous, at a pulpit, holding a phone.
 - **Words to say look different from everything else.** What to say is large and dark. What happens ("Opening prayer: Sister Evans") is a smaller heading above it. A direction in the middle, such as "Pause", gets its own small line. Never put spoken words in the small style.
 - One step is current, clearly highlighted, with the next one visible below it. Earlier steps are dimmed. A large **Next** button moves on, and tapping any step jumps there.
 - A long list of names scrolls, with **Next** always in view at the bottom. Never shrink the text to fit.
-- Keep the place through a reload, and keep the screen on (Screen Wake Lock, where the browser has it).
+- Keep the place through a reload, in the page's address with the date, and keep the screen on (Screen Wake Lock, where the browser has it).
 - **Moving past the first step holds the scripts** for that Sunday, through a reload too. Until then, changes still arrive, because people open the page early. After that, names, program changes and wording changed for this week still update, but a change to the library or to who conducts never rewrites what someone is reading aloud. Going back to Prepare lets the new scripts in.
 - Updates from other people never move the page. Mark a changed step "Updated". If the current step is removed, keep it on screen marked "Removed" until Next.
 - Sign-in lasts about an hour, so updates can stop during a meeting. Show "Not updated since 9:05" quietly, and never ask for sign-in here.

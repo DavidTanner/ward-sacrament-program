@@ -1,10 +1,11 @@
 // What the person conducting will say, between the items of the program. See docs/conducting.md.
-import { officerText, startingBlocks, toSteps, weekSet, type Bishopric, type Line } from './conducting'
+import { officerText, startingBlocks, toSteps, weekSet, type Bishopric, type Line, type Step } from './conducting'
 import './conducting-view.css'
 import { toSunday } from './dates'
 import { startingWeek } from './default-week'
 import { toDocument, type Program } from './draft'
-import { chooseLabels, loadLanguage } from './labels'
+import type { WeekEntry } from './entries'
+import { chooseLabels, loadLanguage, type LabelKey } from './labels'
 import { element, sundaySelect } from './page-elements'
 import './week-editor.css'
 
@@ -45,29 +46,37 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
       page.replaceChildren(element('p', '', labels.noMeeting))
       return
     }
-    const officers = element('dl')
-    for (const role of ['presiding', 'chorister', 'accompanist'] as const) {
-      officers.append(element('dt', '', labels[role]), element('dd', '', officerText(program, entries, role)))
-    }
     const steps = element('ol', 'conducting-steps')
     steps.setAttribute('role', 'list')
-    for (const { title, detail, lines } of toSteps(program, entries, bishopric, conducting, sets.value, labels)) {
+    for (const each of toSteps(program, entries, bishopric, conducting, sets.value, labels)) {
       const step = element('li')
-      step.append(element('h2', '', [title, detail].filter(Boolean).join(': ')), ...lines.map(showLine))
+      step.append(element('h2', '', stepTitle(each)), ...each.lines.map(line => showLine(line, ', ')))
       steps.append(step)
     }
-    page.replaceChildren(officers, steps)
+    page.replaceChildren(officerList(program, entries, labels), steps)
   }
 }
 
-/** Only words to say are large, so nobody reads anything else aloud. */
-function showLine(line: Line): HTMLElement {
+export function officerList(program: Program, entries: WeekEntry[], labels: Record<LabelKey, string>): HTMLElement {
+  const list = element('dl')
+  for (const role of ['presiding', 'chorister', 'accompanist'] as const) {
+    list.append(element('dt', '', labels[role]), element('dd', '', officerText(program, entries, role)))
+  }
+  return list
+}
+
+export function stepTitle({ title, detail }: Step): string {
+  return [title, detail].filter(Boolean).join(': ')
+}
+
+/** Only words to say are large, so nobody reads anything else aloud. `separator` goes between a name and a calling. */
+export function showLine(line: Line, separator: string): HTMLElement {
   if ('say' in line) return element('p', 'say', line.say)
   if ('direction' in line) return element('p', 'direction', line.direction)
   const list = element('ul', 'say')
   for (const { name, calling } of line.people) {
     const item = element('li')
-    item.append(element('strong', '', name), calling && `, ${calling}`)
+    item.append(element('strong', '', name), calling && separator + calling)
     list.append(item)
   }
   return list

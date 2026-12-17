@@ -22,7 +22,7 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 | `/` | What this is, how a ward starts | Anyone |
 | `/privacy`, `/help` | Privacy policy, instructions for bishops and editors | Anyone |
 | `/new` | Create a ward's files | Site owner |
-| `/demo`, `/demo/weekday`, `/demo/edit`, `/demo/bishopric` | [Demo ward](#demo-ward) | Anyone |
+| `/demo`, `/demo/weekday`, `/demo/edit`, `/demo/bishopric`, `/demo/conduct` | [Demo ward](#demo-ward) | Anyone |
 | `/<ward>` | Public program | Anyone |
 | `/<ward>/edit` | Editor with preview | Program editors |
 | `/<ward>/settings` | [Settings](editing.md#settings) | Program editors |
