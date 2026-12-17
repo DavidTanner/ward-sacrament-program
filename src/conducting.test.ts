@@ -94,3 +94,16 @@ test('a hymn shows as "#2 The Spirit of God", and a script words it from {number
   const noTitle = week.map(entry => entry.id === 'openingHymn' ? { ...entry, title: ' ' } : entry)
   expect(step('openingHymn', { entries: noTitle })).toMatchObject({ detail: '#2', lines: [{ say: 'We’ll now sing hymn number 2, Not entered.' }] })
 })
+
+test('any script can name any program item', () => {
+  const wording = 'We thank {speaker1} and {speaker2} for their thoughts.\nWe’ll close with hymn {closingHymn.number}, {closingHymn.title}. {closingPrayer} will offer the benediction.\nOur theme was {speaker1.topic}.'
+  expect(step('closingHymn', { extra: [{ id: 'closingHymn', v: 1, kind: 'itemScript', wording }] }).lines).toEqual([
+    { say: 'We thank Sister Joanna Reyes and Brother Samuel Okoro for their thoughts.' },
+    { say: 'We’ll close with hymn 152, God Be with You Till We Meet Again. Not entered will offer the benediction.' },
+    { say: 'Our theme was Finding peace in small things.' },
+  ])
+  // A fast Sunday has no speakers, so a script that names one says so instead of reading out a hole.
+  const fast = startingWeek('2027-02-07')
+  expect(step('closingHymn', { entries: fast, extra: [{ id: 'closingHymn', v: 1, kind: 'itemScript', wording }] }).lines)
+    .toEqual([{ direction: 'This script can’t be used: there is no blank {speaker1} here.' }])
+})

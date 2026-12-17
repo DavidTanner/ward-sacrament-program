@@ -8,7 +8,7 @@ Read: [editing.md](../docs/editing.md#editing-on-the-program), [program.md](../d
 - Load the ward's file, and save edits with `src/autosave.ts`.
 - Sundays up to a year ahead. Changing weeks updates `?date=`.
 - Edit the opened item.
-- Panel to add, remove, move up and move down.
+- Panel to add, remove, move up and move down. An added item gets the next readable id, such as `speaker3`, because scripts name items by id.
 - Chorister and accompanist: the ward's usual name, a different one for this week, nobody, or back to the usual.
 - Hide the prompts in print. Show a message if the editor's code doesn't download.
 

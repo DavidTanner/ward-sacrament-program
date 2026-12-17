@@ -77,14 +77,16 @@ export function toSteps(program: Program, entries: WeekEntry[], bishopric: Bisho
   const officers = Object.fromEntries(OfficerRole.options.map(role => [role, officerText(program, entries, role)]))
   const blocks = conducting.filter(entry => v.is(Block, entry))
   const choices = conducting.filter(entry => entry.kind === 'itemScript')
-  return [...sortItems(entries), ...blocks].sort((a, b) => a.order - b.order).map((entry) => {
+  const items = sortItems(entries)
+  const anyItem = programBlanks(items)
+  return [...items, ...blocks].sort((a, b) => a.order - b.order).map((entry) => {
     const isBlock = v.is(Block, entry)
     const choice = isBlock ? entry : choices.find(({ id }) => id === entry.id)
     const kind: ScriptKind = entry.kind === 'section' ? entry.name : entry.kind
     const text = chooseText(scripts, kind, choice, set)
     const blanks: Blanks = isBlock ? blockBlanks(entry) : itemBlanks(entry)
     const title = isBlock ? blockTitle(entry) : itemTitle(entry, labels)
-    return { id: entry.id, title, detail: isBlock ? '' : itemDetail(entry), lines: fill(text, { ...officers, ...blanks }) }
+    return { id: entry.id, title, detail: isBlock ? '' : itemDetail(entry), lines: fill(text, { ...anyItem, ...officers, ...blanks }) }
   })
 }
 
@@ -99,6 +101,14 @@ function chooseText(scripts: Script[], kind: ScriptKind, choice: { script?: stri
 }
 
 type Blanks = Record<string, string | undefined | Person[]>
+
+/** Any program item, from any script: {speaker1}, {speaker1.topic}, {openingHymn.number}. */
+function programBlanks(items: ItemEntry[]): Blanks {
+  return Object.fromEntries(items.filter(item => item.kind !== 'section').flatMap((item): [string, Blanks[string]][] => [
+    [item.id, itemDetail(item)],
+    ...Object.entries(itemBlanks(item)).map(([field, value]): [string, Blanks[string]] => [`${item.id}.${field}`, value]),
+  ]))
+}
 
 function itemBlanks(item: ItemEntry): Blanks {
   switch (item.kind) {
