@@ -27,7 +27,7 @@ test.each([
   [ConductingEntry, { id: 'b3', v: 1, order: 3.2, kind: 'babyBlessing', name: 'June Doyle', givenBy: 'Brother Peter Doyle' }],
   [ConductingEntry, { id: 'b4', v: 1, order: 0.7, kind: 'thankMusic', script: 's1' }],
   [ConductingEntry, { id: 'b5', v: 1, order: 12, kind: 'other', heading: 'Reminder', wording: 'Please stay for the potluck.' }],
-  [ConductingEntry, { id: 'openingHymn', v: 1, kind: 'itemScript', wording: 'We\'ll now sing {hymn}.' }],
+  [ConductingEntry, { id: 'openingHymn', v: 1, kind: 'itemScript', wording: 'We\'ll now sing {title}.' }],
   [ConductingEntry, { id: 'set', v: 1, kind: 'set', set: '' }],
   [Script, { id: 's1', v: 1, order: 1, kind: 'testimonies', title: 'Short', text: '[Pause]', set: 'owen' }],
   [ScriptSets, { id: 'sets', v: 1, sets: [{ id: 'owen', name: 'Brother Owen Pruitt' }] }],
