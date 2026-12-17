@@ -15,10 +15,11 @@ The page is one list: the program's items, with blocks added between them. Block
 | Welcome | Visiting leaders, optional. Acknowledges who is presiding, from the program |
 | Thank the music | None: uses that week's chorister and accompanist |
 | Releases, sustainings | Name and calling, [one or more](#lists-of-names) |
-| Ordinations, new members | Names |
+| Ordinations | Name and office, [one or more](#lists-of-names): priesthood advancements to deacon, teacher, priest or elder, typed freely |
+| New members | Names |
 | Baby blessing, confirmation | Name, who is giving it |
 | Fast Sunday, holiday | Wording only |
-| Anything else | Heading and text |
+| Anything else | Heading and text. Any number of them, anywhere, such as extra ward business |
 
 - The week type adds the usual blocks, such as Fast Sunday. Editors add, remove and move the rest.
 - A block's `order` uses the same numbers as the program's items, so removing a program item never loses a block.
