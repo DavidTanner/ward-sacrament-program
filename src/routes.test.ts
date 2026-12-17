@@ -14,6 +14,8 @@ test.each([
   ['/demo/weekday', { page: 'demo', view: 'weekday' }],
   ['/demo/edit', { page: 'demo', view: 'edit' }],
   ['/demo/bishopric', { page: 'demo', view: 'bishopric' }],
+  ['/demo/conduct', { page: 'demo', view: 'conduct' }],
+  ['/demo/sunday', { page: 'notFound' }],
   ['/maple-hollow', { page: 'ward', slug }],
   ['/maple-hollow/edit', { page: 'edit', slug, date: undefined }],
   ['/maple-hollow/settings', { page: 'settings', slug }],

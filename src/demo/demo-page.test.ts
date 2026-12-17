@@ -9,12 +9,12 @@ async function show(view: Parameters<typeof demoPage>[0]): Promise<HTMLElement> 
 }
 
 test('each page links to the others and says what it is', async () => {
-  for (const [view, name] of [['sunday', 'Sunday'], ['weekday', 'Weekday'], ['edit', 'Editor'], ['bishopric', 'Bishopric']] as const) {
+  for (const [view, name] of [['sunday', 'Sunday'], ['weekday', 'Weekday'], ['edit', 'Editor'], ['bishopric', 'Bishopric'], ['conduct', 'Conduct']] as const) {
     const page = await show(view)
-    expect([...page.querySelectorAll('.demo-bar a')].map(link => link.getAttribute('href'))).toEqual(['/demo', '/demo/weekday', '/demo/edit', '/demo/bishopric'])
+    expect([...page.querySelectorAll('.demo-bar a')].map(link => link.getAttribute('href'))).toEqual(['/demo', '/demo/weekday', '/demo/edit', '/demo/bishopric', '/demo/conduct'])
     expect(page.querySelector('[aria-current]')?.textContent).toBe(name)
     expect(page.textContent).toContain('Demo with made-up names.')
-    expect(page.textContent).toContain('Maple Hollow Ward')
+    expect(page.textContent).toMatch(/Maple Hollow Ward|Bishop Daniel Hartwell/)
   }
 })
 

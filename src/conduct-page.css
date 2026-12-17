@@ -1,0 +1,92 @@
+.conduct {
+  min-height: 100vh;
+  padding-bottom: 0;
+  background: #fff;
+  color: #1f2421;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.conduct button {
+  touch-action: manipulation; /* two quick taps would zoom in */
+}
+
+.conduct-place {
+  margin: 0 0 0.75rem;
+  color: #4a5550;
+}
+
+/* Leaves the step before it in view. */
+.conduct .conducting-steps > li {
+  margin: 0;
+  scroll-margin-top: 4rem;
+}
+
+.conduct .conducting-steps button {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: #1f2421;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conduct .conducting-steps button span {
+  flex-shrink: 0;
+}
+
+.conduct .conducting-steps li:has(~ [aria-current]) button {
+  color: #66706b;
+}
+
+.conduct .conducting-steps [aria-current] {
+  padding: 0.5rem 0 0.5rem 1.25rem;
+  border-left: 0.25rem solid #2f5447;
+}
+
+.conduct .conducting-steps .say {
+  font-size: 1.75rem;
+}
+
+.conduct .conducting-steps ul {
+  padding: 0;
+  list-style: none;
+}
+
+/* The calling is on its own line under the name. */
+.conduct .conducting-steps ul li {
+  margin-bottom: 0.75rem;
+  white-space: pre-line;
+}
+
+.conduct-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid #d8dfdb;
+  background: #fff;
+  text-align: center;
+}
+
+.conduct-bar button {
+  width: 100%;
+  min-height: 3.5rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: #2f5447;
+  color: #fff;
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.conduct a {
+  display: inline-block;
+  padding: 0.6rem 1rem;
+  color: #2f5447;
+}

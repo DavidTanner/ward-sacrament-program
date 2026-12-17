@@ -15,6 +15,7 @@ const views: Record<View, { path: string, name: string, about: string }> = {
   weekday: { path: '/demo/weekday', name: 'Weekday', about: 'What members see from Monday to Saturday.' },
   edit: { path: '/demo/edit', name: 'Editor', about: 'Where a ward fills in its program. Choose a Sunday or an item to try it. Nothing can be changed here.' },
   bishopric: { path: '/demo/bishopric', name: 'Bishopric', about: 'What the person conducting will say. Only a ward’s bishopric can open theirs. The words are examples, and nothing can be changed here.' },
+  conduct: { path: '/demo/conduct', name: 'Conduct', about: 'The same words on a phone at the pulpit, one step at a time. Press Next, or tap any step.' },
 }
 
 export async function demoPage(view: View): Promise<Node> {
@@ -53,6 +54,10 @@ async function showView(view: View): Promise<Node> {
     case 'bishopric': {
       const { conductingView } = await import('../conducting-view')
       return conductingView(sampleProgram(), sampleBishopric(), week.date)
+    }
+    case 'conduct': {
+      const { conductPage } = await import('../conduct-page')
+      return conductPage(sampleProgram(), sampleBishopric(), week.date, views.bishopric.path)
     }
   }
 }
