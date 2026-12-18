@@ -49,7 +49,7 @@ When the page saves and refreshes is in [editing.md](editing.md#saving). Each sa
 - A field both changed to different values shows both with readable labels, who and when. The editor picks one. Then save again from step 1.
 - An entry's position (`order`) and a published snapshot are never asked about: the later save wins.
 
-There are no locks and no "someone is editing" indicator until we see how wards use it. Known limit: two saves within about a second can both pass the check. If they changed the same entry, or each added one to the same week, the later one wins. A [cleanup](editing.md#retention) confirmed in that same second could also make a save hit the wrong row. Two rebuilds of the Public file at once can leave out the newer publish until the next rebuild. Mark all three with a `shortcut:` comment.
+There are no locks and no "someone is editing" indicator until we see how wards use it. Known limit: two saves within about a second can both pass the check. If they changed the same entry, or each added one to the same week, the later one wins. A [cleanup](editing.md#retention) confirmed in that same second could also make a save hit the wrong row. Two rebuilds of the Public file at once can leave out the newer publish until the next rebuild, or, if one of them added rows, break the file until then. Mark all three with a `shortcut:` comment.
 
 ## Public file
 
@@ -57,8 +57,8 @@ One JSON document down column A, with each element on its own row: `JSON.stringi
 
 It contains the ward settings the page needs, the images in use, and the published snapshots: the latest past Sunday plus every published future Sunday. Snapshots are ready to display, with announcements already chosen.
 
-- **Publish rebuilds the whole document.** So does saving contacts, missionaries, theme or labels. It uses saved snapshots, so an unfinished draft is never published. **Read the snapshots from the sheet right before rebuilding**, never from the page's memory: it may hold an old version of another week.
-- **Write all rows in one request, and blank every row below them** to the bottom of the sheet, not just the rows in use: someone else may have just published a longer version. A leftover tail breaks the JSON for every viewer.
+- **Publish rebuilds the whole document.** So does saving anything in Settings. It uses saved snapshots, so an unfinished draft is never published. Publish waits for the edits to save, then makes the week's snapshot from the sheet, not from the page. **Read the snapshots from the sheet right before rebuilding**, never from the page's memory: it may hold an old version of another week.
+- **Write all rows in one request, and blank every row below them** to the bottom of the sheet, not just the rows in use: someone else may have just published a longer version. A leftover tail breaks the JSON for every viewer. Read the sheet's row count right before writing, and add rows in the same request when the document needs more: a new sheet has 1,000, and a week takes about 130.
 - **Never split an emoji between rows.** Half of a surrogate pair can turn into `�`.
 - **Read it** from `https://docs.google.com/spreadsheets/d/<id>/export?format=csv`. This works from a browser without an API key or sign-in, showed an edit in under a second, and returned awkward characters at the edges of cells unchanged (tested). Don't use the `gviz` endpoint: it guesses column types and can drop values.
 - Line breaks inside text are written as `\n` escapes, so no cell holds a real one and each row is one CSV line. It can leave other separators, such as U+2028, inside a cell. Split only on `\r?\n`, strip the outer quotes and turn `""` into `"`. No CSV library needed.

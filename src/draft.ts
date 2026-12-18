@@ -25,6 +25,26 @@ export function config<Id extends ConfigEntry['id']>(program: Program, id: Id): 
 export function toDocument(program: Program, date: string, entries: WeekEntry[]): PublicDocument {
   const week = entries.find(entry => entry.kind === 'week')
   const officers: Record<string, string | undefined> = Object.fromEntries(OfficerRole.options.map(role => [role, officerName(program, entries, role)]))
+  return publicDocument(program, [{
+    ...week,
+    date,
+    officers,
+    items: sortItems(entries),
+    sections: chooseAnnouncements([...program.Announcements.values()].flat(), config(program, 'sections')?.sections ?? [], date),
+  }])
+}
+
+/** The Public file: the latest published week before `today`, and every one from `today` on. Drafts are left out. */
+export function toPublicFile(program: Program, today: string): PublicDocument {
+  const published = [...program.Weeks.values()].flat().flatMap(entry => entry.kind === 'published' ? entry.snapshot : [])
+  const weeks = published.sort((a, b) => a.date.localeCompare(b.date))
+  const before = weeks.filter(({ date }) => date < today).at(-1)
+  return publicDocument(program, weeks.filter(week => week === before || week.date >= today))
+}
+
+/** The ward's settings, with today's theme on every week. */
+function publicDocument(program: Program, weeks: object[]): PublicDocument {
+  const theme = config(program, 'theme') ?? defaultTheme
   return v.parse(PublicDocument, {
     formatVersion: FORMAT_VERSION,
     ward: config(program, 'ward'),
@@ -33,14 +53,7 @@ export function toDocument(program: Program, date: string, entries: WeekEntry[])
     contacts: config(program, 'contacts')?.contacts ?? [],
     missionaries: config(program, 'missionaries')?.missionaries ?? [],
     images: program.images,
-    weeks: [{
-      ...week,
-      date,
-      officers,
-      items: sortItems(entries),
-      sections: chooseAnnouncements([...program.Announcements.values()].flat(), config(program, 'sections')?.sections ?? [], date),
-      theme: config(program, 'theme') ?? defaultTheme,
-    }],
+    weeks: weeks.map(week => ({ ...week, theme })),
   })
 }
 

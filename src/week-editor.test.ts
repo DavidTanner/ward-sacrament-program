@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest'
+import * as v from 'valibot'
 import { autosave } from './autosave'
 import { sampleProgram } from './demo/sample-program'
-import { sortItems } from './draft'
-import { PROGRAM } from './sheet-store'
-import { nextId, weekEditor } from './week-editor'
+import { sortItems, toDocument } from './draft'
+import { Snapshot } from './schema'
+import { PROGRAM, saveEntries } from './sheet-store'
+import { nextId, weekEditor, type Publish } from './week-editor'
 
 vi.mock('./google', () => ({}))
 vi.mock('./sheet-store', async original => ({ ...await original<typeof import('./sheet-store')>(), saveEntries: vi.fn(() => Promise.resolve([])) }))
@@ -22,12 +24,13 @@ afterEach(() => {
 })
 
 /** Opens the editor as a ward's own page, where it can change things. Gives the edits it would save. */
-async function openToEdit() {
+async function openToEdit(publish: Publish = () => Promise.resolve('Not in this test')) {
   const program = sampleProgram()
   const { Weeks, Config, Announcements } = program
   let store: ReturnType<typeof autosave<typeof PROGRAM>> | undefined
   const editor = await weekEditor(program, '2027-01-14', {
     date: undefined,
+    publish,
     save: (title, onChange) => {
       store = autosave({ fileId: 'file', tabs: PROGRAM, loaded: { Weeks, Config, Announcements }, title, onChange })
       return store
@@ -148,6 +151,47 @@ test('the chorister: the usual name, another one, nobody, and back to the usual'
     expect(boxes(editor)[0]?.value).toBe('Sister Lena Marsh')
   })
   expect(chorister()).toBeUndefined()
+})
+
+test('publishes only once the edits are saved, and shows when the week has changed since', async () => {
+  const program = sampleProgram()
+  const snapshot = v.parse(Snapshot, toDocument(program, '2027-01-17', program.Weeks.get('2027-01-17') ?? []).weeks[0])
+  const publish = vi.fn(() => Promise.resolve(snapshot))
+  const { editor } = await openToEdit(publish)
+  const status = () => editor.querySelector('.week-bar > output')?.textContent
+  expect(status()).toBe('Not published')
+  const rename = async (name: string) => {
+    field(editor, 'speaker1')?.click()
+    await vi.waitFor(() => {
+      expect(boxes(editor)).toHaveLength(2)
+    })
+    type(boxes(editor)[0], name)
+    press(boxes(editor)[0], 'Enter')
+    await vi.waitFor(() => {
+      expect(boxes(editor)).toHaveLength(0)
+    })
+  }
+
+  await rename('Brother Omar Diaz')
+  vi.mocked(saveEntries).mockRejectedValueOnce(new Error('offline'))
+  button(editor, 'Publish')?.click()
+  await vi.waitFor(() => {
+    expect(status()).toBe('Not published. Your changes aren’t saved yet.')
+  })
+  expect(publish).not.toHaveBeenCalled()
+
+  button(editor, 'Publish')?.click()
+  await vi.waitFor(() => {
+    expect(publish).toHaveBeenCalledWith('2027-01-17')
+  })
+  // The fake publishes the week as it was, as if someone else had saved it back meanwhile.
+  await vi.waitFor(() => {
+    expect(status()).toBe('Changed since published')
+  })
+  await rename('Sister Joanna Reyes')
+  await vi.waitFor(() => {
+    expect(status()).toBe('Published')
+  })
 })
 
 test('fills in, adds, moves and removes items, with Escape putting a field back', async () => {

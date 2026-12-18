@@ -11,7 +11,7 @@ import { chooseLabels, loadLanguage } from './labels'
 import { button, element, sundaySelect } from './page-elements'
 import { renderProgram } from './render'
 import { matchRoute } from './routes'
-import { OfficerRole, type Item } from './schema'
+import { OfficerRole, Snapshot, type Item } from './schema'
 import type { Entry, PROGRAM } from './sheet-store'
 import './week-editor.css'
 
@@ -49,8 +49,11 @@ const NEW_ITEMS: Item[] = [
 
 const TYPES = { regular: 'Regular Sunday', fast: 'Fast Sunday', wardConference: 'Ward conference', primary: 'Primary presentation', noMeeting: 'No meeting' }
 
+/** Publishes a saved week. Gives what was published, or why it wasn't. */
+export type Publish = (date: string) => Promise<Snapshot | string>
+
 /** `today` is the date where the ward is. Without `editing`, as in the demo, nothing can be changed. */
-export async function weekEditor(program: Program, today: string, editing?: { save: StartSaving, date: string | undefined }): Promise<HTMLElement> {
+export async function weekEditor(program: Program, today: string, editing?: { save: StartSaving, publish: Publish, date: string | undefined }): Promise<HTMLElement> {
   const first = toSunday(today)
   let date = editing?.date ?? first
   const { ward, labels: own } = toDocument(program, date, startingWeek(date))
@@ -64,6 +67,8 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   let putBack: () => void = () => undefined
   let touched = false
   let drawing = 0
+  /** Each week as it was published, by Sunday. */
+  const published = new Map([...program.Weeks].flatMap(([sunday, entries]) => entries.flatMap(entry => entry.kind === 'published' ? [[sunday, entry.snapshot]] : [])))
 
   const editor = document.createElement('div')
   editor.className = 'week-editor'
@@ -94,7 +99,10 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     void draw()
   })
   preview.setAttribute('aria-pressed', 'false')
-  bar.append(element('strong', '', ward.name), dates, type, preview, ...store ? [store.bar] : [])
+  const publishing = element('output')
+  /** Not `disabled` while publishing, which would take the keyboard focus away. */
+  let busy = false
+  bar.append(element('strong', '', ward.name), dates, type, preview, ...store ? [store.bar, publishing, button('Publish', () => void publishWeek())] : [])
   const addAnnouncement = button('Add announcement', () => {
     const id = crypto.randomUUID()
     editAnnouncement(id, { id, v: 0, section: sections()[0]?.id ?? '', text: '', from: date, until: thisWeekOnly(date) })
@@ -156,6 +164,11 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     if (turn !== drawing) return // another click came first
 
     type.textContent = TYPES[week.type]
+    if (!busy) {
+      const snapshot = published.get(date)
+      // As the sheet stores it, where a field set to `undefined` is no field at all.
+      publishing.textContent = !snapshot ? 'Not published' : JSON.stringify(v.parse(Snapshot, week)) === JSON.stringify(snapshot) ? 'Published' : 'Changed since published'
+    }
     sheet.replaceChildren(page)
     panel.hidden = isPreview
     if (isPreview) return
@@ -260,6 +273,23 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
         () => void show(each.id),
       )),
     )
+  }
+
+  /** Publishes the week as it is saved. Edits made meanwhile wait for the next publish. */
+  async function publishWeek(): Promise<void> {
+    if (!store || !editing || busy) return
+    const sunday = date
+    busy = true
+    publishing.textContent = 'Publishing…'
+    // The save bar says why a save failed.
+    const result = await store.save() ? await editing.publish(sunday) : 'Your changes aren’t saved yet.'
+    busy = false
+    if (typeof result === 'string') {
+      publishing.textContent = `Not published. ${result}`
+      return
+    }
+    published.set(sunday, result)
+    await draw()
   }
 
   function box(id: string, field: string, name: string, value: unknown): HTMLElement {

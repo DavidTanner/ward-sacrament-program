@@ -10,5 +10,7 @@ The editor at `/<ward>/edit` loads the Program file and saves with autosave. Tes
 - Chorister: the usual name, another name, "Nobody this week", "Use the usual name".
 - Add, edit and remove an announcement and a section.
 - Change weeks, then use Back: the week and `?date=` follow. Print a week: no "Add …" prompts.
+- Publish a week: the public page shows it, and an edit after that shows "Changed since published" and stays off the public page. Change a contact and the accent color in Settings: the public page shows them without publishing.
+- Publish about eight weeks ahead, so the Public file needs more than its 1,000 rows: the public page still loads.
 
 Done when: all of these work, or new tasks exist for what doesn't.
