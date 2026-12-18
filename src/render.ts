@@ -59,6 +59,9 @@ async function render(data: PublicDocument, week: Week, toView: (labels: Labels)
 
   // Addresses never go through a template: escaping doesn't make an address safe.
   page.querySelector('.cover img')?.setAttribute('src', view.cover?.data ?? '')
+  const extraPage = page.querySelector('.extra-page img')
+  extraPage?.setAttribute('src', view.extraPage?.data ?? '')
+  extraPage?.setAttribute('alt', data.display.extraPageText?.trim() ?? '')
   for (const [index, link] of page.querySelectorAll<HTMLAnchorElement>('.contacts a').entries()) {
     const contact = view.contacts?.list[index]
     if (contact) link.href = directoryLink(contact)
@@ -174,6 +177,7 @@ function programView(data: PublicDocument, week: Week, labels: Labels, prompts: 
   return {
     labels,
     cover: data.images.find(({ id }) => id === week.theme.cover),
+    extraPage: data.images.find(({ id }) => id === week.theme.extraPage),
     caption: display.coverCaption?.trim(),
     subtitle: display.coverSubtitle?.trim(),
     ward: ward.name,

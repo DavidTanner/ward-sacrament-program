@@ -272,6 +272,18 @@ test.each([
   expect(page.style.getPropertyValue('--accent-text')).toBe(text)
 })
 
+test('the extra page shows after the contacts, with the ward\'s description for screen readers', async () => {
+  expect((await render()).querySelector('.extra-page')).toBeNull()
+  const page = await render((data, week) => {
+    data.images.push({ id: 'map', data: 'data:image/jpeg;base64,AAAA' })
+    week.theme.extraPage = 'map'
+    data.display.extraPageText = 'Map of the building'
+  })
+  const image = page.querySelector('.contacts ~ .extra-page img')
+  expect(image?.getAttribute('src')).toBe('data:image/jpeg;base64,AAAA')
+  expect(image?.getAttribute('alt')).toBe('Map of the building')
+})
+
 test('ornaments are hidden from screen readers', async () => {
   const ornaments = [...(await render()).querySelectorAll('svg')]
   expect(ornaments.map(ornament => ornament.getAttribute('class'))).toEqual(['flourish', 'star'])

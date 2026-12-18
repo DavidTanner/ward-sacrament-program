@@ -99,7 +99,7 @@ body {
   margin: -2rem -1.5rem 2rem;
 }
 
-.coverShape-banner img {
+.coverShape-banner .cover img {
   height: 13rem;
 }
 
@@ -108,7 +108,7 @@ body {
 }
 
 /* A radius larger than the image makes the top a half circle. */
-.coverShape-arch img {
+.coverShape-arch .cover img {
   width: 13rem;
   height: 16rem;
   margin: 0 auto;
@@ -338,7 +338,7 @@ body {
     border-top: 0;
   }
 
-  .coverShape-banner img {
+  .coverShape-banner .cover img {
     height: 20rem;
   }
 }
@@ -397,11 +397,11 @@ body {
     margin: 0 0 2rem;
   }
 
-  .program img {
+  .program .cover img {
     height: 3in;
   }
 
-  .coverShape-arch img {
+  .coverShape-arch .cover img {
     width: 2.5in;
   }
 

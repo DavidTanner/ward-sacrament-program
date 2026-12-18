@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { defaultWeek } from './default-week'
 import { googleRequest } from './google'
 import { sample } from './sample'
-import { loadEntries, NewerFormatError, PROGRAM, saveEntries, type Change } from './sheet-store'
+import { addImage, loadEntries, loadImages, NewerFormatError, PROGRAM, saveEntries, type Change } from './sheet-store'
 
 vi.mock('./google', () => ({ googleRequest: vi.fn(), userName: () => Promise.resolve('Sister Clara Whitlock') }))
 
@@ -28,6 +28,10 @@ const toText = (value: Value | undefined) => value?.userEnteredValue?.stringValu
 const tabAt = (sheetId: number) => Object.values(tabs)[sheetId] ?? expect.fail('no such sheet')
 
 function answer(url: string, _method?: string, body?: unknown): Promise<unknown> {
+  if (url.includes('/values/Images:append')) {
+    tabs.Images?.push(...(body as { values: string[][] }).values)
+    return Promise.resolve({})
+  }
   if (!url.endsWith(':batchUpdate')) {
     const titles = new URL(url).searchParams.getAll('ranges')
     const sheets = Object.entries(tabs).flatMap(([title, cells], sheetId) => titles.includes(title)
@@ -59,6 +63,7 @@ beforeEach(() => {
     Weeks: [['2027-01-10', JSON.stringify(speaker('old', 1, 'Elder Jonah Reyes'))], [SUNDAY, JSON.stringify(speaker('k3f', 4, 'Miles Anders'))]],
     Config: [['ward', JSON.stringify(ward)]],
     Announcements: [],
+    Images: [],
   }
   columns = 26
   writes = 0
@@ -183,4 +188,11 @@ test('an entry that is too long is not saved, and the others are', async () => {
 test('an entry that could not be read back is never written', async () => {
   await expect(save([change(Object.assign(speaker('k3f', 4, 'A'), { order: Number.NaN }))])).rejects.toThrow()
   expect(writes).toBe(0)
+})
+
+test('an image is split across cells and joined again', async () => {
+  const data = `data:image/webp;base64,${'A'.repeat(70_000)}`
+  const id = await addImage('file', data)
+  expect(tabs.Images?.[0]?.map(cell => cell.length)).toEqual([id.length, 30_000, 30_000, 10_023])
+  expect(await loadImages('file')).toEqual([{ id, data }])
 })

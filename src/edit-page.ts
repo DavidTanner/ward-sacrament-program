@@ -4,7 +4,7 @@ import { todayIn } from './dates'
 import { config } from './draft'
 import { messagePage } from './message-page'
 import { publishWeek } from './publish'
-import { loadEntries, NewerFormatError, PROGRAM } from './sheet-store'
+import { loadEntries, loadImages, NewerFormatError, PROGRAM } from './sheet-store'
 import { wardFiles } from './ward-access'
 import { weekEditor } from './week-editor'
 
@@ -17,9 +17,8 @@ export function editPage(slug: string, date: string | undefined): HTMLElement {
       page.querySelector('p')?.remove() // wardFiles says why
       return
     }
-    const loaded = await loadEntries(fileId, PROGRAM)
-    // shortcut: no images until todo 30 adds them, so a cover chosen in the sheet doesn't show here yet.
-    const program = { ...loaded, images: [] }
+    const [loaded, images] = await Promise.all([loadEntries(fileId, PROGRAM), loadImages(fileId)])
+    const program = { ...loaded, images }
     const ward = config(program, 'ward')
     if (!ward) throw new Error('The file has no ward')
     page.replaceWith(await weekEditor(program, todayIn(ward.timeZone, new Date()), {

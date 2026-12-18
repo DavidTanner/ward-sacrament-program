@@ -138,6 +138,8 @@ export const Display = v.object({
   emptyPrayer: v.optional(v.string()),
   coverSubtitle: v.optional(v.string()),
   coverCaption: v.optional(v.string()),
+  // The extra page's text for screen readers.
+  extraPageText: v.optional(v.string()),
 })
 export type Display = v.InferOutput<typeof Display>
 

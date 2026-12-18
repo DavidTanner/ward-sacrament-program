@@ -52,7 +52,7 @@ function publicDocument(program: Program, weeks: object[]): PublicDocument {
     display: config(program, 'display') ?? defaultDisplay,
     contacts: config(program, 'contacts')?.contacts ?? [],
     missionaries: config(program, 'missionaries')?.missionaries ?? [],
-    images: program.images,
+    images: program.images.filter(({ id }) => id === theme.cover || id === theme.extraPage),
     weeks: weeks.map(week => ({ ...week, theme })),
   })
 }

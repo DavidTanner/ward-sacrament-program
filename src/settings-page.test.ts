@@ -4,11 +4,16 @@ import { rebuildPublic } from './publish'
 import { saveEntries, type Change } from './sheet-store'
 import { settingsPage } from './settings-page'
 
+const PICTURE = 'data:image/webp;base64,AAAA'
+
 vi.mock('./google', () => ({}))
+vi.mock('./images', () => ({ encodeImage: () => Promise.resolve(PICTURE) }))
 vi.mock('./publish', () => ({ rebuildPublic: vi.fn(() => Promise.resolve()), whyNot: String }))
 vi.mock('./ward-access', () => ({ wardFiles: () => Promise.resolve({ program: 'file' }), people: () => Promise.resolve(new Map()) }))
 vi.mock('./sheet-store', async original => ({
   ...await original<typeof import('./sheet-store')>(),
+  loadImages: () => Promise.resolve([]),
+  addImage: () => Promise.resolve('new'),
   loadEntries: () => Promise.resolve({ Config: new Map<string, object[]>([['ward', [{
     id: 'ward',
     v: 1,
@@ -94,4 +99,23 @@ test('a look setting saves with the defaults, and the preview shows it', async (
   await vi.waitFor(() => {
     expect(preview()?.textContent).toContain('Invocation')
   })
+})
+
+test('a chosen picture is stored, used as the cover and shown in the preview', async () => {
+  vi.mocked(saveEntries).mockClear()
+  document.body.replaceChildren(settingsPage('maple-hollow'))
+  await vi.waitFor(() => {
+    expect(document.querySelector('.settings-preview .program')).not.toBeNull()
+  })
+  const input = document.querySelector<HTMLInputElement>('#look input[type="file"]') ?? expect.fail('no file box')
+  Object.defineProperty(input, 'files', { value: [new File(['photo'], 'photo.jpg')] })
+  input.dispatchEvent(new Event('change'))
+  await vi.waitFor(() => {
+    expect(document.querySelector('.settings-preview .cover img')?.getAttribute('src')).toBe(PICTURE)
+  })
+  await vi.waitFor(() => {
+    expect(saveEntries).toHaveBeenCalledOnce()
+  })
+  expect(vi.mocked(saveEntries).mock.calls[0]?.[2][0]?.entry).toMatchObject({ id: 'theme', cover: 'new' })
+  expect([...document.querySelectorAll<HTMLButtonElement>('#look button')].find(({ textContent }) => textContent === 'Remove cover picture')?.hidden).toBe(false)
 })

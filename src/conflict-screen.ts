@@ -23,6 +23,7 @@ const fieldNames: Partial<Record<string, string>> = {
   coverSubtitle: 'Cover title',
   coverCaption: 'Cover caption',
   extraPage: 'Extra page',
+  extraPageText: 'Extra page description',
 }
 
 /** Shows every conflict that can't be settled by itself, and gives the picks for each one, in the same order. */
