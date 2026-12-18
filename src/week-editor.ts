@@ -1,10 +1,12 @@
 // The program editor: the program itself, with a panel beside it. See "Editing on the program" in docs/editing.md.
 import * as v from 'valibot'
+import { announcementFields, sectionFields, showsWhen } from './announcement-editor'
+import { thisWeekOnly } from './announcements'
 import type { autosave } from './autosave'
 import { toSunday } from './dates'
 import { startingWeek } from './default-week'
-import { findMissing, itemTitle, officerName, sortItems, toDocument, type Program } from './draft'
-import { ItemEntry, type WeekEntry } from './entries'
+import { config, findMissing, itemTitle, officerName, sortItems, toDocument, type Program } from './draft'
+import { ItemEntry, type Announcement, type WeekEntry } from './entries'
 import { chooseLabels, loadLanguage } from './labels'
 import { button, element, sundaySelect } from './page-elements'
 import { renderProgram } from './render'
@@ -58,6 +60,8 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   let open: string | undefined
   /** The opened entry as it was, for Escape, and whether it changed since. `null` is an officer the week had no entry for. */
   let original: WeekEntry | null = null
+  /** For Escape: puts back the opened entry as it was. */
+  let putBack: () => void = () => undefined
   let touched = false
   let drawing = 0
 
@@ -91,6 +95,11 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   })
   preview.setAttribute('aria-pressed', 'false')
   bar.append(element('strong', '', ward.name), dates, type, preview, ...store ? [store.bar] : [])
+  const addAnnouncement = button('Add announcement', () => {
+    const id = crypto.randomUUID()
+    editAnnouncement(id, { id, v: 0, section: sections()[0]?.id ?? '', text: '', from: date, until: thisWeekOnly(date) })
+    void show(id)
+  })
 
   await draw()
   return editor
@@ -122,10 +131,24 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     store?.edit('Weeks', date, id, entry)
   }
 
+  /** The program with the edits to announcements and sections. */
+  function live(): Program {
+    return store ? { ...program, Announcements: store.rows('Announcements'), Config: store.rows('Config') } : program
+  }
+
+  function sections() {
+    return config(live(), 'sections')?.sections ?? []
+  }
+
+  function editAnnouncement(id: string, entry: Announcement | null): void {
+    touched = true
+    store?.edit('Announcements', id, id, entry)
+  }
+
   async function draw(): Promise<void> {
     const turn = ++drawing
     const entries = weekEntries()
-    const data = toDocument(program, date, entries)
+    const data = toDocument(live(), date, entries)
     const [week] = data.weeks
     if (!week) return
     const isPreview = preview.ariaPressed === 'true'
@@ -138,13 +161,18 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     if (isPreview) return
 
     const items = sortItems(entries)
-    const ids = new Set<string>([...OfficerRole.options, ...items.map(({ id }) => id)])
+    const announcements = [...live().Announcements.values()].flat().sort((a, b) => a.from.localeCompare(b.from))
+    const shown = new Set(week.sections.flatMap(section => section.announcements.map(({ id }) => id)))
+    const ids = new Set<string>([...OfficerRole.options, ...items.map(({ id }) => id), ...shown, 'sections'])
     for (const field of page.querySelectorAll<HTMLElement>('[data-entry]')) {
       const id = field.dataset.entry ?? ''
       if (!ids.has(id)) continue
       field.tabIndex = 0
       field.setAttribute('role', 'button')
-      field.addEventListener('click', () => void show(id))
+      field.addEventListener('click', (event) => {
+        event.preventDefault() // a link in an announcement opens it for editing
+        void show(id)
+      })
       field.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault() // the space bar would scroll
@@ -178,13 +206,35 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     }
     fields.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
-        if (touched && open !== undefined) edit(open, original)
+        if (touched && open !== undefined) putBack()
         void show(undefined)
       }
       if (event.key === 'Enter' && !event.isComposing && event.target instanceof HTMLInputElement) void show(undefined)
     })
-    const title = item ? titleOf(item) : role && labels[role]
-    const row = page.querySelector(`[data-entry="${CSS.escape(open ?? '')}"]`)?.closest('li')
+    const announcement = announcements.find(({ id }) => id === open)
+    if (announcement) {
+      const { id } = announcement
+      const change = (entry: Announcement) => {
+        editAnnouncement(id, entry)
+      }
+      fields.append(...announcementFields(announcement, sections(), ward.language, first, store && change))
+      if (store) {
+        fields.append(button('Remove', () => {
+          editAnnouncement(id, null)
+          void show(undefined)
+        }))
+      }
+    }
+    if (open === 'sections') {
+      const entry = config(live(), 'sections') ?? { id: 'sections', v: 0, sections: [] } // the version is set when it is saved
+      fields.append(sectionFields(entry.sections, store && ((list) => {
+        touched = true
+        store.edit('Config', 'sections', 'sections', { ...entry, sections: list })
+      })))
+    }
+    const title = item ? titleOf(item) : role ? labels[role] : announcement ? 'Announcement' : open === 'sections' && 'Announcement sections'
+    // Announcements and sections are edited in the panel, since they aren't part of one week.
+    const row = (item ?? role) && page.querySelector(`[data-entry="${CSS.escape(open ?? '')}"]`)?.closest('li')
     const hasFields = fields.childElementCount > 0
     if (title && row && hasFields) row.replaceChildren(element('strong', '', title), fields)
 
@@ -195,6 +245,13 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
       ...store && week.type !== 'noMeeting' ? [adder(items, index)] : [],
       element('h2', '', missing.length > 0 ? 'Still missing' : 'Nothing is missing'),
       ...missing.map(({ id, title: name }) => button(name || 'Other', () => void show(id))),
+      element('h2', '', 'Announcements'),
+      ...store ? [addAnnouncement] : [],
+      button('Sections', () => void show('sections')),
+      ...announcements.filter(({ id }) => !shown.has(id)).map(each => button(
+        `${each.text.trim().split('\n')[0] || 'No text'}. ${showsWhen(each, ward.language)}`,
+        () => void show(each.id),
+      )),
     )
   }
 
@@ -264,13 +321,21 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     open = id
     if (id !== before) {
       original = weekEntries().find(entry => entry.id === id) ?? null
+      const announcement = live().Announcements.get(id ?? '')?.[0] ?? null
+      const list = config(live(), 'sections') ?? null
+      putBack = announcement && id
+        ? () => store?.edit('Announcements', id, id, announcement)
+        : id === 'sections'
+          ? () => store?.edit('Config', 'sections', 'sections', list)
+          : () => { edit(id ?? '', original) }
       touched = false
     }
     await draw()
     const fields = editor.querySelector('.week-fields')
     const pressed = [...fields?.querySelectorAll('button') ?? []].find(({ textContent }) => textContent === focus)
     const item = sheet.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id ?? before ?? '')}"]`)
-    const target = pressed ?? fields?.querySelector<HTMLElement>('input, button') ?? item
+    // An announcement that isn't on the program has nothing to go back to.
+    const target = pressed ?? fields?.querySelector<HTMLElement>('input, textarea, button') ?? item ?? (store && addAnnouncement)
     target?.focus()
   }
 }

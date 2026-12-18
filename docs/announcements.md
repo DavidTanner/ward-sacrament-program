@@ -30,7 +30,7 @@ Monday to Saturday after a published Sunday, the public page shows **"This week"
 
 ## Sections
 
-- The ward keeps an ordered list of sections in Settings ("Events This Week", "Save the Dates"). A section's heading is optional.
+- The ward keeps an ordered list of sections ("Events This Week", "Save the Dates"), edited in the program editor's panel: click a section heading or **Sections**. A section's heading is optional.
 - A section with nothing to show is hidden. With no announcements at all, the whole panel is hidden.
 - **Within a section, the order is `until` (soonest first, empty last), then `from`.** There is no manual ordering. The help pages must say so.
 - If a section is deleted, its announcements show first, without a heading, until they are moved or removed.
