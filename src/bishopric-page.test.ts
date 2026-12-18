@@ -37,7 +37,7 @@ afterEach(() => {
 })
 
 async function open() {
-  document.body.append(bishopricPage('maple-hollow', SUNDAY))
+  document.body.append(bishopricPage('us/ut/maple-hollow-1st-ward', SUNDAY))
   await vi.waitFor(() => {
     expect(document.querySelector('.conducting-steps')).not.toBeNull()
   })
@@ -68,7 +68,7 @@ function saveNow() {
 
 test('a program editor without access gets a clear message', async () => {
   vi.mocked(wardFiles).mockResolvedValueOnce({ program: 'program', public: 'public' })
-  document.body.append(bishopricPage('maple-hollow', undefined))
+  document.body.append(bishopricPage('us/ut/maple-hollow-1st-ward', undefined))
   await vi.waitFor(() => {
     expect(document.body.textContent).toContain('Only the bishopric can open this page.')
   })
@@ -243,7 +243,7 @@ test('the week\'s set and a step\'s script are saved, follow others\' changes, f
 test('opens in Conduct on the Sunday itself, keeps the step when the sign-in expires, and switches to Prepare and back', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval'], now: new Date('2027-01-17T17:00:00Z') })
   vi.mocked(loadWeek).mockReturnValue(new Promise(() => undefined)) // waits for a sign-in that expired
-  document.body.append(bishopricPage('maple-hollow', undefined))
+  document.body.append(bishopricPage('us/ut/maple-hollow-1st-ward', undefined))
   await vi.waitFor(() => {
     expect(document.querySelector('.conduct')).not.toBeNull()
   })
@@ -306,7 +306,7 @@ test('with a connection that never answers, the copy on the device shows after 3
   document.body.replaceChildren()
   vi.useFakeTimers({ toFake: ['setTimeout'] })
   vi.mocked(wardFiles).mockReturnValueOnce(new Promise(() => undefined))
-  document.body.append(bishopricPage('maple-hollow', SUNDAY))
+  document.body.append(bishopricPage('us/ut/maple-hollow-1st-ward', SUNDAY))
   await vi.advanceTimersByTimeAsync(2900)
   expect(document.body.textContent).toContain('Loading…')
   await vi.advanceTimersByTimeAsync(100)
@@ -321,6 +321,6 @@ test('with a connection that never answers, the copy on the device shows after 3
   expect(document.body.textContent).toContain('Not ready to use without internet') // no service worker in tests
 
   click('Remove from this device')
-  expect(localStorage.getItem('offline maple-hollow')).toBeNull()
+  expect(localStorage.getItem('offline us/ut/maple-hollow-1st-ward')).toBeNull()
   expect(document.body.textContent).toContain('Removed from this device')
 })

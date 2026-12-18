@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { serviceWorker } from './service-worker'
 
-const SCOPE = 'https://sacrament.fyi/maple-hollow/bishopric'
+const SCOPE = 'https://sacrament.fyi/us/ut/maple-hollow-1st-ward/bishopric'
 const PAGE = '<script type="module" src="/assets/index-a.js"></script>'
 
 interface Event { request: Request, waitUntil: (done: Promise<unknown>) => void, respondWith: (answer: Promise<Response>) => void }

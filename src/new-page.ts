@@ -20,7 +20,7 @@ export function newPage(): HTMLElement {
   const status = document.createElement('output')
   form.append(
     field('name', 'Ward name'),
-    field('slug', 'Web address: maple-hollow makes sacrament.fyi/maple-hollow'),
+    field('slug', 'The ward’s page on local.churchofjesuschrist.org', { type: 'url' }),
     field('timeZone', 'Timezone', {}, zones),
     field('language', 'Language code', { value: 'en' }),
     field('bishop', 'Bishop’s Google account', { type: 'email' }),
@@ -59,7 +59,7 @@ export function newPage(): HTMLElement {
 }
 
 async function create(ward: NewWard): Promise<string> {
-  if (await fetchPublicFileId(ward.slug, AbortSignal.timeout(30_000))) throw new SetupError('A ward already uses this address. Choose another one.')
+  if (await fetchPublicFileId(ward.slug, AbortSignal.timeout(30_000))) throw new SetupError('This ward is already online.')
   const publicFileId = await createWard(ward)
   return `The files are ready, and shared with ${ward.bishop}.\nTo put the ward online, add public/wards/${ward.slug}.json by pull request, with only this in it:\n${JSON.stringify({ publicFileId })}`
 }

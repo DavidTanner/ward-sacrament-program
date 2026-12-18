@@ -32,8 +32,8 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 - `/<ward>` and `/<ward>/` are the same page. Capitals count as lowercase.
 - Any other address is "Page not found", including one with extra parts, double slashes or percent-encoding.
 - Links are ordinary links that load a page.
-- A slug has only lowercase letters and digits, with single hyphens between them, such as `maple-hollow`. Check it with `Slug` in `src/routes.ts`, which also refuses the reserved words.
-- Reserved words can't be ward slugs: `new`, `help`, `privacy`, `about`, `assets`, `wards`, `templates`, `request`, `demo`, `edit`, `settings`, `bishopric`.
+- `<ward>`, the slug, follows the ward's page on the Church's site, `https://local.churchofjesuschrist.org/<language>/units/<country>/<state>/<name>`: it is `<country>/<state>/<name>`, such as `us/ut/maple-hollow-1st-ward`. The country has two letters; the state and the name have only lowercase letters and digits, with single hyphens between them. Check it with `Slug` in `src/routes.ts`. With three parts it can't be any of the site's own pages, so no words are reserved.
+- The public program links to the ward's page on the Church's site, at the bottom. The demo doesn't: its ward isn't real.
 - The public page must stay small. Load editor, settings, bishopric and Google sign-in code only on their routes.
 
 ## Demo ward

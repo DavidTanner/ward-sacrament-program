@@ -1,6 +1,6 @@
 # Design
 
-A free, open-source web app that lets any ward publish its weekly sacrament meeting program at `sacrament.fyi/<ward>`. Not an official Church site.
+A free, open-source web app that lets any ward publish its weekly sacrament meeting program at `sacrament.fyi/<country>/<state>/<ward>`, the same path as the ward's page on local.churchofjesuschrist.org. Not an official Church site.
 
 Read only the file your task links to. Work to do is in [todo/](../todo/README.md).
 

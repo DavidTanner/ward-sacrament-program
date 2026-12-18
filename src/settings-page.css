@@ -154,6 +154,7 @@
 .flyer-address {
   font-size: 1.25rem;
   font-weight: 600;
+  overflow-wrap: anywhere; /* a long ward name in the address */
 }
 
 /* Printing Settings prints only the flyer. program.css, loaded before this file for the preview, prints in landscape. */

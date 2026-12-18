@@ -32,7 +32,7 @@ vi.mock('./sheet-store', async original => ({
 
 test('a contact saves when its boxes are right, and keeps fields this app doesnâ€™t know', async () => {
   location.hash = '#contacts'
-  document.body.append(settingsPage('maple-hollow'))
+  document.body.append(settingsPage('us/ut/maple-hollow-1st-ward'))
   await vi.waitFor(() => {
     expect(document.activeElement).toBe(document.querySelector('#contacts input'))
   })
@@ -72,7 +72,7 @@ test('a contact saves when its boxes are right, and keeps fields this app doesnâ
 
 test('a look setting saves with the defaults, and the preview shows it', async () => {
   vi.mocked(saveEntries).mockClear()
-  document.body.replaceChildren(settingsPage('maple-hollow'))
+  document.body.replaceChildren(settingsPage('us/ut/maple-hollow-1st-ward'))
   const preview = () => document.querySelector('.settings-preview .program')
   await vi.waitFor(() => {
     expect(preview()).not.toBeNull()
@@ -104,7 +104,7 @@ test('a look setting saves with the defaults, and the preview shows it', async (
 
 test('a chosen picture is stored, used as the cover and shown in the preview', async () => {
   vi.mocked(saveEntries).mockClear()
-  document.body.replaceChildren(settingsPage('maple-hollow'))
+  document.body.replaceChildren(settingsPage('us/ut/maple-hollow-1st-ward'))
   await vi.waitFor(() => {
     expect(document.querySelector('.settings-preview .program')).not.toBeNull()
   })
@@ -123,7 +123,7 @@ test('a chosen picture is stored, used as the cover and shown in the preview', a
 
 test('a Media Library picture is checked, then used by its address and credited in the preview', async () => {
   vi.mocked(saveEntries).mockClear()
-  document.body.replaceChildren(settingsPage('maple-hollow'))
+  document.body.replaceChildren(settingsPage('us/ut/maple-hollow-1st-ward'))
   await vi.waitFor(() => {
     expect(document.querySelector('.settings-preview .program')).not.toBeNull()
   })
@@ -148,7 +148,7 @@ test('a Media Library picture is checked, then used by its address and credited 
 
 test('a seasonal look starts as the usual one, and its own changes leave the usual one alone', async () => {
   vi.mocked(saveEntries).mockClear()
-  document.body.replaceChildren(settingsPage('maple-hollow'))
+  document.body.replaceChildren(settingsPage('us/ut/maple-hollow-1st-ward'))
   await vi.waitFor(() => {
     expect(document.querySelector('.settings-preview .program')).not.toBeNull()
   })
@@ -183,7 +183,7 @@ test('a seasonal look starts as the usual one, and its own changes leave the usu
 })
 
 test('names removed from statistics are listed only for the bishopric, and can be put back', async () => {
-  document.body.replaceChildren(settingsPage('maple-hollow'))
+  document.body.replaceChildren(settingsPage('us/ut/maple-hollow-1st-ward'))
   await vi.waitFor(() => {
     expect(document.querySelector('#contacts')).not.toBeNull()
   })
@@ -191,7 +191,7 @@ test('names removed from statistics are listed only for the bishopric, and can b
 
   vi.mocked(saveEntries).mockClear()
   vi.mocked(wardFiles).mockResolvedValueOnce({ program: 'file', public: 'public', bishopric: 'bishopric' })
-  document.body.replaceChildren(settingsPage('maple-hollow'))
+  document.body.replaceChildren(settingsPage('us/ut/maple-hollow-1st-ward'))
   await vi.waitFor(() => {
     expect(document.querySelector('#hiddenNames')?.textContent).toContain('Sister Ada Lund, removed November 1, 2026')
   })

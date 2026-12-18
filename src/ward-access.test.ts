@@ -16,9 +16,9 @@ let emails: string[]
 
 beforeEach(() => {
   files = [
-    { id: 'prog', appProperties: label('maple-hollow', 'program'), permissions: [owner] },
-    { id: 'pub', appProperties: label('maple-hollow', 'public'), permissions: [owner, { id: 'anyoneWithLink', type: 'anyone', role: 'reader' }] },
-    { id: 'bish', appProperties: label('maple-hollow', 'bishopric'), permissions: [owner] },
+    { id: 'prog', appProperties: label('us/ut/maple-hollow-1st-ward', 'program'), permissions: [owner] },
+    { id: 'pub', appProperties: label('us/ut/maple-hollow-1st-ward', 'public'), permissions: [owner, { id: 'anyoneWithLink', type: 'anyone', role: 'reader' }] },
+    { id: 'bish', appProperties: label('us/ut/maple-hollow-1st-ward', 'bishopric'), permissions: [owner] },
     { id: 'other', appProperties: label('cedar', 'program'), permissions: [owner] },
   ]
   open = []
@@ -44,7 +44,7 @@ beforeEach(() => {
 test('finds the files by their labels, without asking to choose them', async () => {
   open = ['prog', 'pub', 'other']
   location.hash = '#program=prog&public=pub'
-  expect(await wardFiles('maple-hollow', document.body)).toEqual({ program: 'prog', public: 'pub' })
+  expect(await wardFiles('us/ut/maple-hollow-1st-ward', document.body)).toEqual({ program: 'prog', public: 'pub' })
   expect(chooseFiles).not.toHaveBeenCalled()
 })
 
@@ -55,7 +55,7 @@ test('the first time, the person chooses the files in the link', async () => {
     open = ['prog', 'pub', 'other']
     return Promise.resolve([...ids, 'other'])
   })
-  const found = wardFiles('maple-hollow', document.body)
+  const found = wardFiles('us/ut/maple-hollow-1st-ward', document.body)
   const choose = await vi.waitUntil(() => document.querySelector('button'))
   choose.click() // and closes the chooser
   await vi.waitUntil(() => !choose.disabled)
@@ -66,18 +66,18 @@ test('the first time, the person chooses the files in the link', async () => {
 })
 
 test('says when the person can open nothing', async () => {
-  expect(await wardFiles('maple-hollow', document.body)).toEqual({})
+  expect(await wardFiles('us/ut/maple-hollow-1st-ward', document.body)).toEqual({})
   expect(document.body.textContent).toContain('Ask the bishopric to invite you')
 })
 
 test('invites with one email, lists and removes', async () => {
   open = ['prog', 'pub', 'bish']
   const ward = { program: 'prog', public: 'pub', bishopric: 'bish' }
-  await invite('maple-hollow', { program: 'prog', public: 'pub' }, 'Editor@example.com', false)
-  await invite('maple-hollow', ward, 'counselor@example.com', true)
+  await invite('us/ut/maple-hollow-1st-ward', { program: 'prog', public: 'pub' }, 'Editor@example.com', false)
+  await invite('us/ut/maple-hollow-1st-ward', ward, 'counselor@example.com', true)
   expect(emails).toEqual([
-    expect.stringContaining('choose both files when it asks: http://localhost:3000/maple-hollow/edit#public=pub&program=prog'),
-    expect.stringContaining('choose all three files when it asks: http://localhost:3000/maple-hollow/edit#bishopric=bish&public=pub&program=prog'),
+    expect.stringContaining('choose both files when it asks: http://localhost:3000/us/ut/maple-hollow-1st-ward/edit#public=pub&program=prog'),
+    expect.stringContaining('choose all three files when it asks: http://localhost:3000/us/ut/maple-hollow-1st-ward/edit#bishopric=bish&public=pub&program=prog'),
   ])
 
   const everyone = await people(ward)
