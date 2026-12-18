@@ -1,12 +1,9 @@
-# Invite and remove editors
+# Invite and remove editors: check with real accounts
 
-Needs: 02, 20
+**Owner**
 Read: [google.md](../docs/google.md#inviting-an-editor)
 
-- In Settings, invite by email and role, sharing the right files.
-- List who has access, and remove someone from all of the ward's files.
-- First visit by an invited person: pick the files once, then the app finds them itself.
-- Add the hosts Google's file chooser needs to the CSP in `public/_headers`, and test it with `npx wrangler dev`.
-- Files are shared one at a time, and each can send an email. Send only one.
-
-Done when: a second account goes from the email to loading the ward's files, a later visit doesn't ask again, and once removed it can't open any private file.
+- From Settings, invite a second account as "Program". It gets one email.
+- That account opens the link, chooses both files in Google's chooser, and sees "You can open the ward's files". The chooser looks right.
+- Reload and sign in again: it isn't asked to choose again.
+- Remove it in Settings. It can no longer open Program or change Public.

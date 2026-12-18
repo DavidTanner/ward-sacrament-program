@@ -16,12 +16,12 @@ export type NewWard = v.InferOutput<typeof NewWard>
 /** Shown to the site owner as it is. */
 export class SetupError extends Error {}
 
-const DRIVE = 'https://www.googleapis.com/drive/v3/files'
+export const DRIVE = 'https://www.googleapis.com/drive/v3/files'
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets'
 
 // In the order they are shared. Only the last one sends an email, so the bishop gets one, once everything works.
-const ROLES = ['bishopric', 'public', 'program'] as const
-type Role = typeof ROLES[number]
+export const ROLES = ['bishopric', 'public', 'program'] as const
+export type Role = typeof ROLES[number]
 
 const Created = v.object({ id: v.string() })
 const Found = v.object({ files: v.array(v.object({ id: v.string(), appProperties: v.object({ role: v.string() }) })) })
@@ -98,15 +98,15 @@ async function addTabs(fileId: string, titles: string[]): Promise<void> {
   ] })
 }
 
-async function share(fileId: string, permission: object, parameters: Record<string, string> = {}): Promise<void> {
+export async function share(fileId: string, permission: object, parameters: Record<string, string> = {}): Promise<void> {
   await googleRequest(`${DRIVE}/${fileId}/permissions?${new URLSearchParams(parameters).toString()}`, 'POST', permission)
 }
 
 /** Has the files' ids, which open nothing by themselves, for choosing the files on the first visit. */
-function editLink(slug: string, ids: Record<Role, string>): string {
+export function editLink(slug: string, ids: Record<string, string>): string {
   return `${location.origin}/${slug}/edit#${new URLSearchParams(ids).toString()}`
 }
 
-function isSame(a: string | undefined, b: string): boolean {
+export function isSame(a: string | undefined, b: string): boolean {
   return a?.toLowerCase() === b.toLowerCase()
 }

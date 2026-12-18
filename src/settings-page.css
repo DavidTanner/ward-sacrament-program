@@ -1,0 +1,33 @@
+.settings table {
+  width: 100%;
+  margin-bottom: 1.5rem;
+  border-collapse: collapse;
+}
+
+.settings :is(th, td) {
+  padding: 0.5rem 0.5rem 0.5rem 0;
+  border-bottom: 1px solid #d5dbd8;
+  text-align: left;
+}
+
+.settings label {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.settings :is(input, select, button) {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  font: inherit;
+}
+
+.settings :is(input, select) {
+  display: block;
+  width: 100%;
+}
+
+.settings output {
+  display: block;
+  margin: 1rem 0;
+  white-space: pre-line;
+}
