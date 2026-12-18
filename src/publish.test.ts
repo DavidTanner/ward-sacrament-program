@@ -54,9 +54,9 @@ function answer(url: string, _method?: string, body?: unknown): Promise<unknown>
   return Promise.resolve({})
 }
 
-function toTabs({ Weeks, Config, Announcements }: Program): Record<string, string[][]> {
+function toTabs({ Weeks, Config, Announcements, images }: Program): Record<string, string[][]> {
   const rows = (entries: Map<string, object[]>) => [...entries].map(([key, list]) => [key, ...list.map(entry => JSON.stringify(entry))])
-  return { Weeks: rows(Weeks), Config: rows(Config), Announcements: rows(Announcements) }
+  return { Weeks: rows(Weeks), Config: rows(Config), Announcements: rows(Announcements), Images: images.map(({ id, data }) => [id, data]) }
 }
 
 const rename = (entries: WeekEntry[], name: string) => entries.map(entry => entry.id === 'speaker1' && entry.kind === 'speaker' ? { ...entry, name } : entry)
@@ -87,14 +87,17 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test('saving contacts publishes them, but not a draft edit made after publishing', async () => {
+test('saving contacts publishes them and the cover, but not a draft edit made after publishing or an image not in use', async () => {
   const program = published()
   const contacts = [{ label: 'Ward Clerk', unit: '1234567', orgId: '00000000-0000-4000-8000-000000000009' }]
   program.Config.set('contacts', [{ id: 'contacts', v: 2, contacts }])
+  const cover = program.images[0] ?? expect.fail('no cover')
+  program.images = [...program.images, { ...cover, id: 'replaced' }]
   tabs = toTabs(program)
 
   await rebuildPublic('program', 'public')
   expect(publicFile().contacts).toEqual(contacts)
+  expect(publicFile().images).toEqual([cover])
   expect(speaker(publicFile(), SUNDAY)).toMatchObject({ name: 'Sister Joanna Reyes' })
 })
 

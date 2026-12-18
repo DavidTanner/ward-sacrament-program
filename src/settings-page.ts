@@ -5,6 +5,7 @@ import { sampleProgram } from './demo/sample-program'
 import { directoryLink, readDirectoryLink } from './directory-link'
 import { defaultDisplay, defaultTheme, toDocument } from './draft'
 import { ConfigEntry } from './entries'
+import { encodeImage } from './images'
 import { chooseLabels, loadLanguage, type LabelKey } from './labels'
 import en from './languages/en'
 import { messagePage } from './message-page'
@@ -13,7 +14,7 @@ import { rebuildPublic, whyNot } from './publish'
 import { renderProgram } from './render'
 import { OfficerRole, type Contact, type Display, type Missionary, type Theme } from './schema'
 import './settings-page.css'
-import { loadEntries, NewerFormatError } from './sheet-store'
+import { addImage, loadEntries, loadImages, NewerFormatError } from './sheet-store'
 import { invite, people, remove, wardFiles, type WardFiles } from './ward-access'
 
 const Email = v.pipe(v.string(), v.trim(), v.email('Enter their email address'))
@@ -33,7 +34,7 @@ const LOOK = {
   fonts: ['Fonts', { garamond: 'EB Garamond and Source Serif', lora: 'Lora and Source Sans' }],
   divider: ['Divider', { none: 'None', flourish: 'Flourish', star: 'Star' }],
   rows: ['Rows', { dots: 'Dot leaders', columns: 'Two columns' }],
-  coverShape: ['Cover image', { banner: 'Banner', arch: 'Arch' }],
+  coverShape: ['Cover shape', { banner: 'Banner', arch: 'Arch' }],
   announcements: ['Announcements', { sections: 'Sections', centered: 'Centered', leadIn: 'Lead-in' }],
 } satisfies { [Key in 'fonts' | 'divider' | 'rows' | 'coverShape' | 'announcements']: [string, Record<Theme[Key], string>] }
 
@@ -48,7 +49,7 @@ export function settingsPage(slug: string): HTMLElement {
       return
     }
     const fileId = files.program
-    const loaded = await loadEntries(fileId, CONFIG)
+    const [loaded, images] = await Promise.all([loadEntries(fileId, CONFIG), loadImages(fileId)])
     const store = autosave({ fileId, tabs: CONFIG, loaded, title: (_tab, { id }) => NAMES[id] ?? id, onChange: draw })
     const entry = <Id extends ConfigEntry['id']>(id: Id) => store.entries('Config', id)[0] as Extract<ConfigEntry, { id: Id }> | undefined
     const standard = chooseLabels({}, await loadLanguage(entry('ward')?.language ?? 'en'))
@@ -92,11 +93,10 @@ export function settingsPage(slug: string): HTMLElement {
       const turn = ++drawing
       const sample = sampleProgram()
       const [[date, entries] = ['', []]] = sample.Weeks
-      const data = toDocument({ ...sample, Config: store.rows('Config') }, date, entries)
+      const data = toDocument({ ...sample, Config: store.rows('Config'), images }, date, entries)
       const [week] = data.weeks
       if (!week) return
-      // shortcut: the sample's cover stands in for the ward's, so the cover choices show, until todo 30 loads the ward's images.
-      const program = await renderProgram(data, { ...week, theme: { ...week.theme, cover: sample.images[0]?.id } })
+      const program = await renderProgram(data, week)
       if (turn === drawing) preview.replaceChildren(element('h3', '', 'Preview'), element('p', '', 'A made-up week with your ward’s settings.'), program)
     }
 
@@ -178,7 +178,7 @@ export function settingsPage(slug: string): HTMLElement {
         created.prepend(box)
         return created
       }))
-      const text = (field: 'emptyPrayer' | 'coverSubtitle' | 'coverCaption', name: string, note?: string) => textBox(name, display[field], (value) => {
+      const text = (field: 'emptyPrayer' | 'coverSubtitle' | 'coverCaption' | 'extraPageText', name: string, note?: string) => textBox(name, display[field], (value) => {
         change('display', { [field]: value.trim() ? value : undefined })
       }, note)
       settings.append(
@@ -188,7 +188,12 @@ export function settingsPage(slug: string): HTMLElement {
         }),
         text('emptyPrayer', 'A prayer with no name shows'),
         text('coverSubtitle', 'Cover subtitle'),
-        text('coverCaption', 'Cover caption', 'Shows only with a cover image.'),
+        text('coverCaption', 'Cover caption', 'Shows only with a cover picture.'),
+        element('h3', '', 'Pictures'),
+        element('p', '', 'Use only pictures you have the right to use: most Church artwork is copyrighted. Anyone with the page’s link can see them, so ask before showing a photo of anyone.'),
+        picture('cover', 'Cover picture'),
+        picture('extraPage', 'Extra page', 'Such as a map of the building. It shows after the contacts.'),
+        text('extraPageText', 'Extra page description', 'Read aloud by screen readers in place of the picture.'),
       )
 
       settings.append(element('h3', '', 'Labels'), element('p', '', 'Your own wording for any label. Leave a box empty for the standard one.'))
@@ -204,6 +209,54 @@ export function settingsPage(slug: string): HTMLElement {
       columns.append(settings, preview)
       section.append(columns)
       return section
+
+      /** A new picture is made small, stored as a new image, then used. */
+      function picture(field: 'cover' | 'extraPage', name: string, note?: string): HTMLElement {
+        const input = document.createElement('input')
+        input.type = 'file'
+        input.accept = 'image/*'
+        const status = element('output')
+        const remove = button(`Remove ${name.toLowerCase()}`, () => {
+          if (!confirm(`Remove the ${name.toLowerCase()}? Undo can’t bring it back.`)) return
+          change('theme', { [field]: undefined })
+          remove.hidden = true
+          input.focus()
+        })
+        remove.hidden = !theme[field]
+        input.addEventListener('change', () => void upload(input.files?.[0]))
+        const box = label(name, input)
+        if (note) box.append(element('small', '', note))
+        const group = element('div', 'picture')
+        group.append(box, remove, status)
+        return group
+
+        async function upload(file: File | undefined): Promise<void> {
+          if (!file) return
+          input.value = '' // so the same file can be chosen again
+          status.textContent = 'Getting the picture ready…'
+          const data = await encodeImage(file).catch((error: unknown) => {
+            console.error(error)
+            return null
+          })
+          if (!data) {
+            status.textContent = data === null
+              ? 'Not saved: this browser can’t open that file. Try a JPEG or PNG picture.'
+              : 'Not saved: this picture can’t be made small enough. Try another one.'
+            return
+          }
+          try {
+            const id = await addImage(fileId, data)
+            images.push({ id, data })
+            change('theme', { [field]: id })
+            status.textContent = ''
+            remove.hidden = false
+          }
+          catch (error) {
+            console.error(error)
+            status.textContent = 'Not saved. Check your internet connection and try again.'
+          }
+        }
+      }
     }
   }).catch((error: unknown) => {
     console.error(error)

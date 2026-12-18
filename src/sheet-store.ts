@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { Announcement, ConductingEntry, ConfigEntry, readEntry, Script, ScriptSets, WeekEntry } from './entries'
 import { googleRequest, userName } from './google'
-import { isNewerFormat } from './schema'
+import { Id, ImageUrl, isNewerFormat, type PublicDocument } from './schema'
 
 export interface Entry { id: string, v: number, changedAt?: string | undefined, changedBy?: string | undefined }
 export type Tabs = Record<string, v.GenericSchema<Entry>>
@@ -31,6 +31,23 @@ export async function loadEntries<T extends Tabs>(fileId: string, tabs: T) {
     }
     return [title, rows]
   })) as { [Title in keyof T]: Map<string, v.InferInput<T[Title]>[]> }
+}
+
+/** Every image in the Images tab, each joined from its cells. Throws if one is broken. */
+// shortcut: reads images that were replaced too. Delete unused ones in the cleanup (todo 32) if the tab grows.
+export async function loadImages(fileId: string): Promise<PublicDocument['images']> {
+  const { cells } = getSheet(await readSheets(fileId, ['Images']), 'Images')
+  return cells.flatMap(([id, ...parts]) => id ? { id: v.parse(Id, id), data: v.parse(ImageUrl, parts.join('')) } : [])
+}
+
+/** Adds an image in a row of its own, split into cells, and gives its new id. An image is never changed. */
+export async function addImage(fileId: string, data: string): Promise<string> {
+  const id = crypto.randomUUID()
+  v.assert(ImageUrl, data)
+  const parts = Array.from({ length: Math.ceil(data.length / MAX_CELL) }, (_, index) => data.slice(index * MAX_CELL, (index + 1) * MAX_CELL))
+  // RAW, so nothing in the text is taken for a formula. Google adds the row below whatever is there by then.
+  await googleRequest(`https://sheets.googleapis.com/v4/spreadsheets/${fileId}/values/Images:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'POST', { values: [[id, ...parts]] })
+  return id
 }
 
 export interface Change {

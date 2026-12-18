@@ -20,7 +20,7 @@ Wards can't paste custom HTML or share it with each other. New looks arrive by p
 | Accent color | Any hex color |
 | Divider | None, flourish, star |
 | Rows | Dot leaders, two columns |
-| Cover image | Banner, arch |
+| Cover shape | Banner, arch |
 | Announcements | Sections, centered, lead-in ([announcements.md](announcements.md#styles)) |
 
 - Each choice is a class on the page, such as `rows-dots`, with its look in `src/program.css`. A test fails if a choice has no style.
@@ -49,8 +49,10 @@ All come from the same data. See the [mockups](mockups/README.md). Light mode on
 
 At most two per ward: a cover and an optional extra page, such as a building map.
 
-- **Built-in library:** public-domain or open-license images in this repo.
-- **Uploads:** resize in the browser to about 1200 px wide and re-encode to WebP or JPEG at about 100 KB. This also strips metadata and SVG scripts.
+- **Built-in library:** public-domain or open-license images in this repo. None yet: the owner picks them.
+- **Uploads:** in Settings, under Pictures. Resize in the browser to at most 1200 px wide and re-encode to WebP, or JPEG where the browser can't make WebP. If it's over about 100 KB (140,000 characters as a data address), try lower quality, then narrower, down to 600 px, then refuse. This also strips metadata and SVG scripts. `src/images.ts` does this.
+- Each upload is a new image in the Images tab; choosing another one replaces the cover, it never changes the stored image. Only the images in use reach the Public file.
+- The extra page shows after the contacts, as wide as the column, never cropped. Its description, from Settings, is its text for screen readers. The cover has none: it's decoration.
 - No links to outside images, including Drive.
 - The upload screen says: you need rights to the image (most Church artwork is copyrighted), the page is public, and photos of people need their consent.
 

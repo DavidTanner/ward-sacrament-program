@@ -69,6 +69,14 @@
   color: #4f5b55;
 }
 
+.settings .picture {
+  margin-bottom: 1.5rem;
+}
+
+.settings .picture label {
+  margin-bottom: 0.5rem;
+}
+
 .settings output:empty {
   margin: 0;
 }
@@ -84,7 +92,7 @@
     columns: auto;
   }
 
-  .settings-preview .coverShape-banner img {
+  .settings-preview .coverShape-banner .cover img {
     height: 13rem;
   }
 

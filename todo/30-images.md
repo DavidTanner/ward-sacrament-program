@@ -1,9 +1,8 @@
-# Images
+# Built-in covers
 
-Needs: 26, 27
+Needs: nothing. **Owner**
 Read: [templates.md](../docs/templates.md#images)
 
-- Upload a cover and one optional extra page: resize, re-encode, store and publish. Show the rights and privacy note.
-- A few built-in covers with open licenses.
+Uploads work. Pick a few cover pictures with open licenses (public domain or CC0, never the Church's artwork or logo), and add them with their licenses so a ward can choose one in Settings without uploading.
 
-Done when: a large phone photo ends up near 100 KB and shows on the public page.
+Done when: a ward can pick a built-in cover, and its license ships with the site.

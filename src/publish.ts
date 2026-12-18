@@ -6,7 +6,7 @@ import { config, toDocument, toPublicFile, type Program } from './draft'
 import { googleRequest } from './google'
 import { toPublicCells } from './public-codec'
 import { Snapshot } from './schema'
-import { loadEntries, NewerFormatError, PROGRAM, saveEntries } from './sheet-store'
+import { loadEntries, loadImages, NewerFormatError, PROGRAM, saveEntries } from './sheet-store'
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets'
 
@@ -78,6 +78,6 @@ export async function rebuildPublic(programId: string, publicId: string | undefi
 }
 
 async function readProgram(programId: string): Promise<Program> {
-  // shortcut: no images until todo 30 adds them, so a cover chosen in the sheet isn't published yet.
-  return { ...await loadEntries(programId, PROGRAM), images: [] }
+  const [entries, images] = await Promise.all([loadEntries(programId, PROGRAM), loadImages(programId)])
+  return { ...entries, images }
 }

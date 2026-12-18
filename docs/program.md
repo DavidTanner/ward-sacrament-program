@@ -46,6 +46,7 @@ Names are typed by hand, including any title ("Sister Mary Evans"), with suggest
 - Hymns as number and title ("#2 The Spirit of God"), number only, or title only. A hymn without the chosen part shows the other one.
 - What an empty prayer shows, such as "By Invitation".
 - Cover subtitle and caption. The caption shows only with a cover image.
+- A description of the [extra page](templates.md#images), which screen readers read in place of the picture.
 
 ## Hymns
 
