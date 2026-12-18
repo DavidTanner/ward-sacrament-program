@@ -53,6 +53,13 @@ export function weekPicker(saved: Iterable<string>, first: string, language: str
   error.id = `${list.id}-error`
   box.setAttribute('aria-describedby', error.id)
   box.addEventListener('change', open)
+  // Empty while typing, so the browser suggests every Sunday, not only the one already in the box.
+  box.addEventListener('focus', () => {
+    box.value = ''
+  })
+  box.addEventListener('blur', () => {
+    if (!box.value.trim()) show(current)
+  })
   // A suggestion picked from the list opens at once: some browsers send `change` only when the box is left.
   box.addEventListener('input', (event) => {
     const { inputType } = event
@@ -72,6 +79,7 @@ export function weekPicker(saved: Iterable<string>, first: string, language: str
 
   function open(): void {
     const typed = box.value.trim()
+    if (!typed) return // left empty: blur puts the Sunday back
     const day = new Date(typed)
     const iso = /^\d{4}-\d{2}-\d{2}$/.test(typed) && !isNaN(day.getTime()) && day.toISOString().startsWith(typed) && day.getUTCDay() === 0 ? typed : undefined
     const sunday = labels.get(typed.toLowerCase()) ?? (typed.toLowerCase() === formatDate(current, language).toLowerCase() ? current : iso)
@@ -85,7 +93,9 @@ export function weekPicker(saved: Iterable<string>, first: string, language: str
 
   function show(sunday: string): void {
     current = sunday
-    box.value = formatDate(sunday, language)
+    box.placeholder = formatDate(sunday, language)
+    // Still empty while focused, so a second pick is offered every Sunday too.
+    box.value = document.activeElement === box ? '' : box.placeholder
     box.removeAttribute('aria-invalid')
     error.textContent = ''
   }

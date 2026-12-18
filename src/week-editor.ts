@@ -343,7 +343,8 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
       element('h2', '', 'Announcements'),
       ...store ? [addAnnouncement] : [],
       button('Sections', () => void show('sections')),
-      ...announcements.filter(({ id }) => !shown.has(id)).map(each => button(
+      // Only those running this Sunday; the others open from the weeks they run in.
+      ...announcements.filter(({ id, from, until }) => !shown.has(id) && from <= date && (!until || date <= until)).map(each => button(
         `${each.text.trim().split('\n')[0] || 'No text'}. ${showsWhen(each, ward.language)}`,
         () => void show(each.id),
       )),

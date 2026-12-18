@@ -72,3 +72,27 @@ test('anything else puts the Sunday back and says why', () => {
   expect(box.hasAttribute('aria-invalid')).toBe(false)
   expect(error?.textContent).toBe('')
 })
+
+test('the box empties while focused, so every Sunday is suggested, and gets the Sunday back if left empty', () => {
+  const { box, chosen } = open('2026-12-20')
+  box.dispatchEvent(new FocusEvent('focus'))
+  expect(box.value).toBe('')
+  expect(box.placeholder).toBe('December 20, 2026')
+  box.dispatchEvent(new Event('change')) // emptied by hand, then left
+  box.dispatchEvent(new FocusEvent('blur'))
+  expect(chosen).toEqual([])
+  expect(box.value).toBe('December 20, 2026')
+  expect(box.hasAttribute('aria-invalid')).toBe(false)
+})
+
+test('after a pick, a focused box stays empty for the next one', () => {
+  const { picker, box, chosen } = open('2026-12-20')
+  document.body.append(picker)
+  box.focus()
+  box.value = 'December 27, 2026'
+  box.dispatchEvent(new InputEvent('input', { inputType: 'insertReplacementText' }))
+  expect(chosen).toEqual(['2026-12-27'])
+  expect(box.value).toBe('')
+  expect(box.placeholder).toBe('December 27, 2026')
+  picker.remove()
+})
