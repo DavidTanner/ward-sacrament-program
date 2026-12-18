@@ -87,7 +87,8 @@ async function submit(changes: Partial<typeof details> = {}): Promise<string> {
   await vi.waitFor(() => {
     expect(status?.textContent).not.toBe('Creating the files…')
   })
-  return status?.textContent ?? ''
+  const errors = [...page.querySelectorAll('.field-error')].map(error => error.textContent).filter(Boolean)
+  return [status?.textContent, ...errors].filter(Boolean).join('\n')
 }
 
 const sharedWith = (role: string) => files.find(file => file.appProperties.role === role)?.permissions.slice(1)
@@ -145,8 +146,8 @@ test('never shares one ward’s files with another ward’s bishop', async () =>
 test('asks Google nothing if the details are wrong or the address is used', async () => {
   expect(await submit({ name: ' ', slug: 'Maple Hollow', timeZone: 'Denver', bishop: 'bishop' })).toBe([
     'Enter the ward’s name',
-    'Unknown timezone',
     'Use lowercase letters and digits, with single hyphens between them',
+    'Unknown timezone',
     'Enter the bishop’s email address',
   ].join('\n'))
   online = ['/wards/maple-hollow.json']
