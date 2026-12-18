@@ -24,6 +24,7 @@ The editor at `/<ward>/edit` loads the Program file and saves with autosave. Tes
 - Cleanup, on the conducting page: in a copy of a real ward's files, add Sundays more than five years old in Program and more than a year old in Bishopric, some between newer ones. On a weekday the popup lists them; "Not now" deletes nothing and it asks again after a reload. Delete removes exactly those rows in both sheets and nothing else, and Statistics no longer count them. On a Sunday it doesn't show.
 - Public page during the week, on a phone, a laptop and printed: on Monday it shows "This Week" with the past Sunday's announcements that haven't ended. Publish next Sunday: it shows that program with what's left above it, and nothing twice. Leave the tab open overnight: the next morning it moves on by itself, without reloading.
 - Flyer: print it from Settings. Its QR code opens the ward's public page on an iPhone and an Android phone, and the printed address is right.
+- Help, `/help`: read and approve the wording. Someone new to the app gets from the invitation email to a published program using only that page.
 - Publish about eight weeks ahead, so the Public file needs more than its 1,000 rows: the public page still loads.
 
 Done when: all of these work, or new tasks exist for what doesn't.

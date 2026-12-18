@@ -10,13 +10,13 @@ loadedFine()
 /** Pages that only editors use are imported here when needed, to keep the public page small. */
 async function showPage(route: Route): Promise<Node> {
   switch (route.page) {
-    // shortcut: placeholders, until todo 16 (home and privacy) and 31 (help).
+    // shortcut: placeholders, until todo 16 (home and privacy).
     case 'home':
       return messagePage('Welcome', 'This page isn’t built yet.')
     case 'privacy':
       return messagePage('Privacy policy', 'This page isn’t built yet.')
     case 'help':
-      return messagePage('Help', 'This page isn’t built yet.')
+      return (await import('./help-page')).helpPage()
     case 'new':
       return (await import('./new-page')).newPage()
     case 'demo':
