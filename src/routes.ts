@@ -5,8 +5,11 @@ import { PlainDate, Sunday } from './schema'
 const DEMO_VIEWS = ['weekday', 'edit', 'bishopric', 'conduct'] as const
 
 const PART = '[a-z0-9]+(?:-[a-z0-9]+)*'
-const SLUG = new RegExp(`^[a-z]{2}/${PART}/${PART}$`)
-const UNITS = 'https://local.churchofjesuschrist.org/en/units/'
+const SLUG_PART = `[a-z]{2}/${PART}/${PART}`
+const SLUG = new RegExp(`^${SLUG_PART}$`)
+// Such as en, es or zh-hant.
+const LANGUAGE = '[a-z]{2,3}(?:-[a-z0-9]{2,8})?'
+const LINK = new RegExp(`^https://local\\.churchofjesuschrist\\.org/(${LANGUAGE})/units/(${SLUG_PART})/?$`)
 
 /**
  * A ward's part of the address, the same as on its page at local.churchofjesuschrist.org: country, state and name, such
@@ -18,17 +21,23 @@ export const Slug = v.pipe(
   v.regex(SLUG, 'Use a country, a state and a name, such as us/ut/maple-hollow-1st-ward: lowercase letters and digits, with single hyphens between them'),
 )
 
+/** The language of the ward's page on the Church's site, which has the page in that one language only. It goes into an address. */
+export const UnitPageLanguage = v.pipe(v.string(), v.regex(new RegExp(`^${LANGUAGE}$`)))
+
 /** The ward's page on the Church's site. */
-export function unitPage(slug: string): string {
-  return UNITS + slug
+export function unitPage(slug: string, language: string): string {
+  return `https://local.churchofjesuschrist.org/${language}/units/${slug}`
 }
 
-/** The slug in a link to the ward's page on the Church's site, in any language. Only that exact form, so nothing else can slip in. */
+/** The slug and language in a link to the ward's page on the Church's site. Only that exact form, so nothing else can slip in. */
 export const UnitPageLink = v.pipe(
   v.string(),
   v.trim(),
-  v.transform(text => /^https:\/\/local\.churchofjesuschrist\.org\/[^/?#]+\/units\/([^?#]+?)\/?$/.exec(text)?.[1] ?? ''),
-  v.regex(SLUG, 'Paste the ward’s page link, such as https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward'),
+  v.regex(LINK, 'Paste the ward’s page link, such as https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward'),
+  v.transform((text) => {
+    const [, language = '', slug = ''] = LINK.exec(text) ?? []
+    return { slug, language }
+  }),
 )
 
 // Checked again at the end, because the Sunday after 9999-12-31 has no plain date.

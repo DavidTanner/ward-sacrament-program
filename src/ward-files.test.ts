@@ -32,7 +32,7 @@ function findProblems(files: Record<string, string>): string[] {
       wards.set(id, path)
     }
     else {
-      problems.push('The file must hold only {"publicFileId": "<id>"}. An id has only letters, digits, - and _')
+      problems.push('The file must hold only {"publicFileId": "<id>", "unitPageLanguage": "<language>"}. An id has only letters, digits, - and _. The language is the one in the ward’s page link, such as en or es')
     }
     return problems.map(problem => `${path}: ${problem}`)
   })
@@ -63,11 +63,11 @@ test.each(changed)('%s: its Public file can be read', async (path) => {
   await checkPublicFile(files[`../${path}`] ?? '')
 }, 40_000)
 
-const good = '{"publicFileId": "made-up_ID"}\n'
+const good = '{"publicFileId": "made-up_ID", "unitPageLanguage": "en"}\n'
 
 test('no wards, and good ones', () => {
   expect(findProblems({})).toEqual([])
-  expect(findProblems({ '../public/wards/us/ut/maple-hollow-1st-ward.json': good, '../public/wards/ca/on/cedar2.json': '{"publicFileId":"made-up_id"}' })).toEqual([])
+  expect(findProblems({ '../public/wards/us/ut/maple-hollow-1st-ward.json': good, '../public/wards/ca/on/cedar2.json': '{"publicFileId":"made-up_id","unitPageLanguage":"zh-hant"}' })).toEqual([])
 })
 
 test.each([
@@ -92,14 +92,21 @@ test.each([
 test.each([
   '',
   'made-up_ID',
-  '{"publicFileId": "made-up_ID",}',
+  '{"publicFileId": "made-up_ID", "unitPageLanguage": "en",}',
   '[]',
   '{}',
-  '{"publicFileId": ""}',
-  '{"publicFileId": 5}',
-  '{"publicFileId": "https://docs.google.com/spreadsheets/d/made-up_ID/edit"}',
-  '{"publicFileId": "made-up_ID", "bishop": "bishop@example.com"}',
-])('a file that must hold only an id: %j', (text) => {
+  '{"publicFileId": "made-up_ID"}',
+  '{"unitPageLanguage": "en"}',
+  '{"publicFileId": "", "unitPageLanguage": "en"}',
+  '{"publicFileId": 5, "unitPageLanguage": "en"}',
+  '{"publicFileId": "https://docs.google.com/spreadsheets/d/made-up_ID/edit", "unitPageLanguage": "en"}',
+  '{"publicFileId": "made-up_ID", "unitPageLanguage": "en", "bishop": "bishop@example.com"}',
+  '{"publicFileId": "made-up_ID", "unitPageLanguage": ""}',
+  '{"publicFileId": "made-up_ID", "unitPageLanguage": "EN"}',
+  '{"publicFileId": "made-up_ID", "unitPageLanguage": "english"}',
+  '{"publicFileId": "made-up_ID", "unitPageLanguage": "../en"}',
+  '{"publicFileId": "made-up_ID", "unitPageLanguage": "en/units"}',
+])('a file that must hold only an id and a language: %j', (text) => {
   expect(findProblems({ '../public/wards/us/ut/maple-hollow-1st-ward.json': text })).toEqual([expect.stringContaining('public/wards/us/ut/maple-hollow-1st-ward.json: The file must hold only')])
 })
 
@@ -141,6 +148,6 @@ test.each([
 
 test('a bad id is never sent to Google', async () => {
   answer(new Response(''))
-  await expect(checkPublicFile('{"publicFileId": "../made-up"}')).rejects.toThrow()
+  await expect(checkPublicFile('{"publicFileId": "../made-up", "unitPageLanguage": "en"}')).rejects.toThrow()
   expect(request).not.toHaveBeenCalled()
 })
