@@ -59,10 +59,11 @@ Editors sign in on the same site that shows ward data, so injected script could 
 - Templates: only `{{name}}`, `{{#name}}`, `{{^name}}` and `{{/name}}`, so no unescaped output, partials or changed delimiters. Inside a tag, a placeholder goes only in a quoted `data-*`, `class` or `datetime` attribute. Addresses and theme values are set in code. `src/templates.test.ts` enforces this.
 - No DOMPurify: templates come only from this repo.
 - Theme values come from fixed lists, except the accent color, which must be a hex color.
-- Ward images must be `data:image/jpeg` or `data:image/webp`.
+- Ward images must be `data:image/jpeg` or `data:image/webp`, or an `https://www.churchofjesuschrist.org/imgs/` address kept exactly as pasted. Their Media Library page must be on that host too. Both are checked when read and again when the program is drawn.
 - Links must be `https:`. Directory links are rebuilt in code from validated parts ([program.md](program.md#contacts)).
 - Strict CSP: no inline script or style, no outside requests except the Google hosts we need.
   - `docs.google.com` and `*.googleusercontent.com` are for the Public file: Google redirects the export from one to the other.
+  - `img-src` allows `www.churchofjesuschrist.org` for [linked pictures](templates.md#images), and nothing else from outside. They load with `referrerpolicy="no-referrer"`, so the Church's site isn't told which ward's page shows them.
   - Google's sign-in script tries to add an inline style for buttons we don't use. The browser blocks it and logs an error, which is harmless.
   - Google's file chooser (the Picker) loads from `apis.google.com` and shows a frame from `docs.google.com`. Its inline style is blocked too, so `src/google.css` has a copy of the few rules it needs.
   - `Cross-Origin-Opener-Policy` has to allow pop-ups, or Google's sign-in window can't answer the page.

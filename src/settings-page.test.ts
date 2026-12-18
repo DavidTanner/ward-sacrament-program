@@ -120,6 +120,31 @@ test('a chosen picture is stored, used as the cover and shown in the preview', a
   expect([...document.querySelectorAll<HTMLButtonElement>('#look button')].find(({ textContent }) => textContent === 'Remove cover picture')?.hidden).toBe(false)
 })
 
+test('a Media Library picture is checked, then used by its address and credited in the preview', async () => {
+  vi.mocked(saveEntries).mockClear()
+  document.body.replaceChildren(settingsPage('maple-hollow'))
+  await vi.waitFor(() => {
+    expect(document.querySelector('.settings-preview .program')).not.toBeNull()
+  })
+  const cover = document.querySelector('#look .picture') ?? expect.fail('no cover picture')
+  const [address, page, credit] = [...cover.querySelectorAll<HTMLInputElement>('details input')]
+  const use = [...cover.querySelectorAll('button')].find(({ textContent }) => textContent === 'Use this picture') ?? expect.fail('no button')
+  const link = 'https://www.churchofjesuschrist.org/imgs/0123abcd/full/!1200,/0/default'
+  Object.assign(address ?? {}, { value: link.replace('www.', '') })
+  Object.assign(page ?? {}, { value: 'https://www.churchofjesuschrist.org/media/image/an-example-picture' })
+  Object.assign(credit ?? {}, { value: 'An Example Picture, by A. Painter' })
+  use.click()
+  expect(cover.querySelector('output')?.textContent).toContain('Not saved')
+
+  Object.assign(address ?? {}, { value: ` ${link} ` })
+  use.click()
+  await vi.waitFor(() => {
+    expect(document.querySelector('.settings-preview .cover img')?.getAttribute('src')).toBe(link)
+  })
+  expect(document.querySelector('.settings-preview .credit')?.textContent).toBe('An Example Picture, by A. Painter')
+  expect(cover.querySelector('output')?.textContent).toBe('')
+})
+
 test('a seasonal look starts as the usual one, and its own changes leave the usual one alone', async () => {
   vi.mocked(saveEntries).mockClear()
   document.body.replaceChildren(settingsPage('maple-hollow'))

@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { Announcement, ConductingEntry, ConfigEntry, readEntry, Script, ScriptSets, WeekEntry } from './entries'
 import { googleRequest, userName } from './google'
-import { Id, ImageUrl, isNewerFormat, type PublicDocument } from './schema'
+import { Image, isNewerFormat } from './schema'
 
 export interface Entry { id: string, v: number, changedAt?: string | undefined, changedBy?: string | undefined }
 export type Tabs = Record<string, v.GenericSchema<Entry>>
@@ -33,18 +33,24 @@ export async function loadEntries<T extends Tabs>(fileId: string, tabs: T) {
   })) as { [Title in keyof T]: Map<string, v.InferInput<T[Title]>[]> }
 }
 
-/** Every image in the Images tab, each joined from its cells. Throws if one is broken. */
+/** Every image in the Images tab: an upload joined from its cells, or a link, its page and its credit. Throws if one is broken. */
 // shortcut: reads images that were replaced too. Delete unused ones in the cleanup (todo 32) if the tab grows.
-export async function loadImages(fileId: string): Promise<PublicDocument['images']> {
+export async function loadImages(fileId: string): Promise<Image[]> {
   const { cells } = getSheet(await readSheets(fileId, ['Images']), 'Images')
-  return cells.flatMap(([id, ...parts]) => id ? { id: v.parse(Id, id), data: v.parse(ImageUrl, parts.join('')) } : [])
+  return cells.flatMap(([id, ...parts]) => {
+    if (!id) return []
+    const [data = '', page, credit] = parts
+    return v.parse(Image, data.startsWith('data:') ? { id, data: parts.join('') } : { id, data, page, credit })
+  })
 }
 
-/** Adds an image in a row of its own, split into cells, and gives its new id. An image is never changed. */
-export async function addImage(fileId: string, data: string): Promise<string> {
+/** Adds an image in a row of its own and gives its new id: an upload split into cells, or a link, its page and its credit. An image is never changed. */
+export async function addImage(fileId: string, image: Omit<Image, 'id'>): Promise<string> {
   const id = crypto.randomUUID()
-  v.assert(ImageUrl, data)
-  const parts = Array.from({ length: Math.ceil(data.length / MAX_CELL) }, (_, index) => data.slice(index * MAX_CELL, (index + 1) * MAX_CELL))
+  const { data, page = '', credit = '' } = v.parse(Image, { id, ...image })
+  const parts = data.startsWith('data:')
+    ? Array.from({ length: Math.ceil(data.length / MAX_CELL) }, (_, index) => data.slice(index * MAX_CELL, (index + 1) * MAX_CELL))
+    : [data, page, credit]
   // RAW, so nothing in the text is taken for a formula. Google adds the row below whatever is there by then.
   await googleRequest(`https://sheets.googleapis.com/v4/spreadsheets/${fileId}/values/Images:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'POST', { values: [[id, ...parts]] })
   return id

@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { expect, test } from 'vitest'
 import { sample } from './sample'
-import { Contact, ImageUrl, isNewerFormat, Item, PlainDate, PublicDocument, Sunday, Theme, Ward } from './schema'
+import { ChurchPage, Contact, ImageUrl, isNewerFormat, Item, PlainDate, PublicDocument, Sunday, Theme, Ward } from './schema'
 
 const [contact] = sample.contacts
 const [week] = sample.weeks
@@ -67,8 +67,25 @@ test.each([
   ['data:text/html;base64,PHA+', false],
   ['data:image/jpeg;base64,/9j/" onerror="alert(1)', false],
   ['https://example.com/cover.jpg', false],
+  ['https://www.churchofjesuschrist.org/imgs/0123abcd/full/!1200,/0/default', true],
+  ['https://churchofjesuschrist.org/imgs/0123abcd/full/!1200,/0/default', false],
+  ['https://www.churchofjesuschrist.org.example.com/imgs/0123abcd/full/!1200,/0/default', false],
+  ['http://www.churchofjesuschrist.org/imgs/0123abcd/full/!1200,/0/default', false],
+  ['https://www.churchofjesuschrist.org/media/image/0123abcd', false],
+  ['https://www.churchofjesuschrist.org/imgs/../media/0123abcd', false],
+  ['https://someone@www.churchofjesuschrist.org/imgs/0123abcd/full/!1200,/0/default', false],
+  ['https://www.churchofjesuschrist.org:8443/imgs/0123abcd/full/!1200,/0/default', false],
+  [' https://www.churchofjesuschrist.org/imgs/0123abcd/full/!1200,/0/default', false],
 ])('image %s: %s', (url, valid) => {
   expect(v.is(ImageUrl, url)).toBe(valid)
+})
+
+test.each([
+  ['https://www.churchofjesuschrist.org/media/image/an-example-picture-0123abcd?lang=eng', true],
+  ['https://example.com/media/image/an-example-picture', false],
+  ['javascript:alert(1)', false],
+])('Media Library page %s: %s', (url, valid) => {
+  expect(v.is(ChurchPage, url)).toBe(valid)
 })
 
 test('a large image passes', () => {
