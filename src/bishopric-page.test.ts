@@ -140,6 +140,53 @@ test('a block is added, filled in from the keyboard, moved and removed, and save
   }
 })
 
+test('the library: sets and scripts are added and changed, an unknown blank holds back only its words, and Undo puts back a removed set', async () => {
+  await open()
+  click('Script library')
+  const field = (text: string) => [...document.querySelectorAll('label')].find(({ firstChild }) => firstChild?.textContent === text)?.querySelector<HTMLInputElement>('input, textarea, select') ?? expect.fail(`no ${text}`)
+  const sets = () => document.querySelector<HTMLSelectElement>('.script-library select') ?? expect.fail('no Set')
+  const fill = (text: string, value: string) => {
+    const box = field(text)
+    box.value = value
+    box.dispatchEvent(new Event('input'))
+  }
+  fill('New set, for one person', ' brother owen  PRUITT')
+  click('Add set')
+  expect(document.querySelector('.script-library')?.textContent).toContain('Another set has this name.')
+  fill('New set, for one person', 'Bishop Daniel Hartwell')
+  click('Add set')
+  expect(sets().selectedOptions[0]?.text).toBe('Bishop Daniel Hartwell')
+
+  field('New script for').value = 'speaker'
+  click('Add script')
+  type('Short') // the title, which has the keyboard
+  fill('Words to say', '{nmae} will speak.')
+  expect(document.querySelector('.script-library')?.textContent).toContain('There is no blank {nmae}')
+  fill('Title, for choosing it', 'Short intro')
+  saveNow()
+  await vi.waitFor(() => {
+    expect(saveEntries).toHaveBeenCalled()
+  })
+  const saved = vi.mocked(saveEntries).mock.calls.flatMap(([, , changes]) => changes)
+  expect(saved.find(({ tab }) => tab === 'Scripts')?.entry).toMatchObject({ kind: 'speaker', title: 'Short intro', text: '' })
+  expect(saved.find(({ tab }) => tab === 'Config')?.entry).toMatchObject({ sets: [{ name: 'Brother Owen Pruitt' }, { name: 'Bishop Daniel Hartwell', useWard: true }] })
+  fill('Words to say', '{name} will speak.')
+  expect(document.querySelector('.script-library output')?.textContent).toBe('')
+
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  click('Remove set')
+  expect(ask).toHaveBeenCalledWith('Remove the set “Bishop Daniel Hartwell” and its 1 script?')
+  expect([...sets().options].map(({ text }) => text)).toEqual(['Ward', 'Brother Owen Pruitt'])
+  click('Undo')
+  await vi.waitFor(() => {
+    expect([...sets().options].map(({ text }) => text)).toContain('Bishop Daniel Hartwell')
+  })
+  sets().value = [...sets().options].find(({ text }) => text === 'Bishop Daniel Hartwell')?.value ?? ''
+  sets().dispatchEvent(new Event('change'))
+  expect(document.querySelector('.script-text')?.textContent).toBe('{name} will speak.')
+  ask.mockRestore()
+})
+
 test('opens in Conduct on the Sunday itself, keeps the step when the sign-in expires, and switches to Prepare and back', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval'], now: new Date('2027-01-17T17:00:00Z') })
   vi.mocked(loadWeek).mockReturnValue(new Promise(() => undefined)) // waits for a sign-in that expired

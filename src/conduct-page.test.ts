@@ -115,17 +115,24 @@ test('others\' changes never move the current step, and a removed one stays unti
   expect(page.querySelector('.conduct-place')?.textContent).toBe('Step 7 of 15')
 })
 
-test('holds the scripts once past the first step, through a reload, but names still change', async () => {
+test('library changes arrive until the first step is passed, then the scripts are held, through a reload, but names still change', async () => {
   const changed = () => {
     const bishopric = sampleBishopric()
+    bishopric.Scripts.set('s2', [{ id: 's2', v: 2, order: 2, set: 'owen', kind: 'welcome', title: '', text: 'Hi, I am {conducting}.' }])
     bishopric.Scripts.set('s3', [{ id: 's3', v: 2, order: 3, set: '', kind: 'thankMusic', title: '', text: 'Thanks, {chorister}.' }])
     return bishopric
   }
   const program = sampleProgram()
   program.Weeks.set('2027-01-17', [...program.Weeks.get('2027-01-17') ?? [], { id: 'chorister', v: 2, kind: 'officer', name: 'Sister Ada Lund' }])
   const page = await open()
-  next(page).click()
   conduct.update({ program, bishopric: changed() }, Date.now())
+  expect(page.querySelector('.say')?.textContent).toBe('Hi, I am Brother Owen Pruitt.')
+  conduct.update({ program, bishopric: sampleBishopric() }, Date.now())
+  next(page).click()
+  // Not even a set that stops using the ward's scripts.
+  const noWard = changed()
+  noWard.Config.set('sets', [{ id: 'sets', v: 2, sets: [{ id: 'owen', name: 'Brother Owen Pruitt', useWard: false }] }])
+  conduct.update({ program, bishopric: noWard }, Date.now())
   expect(page.querySelector('.say')?.textContent).toBe('Thank you to Sister Ada Lund for leading the music and to Brother Theo Vance for accompanying.')
 
   const reloaded = await open('2027-01-17', program, changed())

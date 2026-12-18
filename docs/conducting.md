@@ -33,7 +33,7 @@ The page is one list: the program's items, with blocks added between them. Block
 A script is the wording for one kind of block or program item, with blanks for the specifics: "We'll now sing hymn number {number}...". There can be several for one kind, such as a short and a long welcome. Ward business, the sacrament, testimonies and the Primary presentation are each a kind of their own. The library starts empty and has two groups:
 
 - **Ward:** anyone in the bishopric can use and change them.
-- **One set per person:** a set has a name on it, such as "Brother Owen Pruitt", so the bishop and each counselor can have their own. A set doesn't need a script for everything.
+- **One set per person:** a set has a name on it, such as "Brother Owen Pruitt", so the bishop and each counselor can have their own. A set doesn't need a script for everything. Each set has a switch, "Use the ward’s scripts where mine has none", on by default. Off, a step with no script in the set shows only its heading and specifics.
 
 **Which set a week uses:** the one whose name matches who is conducting on the program, ignoring case and extra spaces. Prepare shows "Scripts: Brother Owen Pruitt" with a list to choose another. With no match, use the ward's. Two sets can't have the same name.
 
@@ -41,7 +41,7 @@ A script is the wording for one kind of block or program item, with blanks for t
 
 1. Wording changed for this week only. It keeps its blanks, so a name added later still appears.
 2. A script chosen for this block.
-3. The first one of its kind in the week's set, then in the ward's.
+3. The first one of its kind in the week's set, then in the ward's unless the set's switch is off.
 
 A step with no script shows only its heading and specifics, such as "Opening Hymn" with "#2 The Spirit of God". Someone who wants only the specifics needs no scripts.
 
@@ -53,7 +53,7 @@ A step with no script shows only its heading and specifics, such as "Opening Hym
 
 **Any program item, from any script:** `{speaker1}` is what the program shows for it, and `{speaker1.topic}` or `{closingHymn.number}` one part of it, so a closing script can say "We thank {speaker1} and {speaker2}…". Items are named as in the program: `openingHymn`, `speaker1`, `closingPrayer`. A script that names an item the week doesn't have, such as a speaker on fast Sunday, says so instead of being read out.
 
-**Writing a script:**
+**Writing a script:** the Scripts view shows one set at a time, the ward's or a person's, with its scripts by kind. Add, copy (to any set), edit, move up or down within a kind, and remove them; add, rename and remove sets. A set's name must not be empty or another set's.
 
 - Buttons insert the blanks that fit its kind. `{people}` is always on a line of its own and becomes the [list of names](#lists-of-names). Mark an unknown blank and hold back only that script until it's fixed; other edits still save.
 - A line in square brackets, such as `[Pause]`, is a direction and not spoken.
@@ -85,7 +85,7 @@ For someone nervous, at a pulpit, holding a phone.
 - One step is current, clearly highlighted, with the next one visible below it. Earlier steps are dimmed. A large **Next** button moves on, and tapping any step jumps there.
 - A long list of names scrolls, with **Next** always in view at the bottom. Never shrink the text to fit.
 - Keep the place through a reload, in the page's address with the date (`#2027-01-17/speaker1`), and keep the screen on (Screen Wake Lock, where the browser has it). An address with a step opens Conduct. Prepare has a "Conduct" link back to the step it left. Switching never leaves the page, because that would need a new sign-in.
-- **Moving past the first step holds the scripts** for that Sunday, through a reload too (in that browser tab). Until then, changes still arrive, because people open the page early. After that, names, program changes and wording changed for this week still update, but a change to the library or to who conducts never rewrites what someone is reading aloud. Going back to Prepare lets the new scripts in.
+- **Moving past the first step holds the scripts** for that Sunday, through a reload too (in that browser tab). Until then, changes still arrive, because people open the page early. After that, names, program changes and wording changed for this week still update, but a change to the library, a set's switch or who conducts never rewrites what someone is reading aloud. Going back to Prepare lets the new scripts in.
 - Updates from other people never move the page. Mark a changed or added step "Updated" until it has been the current step and was left. If the current step is removed, keep it on screen marked "Removed" until Next.
 - Sign-in lasts about an hour, so updates can stop during a meeting. After two missed reads (two minutes), show "Not updated since 9:05" quietly, and never ask for sign-in here: the request waits, and Prepare shows "Sign in again".
 

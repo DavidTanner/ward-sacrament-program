@@ -116,7 +116,7 @@ test('keeps a field someone else changed since, or asks before replacing it', as
 test('a type change is one step, and its removal keeps what someone else filled in meanwhile', async () => {
   sheet.set('speaker2', speaker('speaker2', 2, '', { order: 9 }))
   const { steps, undo } = open()
-  steps.editAll('Weeks', SUNDAY, [['speaker1', speaker('speaker1', 4, 'Miles Anders', { order: 8 })], ['speaker2', null]])
+  steps.editAll([{ tab: 'Weeks', key: SUNDAY, id: 'speaker1', entry: speaker('speaker1', 4, 'Miles Anders', { order: 8 }) }, { tab: 'Weeks', key: SUNDAY, id: 'speaker2', entry: null }], true)
   sheet.set('speaker2', speaker('speaker2', 3, 'Theo Park', { order: 9 })) // someone else, before the save
   await pause()
   const [[asked] = []] = vi.mocked(askConflicts).mock.lastCall ?? []

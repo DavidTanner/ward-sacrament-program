@@ -93,6 +93,44 @@
   font-size: 0.875rem;
 }
 
+/* The Scripts view. */
+.script-library > .week-add,
+.script-library > .week-fields {
+  margin-top: 1.5rem;
+}
+
+.script-library > .week-fields {
+  padding: 0.75rem;
+  border: 1px solid #d8dfdb;
+}
+
+.script-text {
+  margin: 0.25rem 0 0;
+  white-space: pre-line;
+}
+
+.script-note {
+  margin: 0;
+  color: #4a5550;
+  font-size: 0.875rem;
+}
+
+.week-fields .script-check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.week-fields .script-check input {
+  width: 1.25rem;
+  min-height: 1.25rem;
+}
+
+.script-blanks {
+  margin-top: 0.5rem;
+}
+
 /* program.css prints every page in landscape. This file loads after it, so this page prints in portrait. */
 @page {
   size: letter portrait;

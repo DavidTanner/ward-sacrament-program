@@ -13,7 +13,7 @@ interface Store {
 /** One entry's part of a step. `null` is no entry. With `givesWay`, a removal keeps what someone else put there since. */
 interface Change { tab: string, key: string, id: string, before: Entry | null, after: Entry | null, givesWay: boolean }
 
-/** One field edit, add, remove, move or week type change. `box` is where the editor was typing. */
+/** One field edit, add, remove, move, week type change or set removal. `box` is where the editor was typing. */
 export interface Step { changes: [Change, ...Change[]], box: Element | null }
 
 /** Settings aren't covered, so only the program editor uses this. `onChange` shows the step's entries again. */
@@ -56,16 +56,16 @@ export function undoSteps(store: Store, title: (tab: string, entry: Entry) => st
     store.edit(tab, key, id, entry)
   }
 
-  /** Changes several entries of one row as one step, for a week type change. Its removals give way to anyone who filled the entry in since. */
-  function editAll(tab: string, key: string, entries: [id: string, entry: Entry | null][]): void {
+  /** Changes several entries as one step, such as for a week type change or removing a set. With `givesWay`, its removals give way to anyone who filled the entry in since. */
+  function editAll(entries: { tab: string, key: string, id: string, entry: Entry | null }[], givesWay: boolean): void {
     const [first, ...rest] = entries
-      .map(([id, entry]) => ({ tab, key, id, before: now(tab, key, id), after: entry, givesWay: true }))
+      .map(({ tab, key, id, entry }) => ({ tab, key, id, before: now(tab, key, id), after: entry, givesWay }))
       .filter(({ before, after }) => !isSame(before, after))
     if (!first) return
     done.push({ changes: [first, ...rest], box: null })
     undone.length = 0
     enable()
-    for (const { id, after } of [first, ...rest]) store.edit(tab, key, id, after, true)
+    for (const { tab, key, id, after } of [first, ...rest]) store.edit(tab, key, id, after, givesWay)
   }
 
   async function go(back: boolean): Promise<void> {

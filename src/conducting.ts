@@ -36,6 +36,54 @@ const blockTitles: Record<Block['kind'], string> = {
   other: 'Anything else',
 }
 
+/** What the library calls each kind of script. */
+export const kindNames: Record<ScriptKind, string> = {
+  ...blockTitles,
+  hymn: 'Hymn',
+  prayer: 'Prayer',
+  speaker: 'Speaker',
+  musicalNumber: 'Musical number',
+  custom: 'Other program item',
+  business: 'Ward business',
+  sacrament: 'Sacrament',
+  testimonies: 'Testimonies',
+  primaryPresentation: 'Primary presentation',
+}
+
+/** The blanks a kind fills in, as `blockBlanks` and `itemBlanks` give them. */
+const kindBlanks: Partial<Record<ScriptKind, string[]>> = {
+  welcome: ['visitors'],
+  releases: ['people'],
+  sustainings: ['people'],
+  newMembers: ['people'],
+  ordinations: ['office', 'people'],
+  babyBlessing: ['name', 'givenBy'],
+  confirmation: ['name', 'givenBy'],
+  hymn: ['number', 'title'],
+  prayer: ['name'],
+  speaker: ['name', 'topic'],
+  musicalNumber: ['performers', 'title'],
+  custom: ['name'],
+}
+
+/** A program item, by the ids `NEW_ITEMS` and `nextId` in week-editor.ts give them, and one part of it. */
+const ITEM_BLANK = /^((opening|sacrament|intermediate|closing)Hymn|(opening|closing)Prayer|youthSpeaker|speaker|musicalNumber|custom)\d*(\.(number|title|name|topic|performers))?$/
+
+/** The blanks the library offers for a kind: the officers' and its own. */
+export function scriptBlanks(kind: ScriptKind): string[] {
+  return [...OfficerRole.options, ...kindBlanks[kind] ?? []]
+}
+
+/** The first blank no week could fill. Program items are checked by name only, because which ones a week has differs. */
+export function unknownBlank(text: string, kind: ScriptKind): string | undefined {
+  const known = scriptBlanks(kind)
+  return blanksIn(text).find(name => !known.includes(name) && !ITEM_BLANK.test(name))
+}
+
+function blanksIn(text: string): string[] {
+  return [...text.matchAll(/\{([^{}]*)\}/g)].map(([, name = '']) => name)
+}
+
 export function blockTitle(block: Block): string {
   if (block.kind === 'ordinations' && block.office?.trim()) return `${blockTitles.ordinations}: ${block.office.trim()}`
   return (block.kind === 'other' && block.heading.trim()) || blockTitles[block.kind]
@@ -61,7 +109,8 @@ export function weekSet(program: Program, entries: WeekEntry[], bishopric: Bisho
   return sets.find(set => plain(set.name) === name)?.id ?? ''
 }
 
-function plain(name: string): string {
+/** For comparing names: case and extra spaces don't count. */
+export function plain(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
@@ -75,6 +124,7 @@ export function officerText(program: Program, entries: WeekEntry[], role: Office
 
 export function toSteps(program: Program, entries: WeekEntry[], bishopric: Bishopric, conducting: ConductingEntry[], set: string, labels: Record<LabelKey, string>): Step[] {
   const scripts = [...bishopric.Scripts.values()].flat().sort((a, b) => a.order - b.order)
+  const useWard = bishopric.Config.get('sets')?.[0]?.sets.find(({ id }) => id === set)?.useWard !== false
   const officers = Object.fromEntries(OfficerRole.options.map(role => [role, officerText(program, entries, role)]))
   const blocks = conducting.filter(entry => v.is(Block, entry))
   const choices = conducting.filter(entry => entry.kind === 'itemScript')
@@ -84,21 +134,21 @@ export function toSteps(program: Program, entries: WeekEntry[], bishopric: Bisho
     const isBlock = v.is(Block, entry)
     const choice = isBlock ? entry : choices.find(({ id }) => id === entry.id)
     const kind: ScriptKind = entry.kind === 'section' ? entry.name : entry.kind
-    const text = chooseText(scripts, kind, choice, set)
+    const text = chooseText(scripts, kind, choice, set, useWard)
     const blanks: Blanks = isBlock ? blockBlanks(entry) : itemBlanks(entry)
     const title = isBlock ? blockTitle(entry) : itemTitle(entry, labels)
     return { id: entry.id, title, detail: isBlock ? '' : itemDetail(entry), lines: fill(text, { ...anyItem, ...officers, ...blanks }) }
   })
 }
 
-/** Wording for this week, then the chosen script, then the first of its kind in the week's set, then in the ward's. */
-function chooseText(scripts: Script[], kind: ScriptKind, choice: { script?: string | undefined, wording?: string | undefined } | undefined, set: string): string {
+/** Wording for this week, then the chosen script, then the first of its kind in the week's set, then in the ward's unless the set says not to. */
+function chooseText(scripts: Script[], kind: ScriptKind, choice: { script?: string | undefined, wording?: string | undefined } | undefined, set: string, useWard: boolean): string {
   if (choice?.wording?.trim()) return choice.wording
   const chosen = scripts.find(({ id }) => id === choice?.script)
   // "Anything else" never gets a script by itself.
   if (chosen || kind === 'other') return chosen?.text ?? ''
   const fitting = scripts.filter(script => script.kind === kind)
-  return (fitting.find(script => script.set === set) ?? fitting.find(script => script.set === ''))?.text ?? ''
+  return (fitting.find(script => script.set === set) ?? (useWard ? fitting.find(script => script.set === '') : undefined))?.text ?? ''
 }
 
 type Blanks = Record<string, string | undefined | Person[]>
@@ -171,7 +221,7 @@ function itemDetail(item: ItemEntry): string {
 }
 
 function fill(text: string, blanks: Blanks): Line[] {
-  const unknown = [...text.matchAll(/\{([^{}]*)\}/g)].map(([, name = '']) => name).find(name => !Object.hasOwn(blanks, name))
+  const unknown = blanksIn(text).find(name => !Object.hasOwn(blanks, name))
   // Never read out with a hole in it.
   if (unknown !== undefined) return [{ direction: `This script can’t be used: there is no blank {${unknown}} here.` }]
   return text.split('\n').map(line => line.trim()).filter(Boolean).map((line): Line => {

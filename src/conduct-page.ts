@@ -5,7 +5,7 @@ import { startingBlocks, toSteps, weekSet, type Bishopric, type Step } from './c
 import { officerList, showLine, stepTitle } from './conducting-view'
 import { startingWeek } from './default-week'
 import { toDocument, type Program } from './draft'
-import { Script } from './entries'
+import { Script, ScriptSets } from './entries'
 import { chooseLabels, loadLanguage } from './labels'
 import { button, element } from './page-elements'
 
@@ -21,8 +21,12 @@ export interface Conduct {
 /** Two missed reads, as the page reads every minute. */
 const STALE = 2 * 60_000
 
-/** The scripts and set in use once the first step is passed. */
-const Held = v.object({ set: v.string(), scripts: v.array(v.tuple([v.string(), v.array(Script)])) })
+/** The scripts and set in use once the first step is passed, and the sets for whether it uses the ward's scripts. */
+const Held = v.object({
+  set: v.string(),
+  scripts: v.array(v.tuple([v.string(), v.array(Script)])),
+  config: v.optional(v.array(v.tuple([v.string(), v.array(ScriptSets)])), []), // held before sets could leave out the ward's
+})
 
 /** Without `toPrepare`, as in the demo, "Back to Prepare" is an ordinary link. */
 export async function conductPage(files: Files, date: string, prepareLink: string, toPrepare?: () => void): Promise<Conduct> {
@@ -98,7 +102,7 @@ export async function conductPage(files: Files, date: string, prepareLink: strin
     const entries = entriesNow()
     const conducting = conductingNow()
     const set = held?.set ?? weekSet(program, entries, bishopric, conducting)
-    return toSteps(program, entries, held ? { ...bishopric, Scripts: new Map(held.scripts) } : bishopric, conducting, set, labels)
+    return toSteps(program, entries, held ? { ...bishopric, Scripts: new Map(held.scripts), Config: new Map(held.config) } : bishopric, conducting, set, labels)
   }
 
   function readHeld(): v.InferOutput<typeof Held> | undefined {
@@ -114,7 +118,7 @@ export async function conductPage(files: Files, date: string, prepareLink: strin
   /** Once past the first step, a change to the library or to who conducts never rewrites what is read aloud. */
   function hold(): void {
     if (held) return
-    held = { set: weekSet(program, entriesNow(), bishopric, conductingNow()), scripts: [...bishopric.Scripts] }
+    held = { set: weekSet(program, entriesNow(), bishopric, conductingNow()), scripts: [...bishopric.Scripts], config: [...bishopric.Config] }
     try {
       sessionStorage.setItem(heldKey, JSON.stringify(held))
     }

@@ -2,15 +2,16 @@
 import * as v from 'valibot'
 import type { autosave } from './autosave'
 import type { Conduct } from './conduct-page'
-import { blockTitle, officerText, startingBlocks, toSteps, weekSet, type Bishopric, type Line, type Step } from './conducting'
+import { blockTitle, kindNames, officerText, startingBlocks, toSteps, weekSet, type Bishopric, type Line, type Step } from './conducting'
 import './conducting-view.css'
 import { toSunday } from './dates'
 import { startingWeek } from './default-week'
 import { sortItems, toDocument, type Program } from './draft'
-import { Block, type ConductingEntry, type WeekEntry } from './entries'
+import { Block, Script, type ConductingEntry, type WeekEntry } from './entries'
 import { chooseLabels, loadLanguage, type LabelKey } from './labels'
 import { button, element, sundaySelect } from './page-elements'
 import { matchRoute } from './routes'
+import { scriptLibrary } from './script-library'
 import type { BISHOPRIC, Entry } from './sheet-store'
 import { undoSteps } from './undo'
 import { nextId, orderBetween } from './week-editor'
@@ -52,18 +53,21 @@ const REFRESH = 60_000
 export async function conductingView(program: Program, bishopric: Bishopric, today: string, editing?: Editing): Promise<HTMLElement> {
   const first = toSunday(today)
   let date = editing?.date ?? first
+  /** Showing the Scripts view. */
+  let library = false
   const { ward, labels: own } = toDocument(program, first, startingWeek(first))
   const labels = chooseLabels(own, await loadLanguage(ward.language))
-  const nameOf = (_tab: string, entry: Entry) => v.is(Block, entry) ? blockTitle(entry) : entry.id
   const store = editing?.save(nameOf, () => {
     draw()
   })
-  // Undo in another week shows that week.
-  const undo = store && undoSteps(store, nameOf, ({ key }) => {
-    if (key === date) draw()
+  // Undo in another week shows that week, and in the library the library.
+  const undo = store && undoSteps(store, nameOf, ({ tab, key }) => {
+    library = tab !== 'Weeks'
+    if (library || key === date) draw()
     else changeWeek(key)
     return Promise.resolve()
   })
+  const scripts = undo && scriptLibrary({ live, edit: undo.edit, editAll: undo.editAll })
   let open: string | undefined
   /** The opened block as it was, for Escape. */
   let original: Block | null = null
@@ -85,9 +89,13 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   const dates = sundaySelect([...program.Weeks.keys(), date], first, ward.language)
   dates.value = date
   const sets = document.createElement('select')
-  for (const { id, name } of [{ id: '', name: 'Ward' }, ...live().Config.get('sets')?.[0]?.sets ?? []]) sets.add(new Option(name, id))
   const setLabel = element('label', '', 'Scripts ')
   setLabel.append(sets)
+  const toLibrary = button('Script library', () => {
+    library = !library
+    open = undefined
+    draw()
+  })
   const toConduct = document.createElement('a')
   toConduct.textContent = 'Conduct'
   toConduct.addEventListener('click', (event) => {
@@ -95,7 +103,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     history.pushState(null, '', toConduct.href)
     showAddress(date)
   })
-  bar.append(element('strong', '', ward.name), dates, setLabel, ...store ? [toConduct, store.bar, ...undo?.buttons ?? []] : [])
+  bar.append(element('strong', '', ward.name), dates, setLabel, ...store ? [toLibrary, toConduct, store.bar, ...undo?.buttons ?? []] : [])
 
   dates.addEventListener('change', () => {
     changeWeek(dates.value)
@@ -135,6 +143,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     date = sunday
     dates.value = sunday
     open = undefined
+    library = false
     if (location.hash) {
       void showConduct()
       return
@@ -208,7 +217,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     if (!store || !editing || !(view.isConnected || conduct?.page.isConnected) || document.querySelector('dialog.conflicts')) return
     const sunday = date
     const [changed, read] = await Promise.all([
-      store.refresh(sunday, id => id === open),
+      store.refresh(sunday, id => id === open || (scripts?.isOpen(id) ?? false)),
       editing.readProgram(sunday).catch((error: unknown) => {
         console.error(error) // the next one tries again
       }),
@@ -239,9 +248,21 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     stale = false
     const entries = programWeek()
     const conducting = conductingEntries()
-    if (isNewWeek) sets.value = weekSet(program, entries, live(), conducting)
+    // The library may have added, renamed or removed a set.
+    const chosen = isNewWeek ? weekSet(program, entries, live(), conducting) : sets.value
+    sets.replaceChildren(...[{ id: '', name: 'Ward' }, ...live().Config.get('sets')?.[0]?.sets ?? []].map(({ id, name }) => new Option(name, id)))
+    sets.value = chosen
+    if (sets.selectedIndex < 0) sets.value = ''
+    toLibrary.setAttribute('aria-pressed', String(library))
+    dates.hidden = library
+    setLabel.hidden = library
     toConduct.href = conductAt.startsWith(`#${date}/`) ? conductAt : `#${date}/`
     const statement = store ? [element('p', 'conducting-statement', STATEMENT)] : []
+    if (scripts && library) {
+      page.replaceChildren(scripts.page, ...statement)
+      scripts.draw()
+      return
+    }
     if (entries.find(entry => entry.kind === 'week')?.type === 'noMeeting') {
       page.replaceChildren(element('p', '', labels.noMeeting), ...statement)
       return
@@ -441,6 +462,13 @@ type People = Extract<Block, { people: unknown }>['people']
 /** An empty row to type in, when there is nobody yet. */
 function withEmpty(people: People): People {
   return people.length > 0 ? people : [{ name: '' }]
+}
+
+/** What the editor knows an entry as, such as in Undo and when asked about a conflict. */
+function nameOf(tab: string, entry: Entry): string {
+  if (v.is(Block, entry)) return blockTitle(entry)
+  if (v.is(Script, entry)) return entry.title.trim() || kindNames[entry.kind]
+  return tab === 'Config' ? 'Script sets' : entry.id
 }
 
 export function officerList(program: Program, entries: WeekEntry[], labels: Record<LabelKey, string>): HTMLElement {

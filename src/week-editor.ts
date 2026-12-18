@@ -31,7 +31,7 @@ const FIELDS: Record<Item['kind'] | 'officer', [field: string, name: string][]> 
 }
 
 /** What can be added, in the usual order. An added item's id starts from this one's, as in the default week. */
-const NEW_ITEMS: Item[] = [
+export const NEW_ITEMS: Item[] = [
   { id: 'openingHymn', kind: 'hymn', role: 'opening', title: '' },
   { id: 'openingPrayer', kind: 'prayer', role: 'opening' },
   { id: 'business', kind: 'section', name: 'business' },
@@ -113,7 +113,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   for (const [value, text] of Object.entries(TYPES)) kind.add(new Option(text, value))
   kind.addEventListener('change', () => {
     const chosen = v.parse(WeekType, kind.value)
-    undo?.editAll('Weeks', date, changeType(weekEntries(), chosen))
+    undo?.editAll(changeType(weekEntries(), chosen).map(([id, entry]) => ({ tab: 'Weeks', key: date, id, entry })), true)
     // A week without a meeting asks for a reason. The keyboard stays on the choice.
     void show(chosen === 'noMeeting' ? 'week' : undefined).then(() => {
       kind.focus()

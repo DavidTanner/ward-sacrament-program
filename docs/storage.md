@@ -24,7 +24,7 @@ Column A is the row's key. Every other cell holds **one entry** as small JSON wi
 | Config | `ward`, `theme`, `labels`, `display`, `sections`, `contacts`, `missionaries`, `officers`, `seasons`, `hiddenNames` | One |
 | Announcements | id | One |
 | Scripts (Bishopric file) | id | One: kind, title, text, order, and the set it belongs to (empty for the ward's) |
-| Config (Bishopric file) | `sets` | One: each [set](conducting.md#script-library)'s id and name |
+| Config (Bishopric file) | `sets` | One: each [set](conducting.md#script-library)'s id, name and whether it uses the ward's scripts (`useWard`, true when missing) |
 | Images | id | An upload, split across cells, or a [linked picture](templates.md#images): its address, its Media Library page and its credit, one cell each. Never edited: a new image gets a new id. |
 
 - **Find the row by its key on every save.** Never reuse a row number from an earlier read: cleanup deletes old rows, which moves the rest up.
