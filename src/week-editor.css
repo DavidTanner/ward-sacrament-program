@@ -66,20 +66,22 @@
   text-align: left;
 }
 
-/* One column, as on a phone, because the panel is beside it. */
-.week-sheet .program:has(> .rows + section) {
-  max-width: 40rem;
-  columns: auto;
-}
+/* One column, as on a phone, because the panel is beside it. Printing keeps the program's own layout. */
+@media screen {
+  .week-sheet .program:has(> .rows + section) {
+    max-width: 40rem;
+    columns: auto;
+  }
 
-.week-sheet .program > .rows + section {
-  margin-top: 2.5rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--line);
-}
+  .week-sheet .program > .rows + section {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
 
-.week-sheet .program {
-  border: 1px solid #d8dfdb;
+  .week-sheet .program {
+    border: 1px solid #d8dfdb;
+  }
 }
 
 .week-sheet [role="button"] {
@@ -105,9 +107,22 @@
   margin-top: 0.5rem;
 }
 
-.week-fields input {
+.week-fields input,
+.week-add select {
   display: block;
   width: 100%;
+}
+
+.week-fields button {
+  margin: 0.75rem 0.5rem 0 0;
+}
+
+.week-add {
+  margin-bottom: 1.5rem;
+}
+
+.week-add button {
+  margin-top: 0.5rem;
 }
 
 @media (max-width: 60rem) {
@@ -124,5 +139,25 @@
     height: auto;
     border-top: 1px solid #d8dfdb;
     border-left: 0;
+  }
+}
+
+/* Only the program, without prompts or the rows that have nothing else. */
+@media print {
+  .week-editor {
+    display: block;
+    background: none;
+  }
+
+  .week-bar,
+  .week-panel,
+  .week-sheet .prompt,
+  .week-sheet .rows > li:not(:has([data-entry]:not(.prompt))),
+  .week-sheet .below:has(> .prompt) {
+    display: none;
+  }
+
+  .week-sheet {
+    padding: 0;
   }
 }

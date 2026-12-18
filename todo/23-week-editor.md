@@ -1,15 +1,13 @@
-# Week editor
+# Try the week editor with a real ward
 
-Needs: 10, 20, 39
-Read: [editing.md](../docs/editing.md#editing-on-the-program), [program.md](../docs/program.md)
+Needs: nothing. **Owner**
+Read: [editing.md](../docs/editing.md#editing-on-the-program)
 
-`src/week-editor.ts` already shows a week read-only, and `/demo/edit` uses it: the next 12 Sundays, opening an item, prompts, Preview and what's missing. Keep that mode for the demo. What is left:
+The editor at `/<ward>/edit` loads the Program file and saves with autosave. Tests use fake Google calls, so check it with a real ward:
 
-- Load the ward's file, and save edits with `src/autosave.ts`.
-- Sundays up to a year ahead. Changing weeks updates `?date=`.
-- Edit the opened item.
-- Panel to add, remove, move up and move down. An added item gets the next readable id, such as `speaker3`, because scripts name items by id.
-- Chorister and accompanist: the ward's usual name, a different one for this week, nobody, or back to the usual.
-- Hide the prompts in print. Show a message if the editor's code doesn't download.
+- On a laptop, fill in a whole week: officers, hymns, prayers, speakers, and an added speaker (`speaker3`). Move and remove an item. Reload: everything is still there.
+- Do the same on a phone, and once with only a keyboard.
+- Chorister: the usual name, another name, "Nobody this week", "Use the usual name".
+- Change weeks, then use Back: the week and `?date=` follow. Print a week: no "Add …" prompts.
 
-Done when: a whole week can be filled in on a laptop and on a phone, and also with only a keyboard. A test covers the four chorister cases.
+Done when: all of these work, or new tasks exist for what doesn't.

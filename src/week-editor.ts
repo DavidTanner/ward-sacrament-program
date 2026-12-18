@@ -1,12 +1,20 @@
 // The program editor: the program itself, with a panel beside it. See "Editing on the program" in docs/editing.md.
+import * as v from 'valibot'
+import type { autosave } from './autosave'
 import { toSunday } from './dates'
 import { startingWeek } from './default-week'
 import { findMissing, itemTitle, officerName, sortItems, toDocument, type Program } from './draft'
+import { ItemEntry, type WeekEntry } from './entries'
 import { chooseLabels, loadLanguage } from './labels'
 import { button, element, sundaySelect } from './page-elements'
 import { renderProgram } from './render'
+import { matchRoute } from './routes'
 import { OfficerRole, type Item } from './schema'
+import type { Entry, PROGRAM } from './sheet-store'
 import './week-editor.css'
+
+/** Starts saving the editor's changes. The page makes it, because the page knows the file. */
+export type StartSaving = (title: (tab: string, entry: Entry) => string, onChange: () => void) => ReturnType<typeof autosave<typeof PROGRAM>>
 
 /** The boxes for each kind of entry: the stored field and its name. */
 const FIELDS: Record<Item['kind'] | 'officer', [field: string, name: string][]> = {
@@ -19,15 +27,38 @@ const FIELDS: Record<Item['kind'] | 'officer', [field: string, name: string][]> 
   officer: [['name', 'Name']],
 }
 
+/** What can be added, in the usual order. An added item's id starts from this one's, as in the default week. */
+const NEW_ITEMS: Item[] = [
+  { id: 'openingHymn', kind: 'hymn', role: 'opening', title: '' },
+  { id: 'openingPrayer', kind: 'prayer', role: 'opening' },
+  { id: 'business', kind: 'section', name: 'business' },
+  { id: 'sacramentHymn', kind: 'hymn', role: 'sacrament', title: '' },
+  { id: 'sacrament', kind: 'section', name: 'sacrament' },
+  { id: 'youthSpeaker', kind: 'speaker', youth: true, name: '' },
+  { id: 'speaker', kind: 'speaker', name: '' },
+  { id: 'musicalNumber', kind: 'musicalNumber', performers: '' },
+  { id: 'intermediateHymn', kind: 'hymn', role: 'intermediate', title: '' },
+  { id: 'testimonies', kind: 'section', name: 'testimonies' },
+  { id: 'primaryPresentation', kind: 'section', name: 'primaryPresentation' },
+  { id: 'closingHymn', kind: 'hymn', role: 'closing', title: '' },
+  { id: 'closingPrayer', kind: 'prayer', role: 'closing' },
+  { id: 'custom', kind: 'custom', label: '', text: '' },
+]
+
 const TYPES = { regular: 'Regular Sunday', fast: 'Fast Sunday', wardConference: 'Ward conference', primary: 'Primary presentation', noMeeting: 'No meeting' }
 
-/** `today` is the date where the ward is. */
-// shortcut: read-only, until todo 23 adds editing. The demo stays read-only.
-export async function weekEditor(program: Program, today: string): Promise<HTMLElement> {
-  let date = toSunday(today)
+/** `today` is the date where the ward is. Without `editing`, as in the demo, nothing can be changed. */
+export async function weekEditor(program: Program, today: string, editing?: { save: StartSaving, date: string | undefined }): Promise<HTMLElement> {
+  const first = toSunday(today)
+  let date = editing?.date ?? first
   const { ward, labels: own } = toDocument(program, date, startingWeek(date))
   const labels = chooseLabels(own, await loadLanguage(ward.language))
+  const titleOf = (item: Item) => itemTitle(item, labels) || 'Other'
+  const store = editing?.save((_tab, entry) => v.is(ItemEntry, entry) ? titleOf(entry) : (labels as Record<string, string>)[entry.id] ?? entry.id, () => void draw())
   let open: string | undefined
+  /** The opened entry as it was, for Escape, and whether it changed since. `null` is an officer the week had no entry for. */
+  let original: WeekEntry | null = null
+  let touched = false
   let drawing = 0
 
   const editor = document.createElement('div')
@@ -37,12 +68,21 @@ export async function weekEditor(program: Program, today: string): Promise<HTMLE
   const panel = element('aside', 'week-panel')
   editor.append(bar, sheet, panel)
 
-  const dates = sundaySelect(program.Weeks.keys(), date, ward.language)
+  const dates = sundaySelect([...program.Weeks.keys(), date], first, ward.language, 53)
+  dates.value = date
   dates.addEventListener('change', () => {
-    date = dates.value
-    open = undefined
-    void draw()
+    if (store) {
+      void store.save()
+      history.pushState(null, '', `?date=${dates.value}`)
+    }
+    void showWeek(dates.value)
   })
+  if (store) {
+    window.addEventListener('popstate', () => {
+      const route = matchRoute(location.pathname, location.search)
+      void showWeek(route.page === 'edit' ? route.date ?? first : first)
+    })
+  }
   const type = element('span')
   const preview = button('Preview', () => {
     preview.setAttribute('aria-pressed', preview.ariaPressed === 'true' ? 'false' : 'true')
@@ -50,14 +90,41 @@ export async function weekEditor(program: Program, today: string): Promise<HTMLE
     void draw()
   })
   preview.setAttribute('aria-pressed', 'false')
-  bar.append(element('strong', '', ward.name), dates, type, preview)
+  bar.append(element('strong', '', ward.name), dates, type, preview, ...store ? [store.bar] : [])
 
   await draw()
   return editor
 
+  function showWeek(sunday: string): Promise<void> {
+    date = sunday
+    dates.value = sunday
+    open = undefined
+    return draw()
+  }
+
+  /** The week's entries, with the edits. A week that isn't in the sheet starts as its default list. */
+  function weekEntries(): WeekEntry[] {
+    if (!store) return program.Weeks.get(date) ?? startingWeek(date)
+    store.start(date, startingWeek(date))
+    return store.entries('Weeks', date)
+  }
+
+  /** The entry as it is now. An officer the week has no entry for gets a new one, with the name shown now. */
+  function current(id: string): WeekEntry | undefined {
+    const entries = weekEntries()
+    const found = entries.find(entry => entry.id === id)
+    if (found || !v.is(OfficerRole, id)) return found
+    return { id, v: 0, kind: 'officer', name: officerName(program, entries, id) ?? '' }
+  }
+
+  function edit(id: string, entry: WeekEntry | null): void {
+    touched = true
+    store?.edit('Weeks', date, id, entry)
+  }
+
   async function draw(): Promise<void> {
     const turn = ++drawing
-    const entries = program.Weeks.get(date) ?? startingWeek(date)
+    const entries = weekEntries()
     const data = toDocument(program, date, entries)
     const [week] = data.weeks
     if (!week) return
@@ -70,13 +137,11 @@ export async function weekEditor(program: Program, today: string): Promise<HTMLE
     panel.hidden = isPreview
     if (isPreview) return
 
-    const items = new Map(sortItems(entries).map(item => [item.id, { kind: item.kind, title: itemTitle(item, labels), values: new Map<string, unknown>(Object.entries(item)) }]))
-    const officers = new Map(OfficerRole.options.map(role => [role as string, { kind: 'officer' as const, title: labels[role], values: new Map<string, unknown>([['name', officerName(program, entries, role)]]) }]))
-    const find = (id: string) => officers.get(id) ?? items.get(id)
-
+    const items = sortItems(entries)
+    const ids = new Set<string>([...OfficerRole.options, ...items.map(({ id }) => id)])
     for (const field of page.querySelectorAll<HTMLElement>('[data-entry]')) {
       const id = field.dataset.entry ?? ''
-      if (!find(id)) continue
+      if (!ids.has(id)) continue
       field.tabIndex = 0
       field.setAttribute('role', 'button')
       field.addEventListener('click', () => void show(id))
@@ -87,38 +152,140 @@ export async function weekEditor(program: Program, today: string): Promise<HTMLE
       })
     }
 
-    const entry = open === undefined ? undefined : find(open)
-    const boxes = element('div', 'week-fields')
-    for (const [field, name] of entry ? FIELDS[entry.kind] : []) {
-      const label = element('label', '', name)
-      const input = document.createElement('input')
-      input.readOnly = true
-      const value = entry?.values.get(field)
-      input.value = typeof value === 'number' ? value.toString() : typeof value === 'string' ? value : ''
-      label.append(input)
-      boxes.append(label)
+    const index = items.findIndex(({ id }) => id === open)
+    const item = items[index]
+    const role = OfficerRole.options.find(each => each === open)
+    const fields = element('div', 'week-fields')
+    if (item) {
+      fields.append(...FIELDS[item.kind].map(([field, name]) => box(item.id, field, name, item[field as keyof typeof item])))
+      if (store) fields.append(...itemButtons(items, index))
     }
-    boxes.addEventListener('keydown', ({ key }) => {
-      if (key === 'Escape') void show(undefined)
+    if (role) {
+      fields.append(box(role, 'name', 'Name', officerName(program, entries, role)))
+      // An empty name is nobody this week, and no entry is the ward's usual name.
+      if (store && (role === 'chorister' || role === 'accompanist')) {
+        fields.append(button('Nobody this week', () => {
+          edit(role, { id: role, v: 0, kind: 'officer', name: '' }) // the version is set when it is saved
+          void show(role, 'Nobody this week')
+        }))
+        if (entries.some(({ id }) => id === role)) {
+          fields.append(button('Use the usual name', () => {
+            edit(role, null)
+            void show(role)
+          }))
+        }
+      }
+    }
+    fields.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (touched && open !== undefined) edit(open, original)
+        void show(undefined)
+      }
+      if (event.key === 'Enter' && !event.isComposing && event.target instanceof HTMLInputElement) void show(undefined)
     })
+    const title = item ? titleOf(item) : role && labels[role]
     const row = page.querySelector(`[data-entry="${CSS.escape(open ?? '')}"]`)?.closest('li')
-    if (entry && row && boxes.childElementCount > 0) row.replaceChildren(element('strong', '', entry.title), boxes)
+    const hasFields = fields.childElementCount > 0
+    if (title && row && hasFields) row.replaceChildren(element('strong', '', title), fields)
 
     const missing = findMissing(program, entries, labels)
     panel.replaceChildren(
-      element('h2', '', entry ? entry.title : 'Choose an item'),
-      ...entry && !row ? [boxes] : [], // the ward hides this officer on its program
+      element('h2', '', title || 'Choose an item'),
+      ...hasFields && !row ? [fields] : [], // the ward hides this officer on its program
+      ...store && week.type !== 'noMeeting' ? [adder(items, index)] : [],
       element('h2', '', missing.length > 0 ? 'Still missing' : 'Nothing is missing'),
-      ...missing.map(({ id, title }) => button(title, () => void show(id))),
+      ...missing.map(({ id, title: name }) => button(name || 'Other', () => void show(id))),
     )
   }
 
-  async function show(id: string | undefined): Promise<void> {
+  function box(id: string, field: string, name: string, value: unknown): HTMLElement {
+    const label = element('label', '', name)
+    const input = document.createElement('input')
+    input.readOnly = !store
+    input.value = typeof value === 'number' ? value.toString() : typeof value === 'string' ? value : ''
+    if (field === 'number') input.inputMode = 'numeric'
+    input.addEventListener('input', () => {
+      const entry = current(id)
+      if (!entry) return
+      const number = /^\d+$/.test(input.value.trim()) ? Number(input.value) : 0
+      const changed = { ...entry, [field]: field === 'number' ? number || undefined : input.value }
+      // A number that isn't one, such as one being typed, is left out rather than saved.
+      edit(id, Object.fromEntries(Object.entries(changed).filter(([, each]) => each !== undefined)) as WeekEntry)
+    })
+    label.append(input)
+    return label
+  }
+
+  function itemButtons(items: ItemEntry[], index: number): HTMLButtonElement[] {
+    const item = items[index]
+    const order = (at: number) => items[at]?.order
+    const move = (text: string, to: number) => button(text, () => {
+      const now = sortItems(weekEntries()).find(({ id }) => id === item?.id)
+      if (now) edit(now.id, { ...now, order: to })
+      // Escape puts back what was typed, not the move.
+      if (original && 'order' in original) original = { ...original, order: to }
+      void show(now?.id, text)
+    })
+    return [
+      ...index > 0 ? [move('Move up', orderBetween(order(index - 2), order(index - 1)))] : [],
+      ...index < items.length - 1 ? [move('Move down', orderBetween(order(index + 1), order(index + 2)))] : [],
+      button('Remove', () => {
+        if (item) edit(item.id, null)
+        const next = items[index + 1] ?? items[index - 1]
+        void show(undefined).then(() => {
+          sheet.querySelector<HTMLElement>(`[data-entry="${CSS.escape(next?.id ?? '')}"]`)?.focus()
+        })
+      }),
+    ]
+  }
+
+  /** Adds an item after the open one, or at the end. */
+  function adder(items: ItemEntry[], index: number): HTMLElement {
+    const choice = document.createElement('select')
+    for (const [at, item] of NEW_ITEMS.entries()) choice.add(new Option(titleOf(item), String(at)))
+    const label = element('label', '', 'New item')
+    label.append(choice)
+    const after = index < 0 ? items.length - 1 : index
+    const add = button('Add', () => {
+      const added = NEW_ITEMS[Number(choice.value)]
+      if (!added) return
+      const id = nextId(added.id, new Set(items.map(item => item.id)))
+      edit(id, { ...added, id, v: 0, order: orderBetween(items[after]?.order, items[after + 1]?.order) })
+      void show(id)
+    })
+    const section = element('div', 'week-add')
+    section.append(label, add)
+    return section
+  }
+
+  /** Opens an entry, or with `undefined` closes it. Focuses its first box, or the button named `focus`. */
+  async function show(id: string | undefined, focus?: string): Promise<void> {
     const before = open
     open = id
+    if (id !== before) {
+      original = weekEntries().find(entry => entry.id === id) ?? null
+      touched = false
+    }
     await draw()
+    const fields = editor.querySelector('.week-fields')
+    const pressed = [...fields?.querySelectorAll('button') ?? []].find(({ textContent }) => textContent === focus)
     const item = sheet.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id ?? before ?? '')}"]`)
-    const target = editor.querySelector<HTMLElement>('.week-fields input') ?? item
+    const target = pressed ?? fields?.querySelector<HTMLElement>('input, button') ?? item
     target?.focus()
   }
+}
+
+/** An order between two items. Either can be missing, at the start or end of the list. */
+export function orderBetween(before: number | undefined, after: number | undefined): number {
+  if (before === undefined) return after === undefined ? 1 : after - 1
+  return after === undefined ? before + 1 : (before + after) / 2
+}
+
+/** The first free id: `musicalNumber`, then `musicalNumber2`. Speakers are numbered from 1, as in the default week. */
+export function nextId(start: string, used: Set<string>): string {
+  const first = start === 'speaker' ? 'speaker1' : start
+  if (!used.has(first)) return first
+  let number = 2
+  while (used.has(`${start}${String(number)}`)) number++
+  return `${start}${String(number)}`
 }

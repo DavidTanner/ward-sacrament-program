@@ -4,7 +4,7 @@ Usually one person per area (speakers, prayers, announcements), each on their ow
 
 ## Weekly flow (proposed)
 
-1. The next 12 Sundays are already listed, filled in from the [week type](program.md#week). Nobody "creates" a week. "Show more" goes up to one year ahead.
+1. The Sundays of the coming year are already listed, filled in from the [week type](program.md#week). Nobody "creates" a week.
 2. Program entries and announcements [save as they're edited](#saving), as a draft the public can't see.
 3. The week lists what's missing ("no closing prayer"). Reminders only; nothing is blocked.
 4. Editors work [directly on the program](#editing-on-the-program), drawn by the same renderer as the public page and print.
@@ -12,13 +12,14 @@ Usually one person per area (speakers, prayers, announcements), each on their ow
 
 ## Editing on the program
 
-The editor shows the program itself. Clicking a field turns it into a text box; leaving it shows the program again.
+The editor shows the program itself. Clicking an entry turns it into its text boxes; Enter, Escape or opening another entry shows the program again.
 
 - **Edit the stored value, not the displayed text.** A hymn has separate number and title boxes. Use real inputs, not `contenteditable`.
 - Empty fields show a prompt such as "Add closing prayer". **Preview** hides the prompts and edit marks.
-- Fields work from the keyboard: Tab reaches them, Enter opens, Escape puts back the value from when the field was opened.
-- A small panel holds what the program doesn't show: add, remove, "Move up", "Move down". Removing doesn't ask first, because [Undo](#undo) covers it.
-- Chorister and accompanist show the [ward's usual names](program.md#week). Changing one on the program changes only that week.
+- Fields work from the keyboard: Tab reaches them, Enter opens and closes, Escape puts back the values from when the entry was opened.
+- The opened entry has "Move up", "Move down" and "Remove" under its boxes. Removing doesn't ask first, because [Undo](#undo) covers it. A panel beside the program, or below it on a phone, adds any kind of item after the opened one. An added item gets the next free id, such as `speaker3` or `musicalNumber2`, because [scripts](conducting.md) name items by id.
+- Chorister and accompanist show the [ward's usual names](program.md#week). Changing one on the program changes only that week. "Nobody this week" and "Use the usual name" are beside the name.
+- Printing from the editor leaves out the prompts and the rows that have only a prompt.
 - Always visible: the week, save status, Undo, what's missing, and Publish.
 
 Some things on the page aren't part of one week:

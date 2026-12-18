@@ -24,7 +24,7 @@ async function showPage(route: Route): Promise<Node> {
     case 'ward':
       return publicPage(route.slug)
     case 'edit':
-      return (await import('./edit-page')).editPage(route.slug)
+      return (await import('./edit-page')).editPage(route.slug, route.date)
     case 'settings':
       return (await import('./settings-page')).settingsPage(route.slug)
     case 'bishopric':
