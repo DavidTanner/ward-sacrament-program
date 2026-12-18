@@ -266,6 +266,38 @@ test('opens in Conduct on the Sunday itself, keeps the step when the sign-in exp
   vi.useRealTimers()
 })
 
+test('statistics: by role, longest ago first, a typed name shows everyone it matches, and a removed name is saved to the Program file', async () => {
+  vi.mocked(loadEntries).mockImplementationOnce(() => {
+    const loaded = program()
+    loaded.Weeks.set('2025-11-16', [{ id: 'speaker1', v: 1, order: 1, kind: 'speaker', name: 'Sister Ada Lund' }])
+    return Promise.resolve(loaded) as never
+  })
+  await open()
+  click('Statistics')
+  const names = () => [...document.querySelectorAll('.statistics li strong')].map(({ textContent }) => textContent)
+  const choose = (field: string, value: string) => {
+    const control = [...document.querySelectorAll('.statistics label')].find(({ firstChild }) => firstChild?.textContent === field)?.querySelector<HTMLInputElement | HTMLSelectElement>('input, select') ?? expect.fail(field)
+    control.value = value
+    control.dispatchEvent(new Event(control instanceof HTMLSelectElement ? 'change' : 'input'))
+  }
+  expect(names()).toEqual(['Sister Ada Lund', 'Brother Samuel Okoro', 'Sister Joanna Reyes'])
+  expect(document.querySelector('.statistics li')?.textContent).toContain('months ago')
+  choose('Role', 'prayer')
+  expect(names()).toEqual(['Sister Clara Whitlock'])
+  choose('Name', 'ADA')
+  expect(document.querySelector('.statistics li')?.textContent).toContain('Sister Ada LundNot in any program since November 16, 2025')
+
+  document.querySelector<HTMLElement>('[aria-label="Remove Sister Ada Lund from statistics"]')?.click()
+  expect(names()).toEqual([])
+  expect(document.querySelector('.statistics')?.textContent).toContain('Removed Sister Ada Lund. Settings can put it back.')
+  saveNow()
+  await vi.waitFor(() => {
+    expect(saveEntries).toHaveBeenCalledWith('program', expect.anything(), expect.anything(), [])
+  })
+  const [change] = vi.mocked(saveEntries).mock.calls.find(([file]) => file === 'program')?.[2] ?? []
+  expect(change).toMatchObject({ tab: 'Config', id: 'hiddenNames', entry: { names: [{ name: 'Sister Ada Lund' }] } })
+})
+
 test('with a connection that never answers, the copy on the device shows after 3 seconds, and "Remove from this device" deletes it', async () => {
   await open()
   click('Welcome')
@@ -283,6 +315,7 @@ test('with a connection that never answers, the copy on the device shows after 3
     expect(officers()).toEqual(['Bishop Daniel Hartwell', 'Sister Ada Lund', 'Brother Theo Vance'])
   })
   expect(steps()).toContain('Sustainings')
+  expect(document.body.textContent).not.toContain('Statistics') // the copy has no past weeks
   click('Welcome')
   expect(document.querySelector<HTMLInputElement>('.week-fields input')?.value).toBe('President Ana Ruiz')
   expect(document.body.textContent).toContain('Not ready to use without internet') // no service worker in tests

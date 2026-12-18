@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { autosave } from './autosave'
 import type { Role } from './create-ward'
-import { todayIn } from './dates'
+import { formatDate, todayIn } from './dates'
 import { sampleProgram } from './demo/sample-program'
 import { directoryLink, readDirectoryLink } from './directory-link'
 import { defaultDisplay, defaultTheme, toDocument } from './draft'
@@ -28,6 +28,7 @@ const NAMES: Record<string, string> = {
   theme: 'Look',
   display: 'Display',
   labels: 'Labels',
+  hiddenNames: 'Removed from statistics',
 }
 
 /** Each theme choice, with the names the editor sees. */
@@ -157,7 +158,26 @@ export function settingsPage(slug: string): HTMLElement {
           },
         }),
         look(),
+        // Statistics are only on the conducting page.
+        ...files.bishopric === undefined ? [] : [hiddenNames()],
       ]
+    }
+
+    function hiddenNames(): HTMLElement {
+      const section = part('hiddenNames', 'Names removed from the speaker statistics on the conducting page. Programs before the date don’t count for them.')
+      const hidden = entry('hiddenNames')
+      const names = hidden?.names ?? []
+      if (names.length === 0) section.append(element('p', '', 'None.'))
+      for (const [index, { name, hiddenAt }] of names.entries()) {
+        const row = element('p', '', `${name}, removed ${formatDate(hiddenAt, entry('ward')?.language ?? 'en')} `)
+        row.append(button('Put back', () => {
+          if (hidden) store.edit('Config', 'hiddenNames', 'hiddenNames', { ...hidden, names: names.filter((_, at) => at !== index) })
+          draw()
+          document.querySelector<HTMLElement>('#hiddenNames button')?.focus()
+        }))
+        section.append(row)
+      }
+      return section
     }
 
     function officers(): HTMLElement {

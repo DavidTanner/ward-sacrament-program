@@ -3,13 +3,14 @@ import { expect, test, vi } from 'vitest'
 import { rebuildPublic } from './publish'
 import { saveEntries, type Change } from './sheet-store'
 import { settingsPage } from './settings-page'
+import { wardFiles } from './ward-access'
 
 const PICTURE = 'data:image/webp;base64,AAAA'
 
 vi.mock('./google', () => ({}))
 vi.mock('./images', () => ({ encodeImage: () => Promise.resolve(PICTURE) }))
 vi.mock('./publish', () => ({ rebuildPublic: vi.fn(() => Promise.resolve()), whyNot: String }))
-vi.mock('./ward-access', () => ({ wardFiles: () => Promise.resolve({ program: 'file' }), people: () => Promise.resolve(new Map()) }))
+vi.mock('./ward-access', () => ({ wardFiles: vi.fn(() => Promise.resolve({ program: 'file' })), people: () => Promise.resolve(new Map()) }))
 vi.mock('./sheet-store', async original => ({
   ...await original<typeof import('./sheet-store')>(),
   loadImages: () => Promise.resolve([]),
@@ -25,7 +26,7 @@ vi.mock('./sheet-store', async original => ({
     id: 'contacts',
     v: 1,
     contacts: [{ label: 'Bishopric', unit: '1234567', orgId: '00000000-0000-4000-8000-000000000001', later: 2 }],
-  }]]]) }),
+  }]], ['hiddenNames', [{ id: 'hiddenNames', v: 1, names: [{ name: 'Sister Ada Lund', hiddenAt: '2026-11-01' }, { name: 'Brother Eli Park', hiddenAt: '2026-12-06' }] }]]]) }),
   saveEntries: vi.fn((_file: string, _tabs: unknown, changes: Change[]) => Promise.resolve(changes.map(change => ({ change, status: 'saved', entry: change.entry })))),
 }))
 
@@ -179,4 +180,25 @@ test('a seasonal look starts as the usual one, and its own changes leave the usu
   change('Look to change', '')
   expect(document.activeElement).toBe(box('Look to change'))
   expect(box('Divider')).toHaveProperty('value', 'flourish')
+})
+
+test('names removed from statistics are listed only for the bishopric, and can be put back', async () => {
+  document.body.replaceChildren(settingsPage('maple-hollow'))
+  await vi.waitFor(() => {
+    expect(document.querySelector('#contacts')).not.toBeNull()
+  })
+  expect(document.querySelector('#hiddenNames')).toBeNull()
+
+  vi.mocked(saveEntries).mockClear()
+  vi.mocked(wardFiles).mockResolvedValueOnce({ program: 'file', public: 'public', bishopric: 'bishopric' })
+  document.body.replaceChildren(settingsPage('maple-hollow'))
+  await vi.waitFor(() => {
+    expect(document.querySelector('#hiddenNames')?.textContent).toContain('Sister Ada Lund, removed November 1, 2026')
+  })
+  document.querySelector<HTMLElement>('#hiddenNames button')?.click()
+  expect(document.querySelector('#hiddenNames')?.textContent).not.toContain('Sister Ada Lund')
+  expect(document.activeElement?.textContent).toBe('Put back')
+  await vi.waitFor(() => {
+    expect(vi.mocked(saveEntries).mock.calls[0]?.[2][0]?.entry).toMatchObject({ names: [{ name: 'Brother Eli Park', hiddenAt: '2026-12-06' }] })
+  }, { timeout: 3000 }) // autosave waits 2 seconds
 })

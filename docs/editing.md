@@ -82,13 +82,14 @@ The look, display options and labels show a live preview: the demo's made-up wee
 
 ## Statistics
 
-Shown only on the bishopric page. Calculated in the browser from the Weeks tab; nothing extra is stored. This keeps them out of the way, not secret: program editors can open the same past programs.
+Shown only on the bishopric page, as its **Statistics** view. Calculated in the browser from the Weeks tab the page already reads when it opens, so it adds no reads; nothing extra is stored. This keeps them out of the way, not secret: program editors can open the same past programs.
 
-- For each typed name: last date and all dates, by role (speaker, youth speaker, prayer, musical number).
+- For each typed name: last date and all dates, by role (speaker, youth speaker, prayer, musical number). Weeks without a meeting don't count.
 - Names match ignoring case and extra spaces. Titles are kept, so "Bishop Jones" and "Brother Jones" count as two names. Removing titles would merge Brother Smith and Sister Smith.
-- Name suggestions show a hint such as "last spoke 14 months ago", only to the bishopric.
-- Say "not in the last 5 years", never "never spoken".
-- **Remove from statistics** when someone moves away or dies: add `{ name, hiddenAt }` to the Config `hiddenNames` entry. Statistics and suggestions ignore that name before that date. It can be undone in Settings. Past programs keep the name **(proposed)**.
+- The list shows the chosen role, longest ago first, with a hint such as "14 months ago". Typing in the name box shows every name it matches instead, also those without that role.
+- A name without that role says "Not in any program since" the ward's first program, never "never spoken", because older programs may not be in the file.
+- Not in the copy on the device: it keeps only the coming weeks.
+- **Remove from statistics** when someone moves away or dies: add `{ name, hiddenAt }` to the Config `hiddenNames` entry of the Program file. Statistics ignore that name up to and including that date. Settings lists these names, only for someone who can open the conducting page, with **Put back**. Past programs keep the name **(proposed)**.
 
 ## Retention
 
