@@ -53,6 +53,8 @@ beforeEach(async () => {
     }),
     hasGrantedAllScopes: () => allowed,
   } } })
+  sessionStorage.clear()
+  localStorage.clear()
   vi.resetModules()
   google = await import('./google')
 })
@@ -149,4 +151,67 @@ test('the script is loaded again after it failed', async () => {
   windows.push(signInAs('first'))
   document.querySelector('script')?.dispatchEvent(new Event('load'))
   expect(await name).toBe('Name of first')
+})
+
+/** A reload: the page's memory is gone, the tab's storage isn't. */
+async function reload() {
+  document.head.replaceChildren() // the sign-in script loads again
+  vi.resetModules()
+  google = await import('./google')
+}
+
+test('a reload in the same tab keeps the sign-in until it runs out', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const before = google.googleRequest(FILE)
+  await click(signInAs('first'))
+  await before
+
+  await reload()
+  expect(await google.googleRequest(FILE)).toEqual({ id: 'made-up' })
+  expect(bars()).toHaveLength(0)
+  expect(await google.userName()).toBe('Name of first')
+
+  vi.setSystemTime(Date.now() + 60 * 60 * 1000) // the hour is up
+  await reload()
+  const after = google.googleRequest(FILE)
+  await vi.waitUntil(button)
+  expect(barText()).toBe('Your sign-in has expired.')
+  await click(signInAs('second'))
+  await after
+  expect(sent).toEqual(['GET first', 'GET first', 'GET second'])
+  vi.useRealTimers()
+})
+
+test('a new tab signs in again, suggesting the same account', async () => {
+  const before = google.googleRequest(FILE)
+  await click(signInAs('first'))
+  await before
+
+  sessionStorage.clear() // the tab was closed
+  await reload()
+  const after = google.googleRequest(FILE)
+  await vi.waitUntil(button)
+  expect(barText()).toBe('Sign in to continue.')
+  await click(signInAs('second'))
+  await after
+  expect(hints).toEqual([undefined, 'first@example.com'])
+})
+
+test('a refused token is not kept, and a damaged one is ignored', async () => {
+  const before = google.googleRequest(FILE)
+  await click(signInAs('first'))
+  await before
+  goodTokens = ['second']
+  const refused = google.googleRequest(FILE)
+  await vi.waitUntil(button)
+  expect(sessionStorage.length).toBe(0)
+  await click(signInAs('second'))
+  await refused
+
+  sessionStorage.setItem('google sign-in', '{"token":1}')
+  await reload()
+  const after = google.googleRequest(FILE)
+  await vi.waitUntil(button)
+  await click(signInAs('second'))
+  expect(await after).toEqual({ id: 'made-up' })
 })

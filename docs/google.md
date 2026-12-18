@@ -8,7 +8,7 @@
 - The app reads them from `import.meta.env`, using the names in [`.env.example`](../.env.example). **Local:** copy that file to `.env`, which git ignores. **Production:** GitHub Actions variables with the same names, passed to the build.
 - Vite puts every `VITE_` value into the public code. Never give a secret that prefix.
 - A token lasts an hour and a new one needs a click. Keep unsaved edits in the browser and show "Sign in again".
-- The token is only in the page's memory, so every page load needs a sign-in click too.
+- The token is kept in the tab's `sessionStorage` until a minute before it runs out, so a reload in the same tab needs no sign-in. Closing the tab forgets it. The owner chose this on 2026-12-18 over a click on every load; the strict CSP keeps other scripts from reading it. The email stays in `localStorage` only as Google's `login_hint`, so the next sign-in can skip the account list. Another account needs a new tab; `/help` says so.
 - `src/google.ts` does all of this. Every request to Google goes through `googleRequest`, which waits for a sign-in and tries an expired request once more. After an expired sign-in, Google's window suggests the same account.
 
 ## `drive.file`
