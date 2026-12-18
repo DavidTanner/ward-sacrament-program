@@ -20,7 +20,7 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 | URL | Page | Access |
 |---|---|---|
 | `/` | What this is, how a ward starts | Anyone |
-| `/privacy`, `/help` | Privacy policy, instructions for bishops and editors | Anyone |
+| `/privacy`, `/terms`, `/help` | Privacy policy, terms of use, instructions for bishops and editors | Anyone |
 | `/new` | Create a ward's files | Site owner |
 | `/demo`, `/demo/weekday`, `/demo/edit`, `/demo/bishopric`, `/demo/conduct` | [Demo ward](#demo-ward) | Anyone |
 | `/<ward>` | Public program | Anyone |
