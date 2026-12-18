@@ -335,3 +335,13 @@ test('This Week has the announcements that have not passed, and no program', asy
   // Also after a Sunday without a meeting.
   expect((await renderThisWeek(sample, { ...week, type: 'noMeeting' }, '2027-01-21')).querySelector('.no-meeting')).toBeNull()
 })
+
+test('what is left of This Week shows above next Sunday\'s program', async () => {
+  const [week] = sample.weeks
+  if (!week) throw new Error('The sample has no week')
+  const [events] = week.sections
+  const page = await renderProgram(sample, { ...week, sections: week.sections.slice(1) }, false, events && [events])
+  expect([...page.children].slice(0, 3).map(({ className }) => className)).toEqual(['cover', 'announcements this-week', 'rows'])
+  expect(texts(page, '.this-week h2, .this-week h3')).toEqual(['This Week', 'Events This Week'])
+  expect(texts(page, '.announcement strong')).toEqual(['Youth activity', 'Temple night', 'Ward potluck'])
+})

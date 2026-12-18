@@ -246,6 +246,14 @@ body {
   text-align: center;
 }
 
+/* What is left of This Week, above next Sunday's program. Not printed: the printout is that program. */
+
+.program .this-week {
+  margin-bottom: 2.5rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--line);
+}
+
 /* Announcements, contacts, missionaries */
 
 .program a {
@@ -374,7 +382,7 @@ body {
   }
 
   /* The left half. What doesn't fit goes on to the same half of the next side. */
-  .program > :is(.cover:has(+ .rows, + .no-meeting), .announcements:has(+ section)) {
+  .program > :is(.cover:has(+ .rows, + .no-meeting, + .this-week), .announcements:has(+ section)) {
     float: left;
     clear: left; /* A cover too tall for side one ends above the announcements, not beside them. */
   }
@@ -386,6 +394,10 @@ body {
 
   .program > :is(.cover, .rows, .no-meeting):has(+ section) {
     break-after: page;
+  }
+
+  .program .this-week {
+    display: none;
   }
 
   .program li {

@@ -1,3 +1,16 @@
+{{#thisWeek}}
+<div class="announcements this-week">
+  <h2>{{labels.thisWeek}}</h2>
+  {{#sections}}
+  {{#heading}}<h3>{{.}}</h3>{{/heading}}
+  <ul role="list">
+    {{#items}}
+    <li class="announcement"></li>
+    {{/items}}
+  </ul>
+  {{/sections}}
+</div>
+{{/thisWeek}}
 {{#noMeeting}}
 <p class="no-meeting">{{labels.noMeeting}}{{#reason}}: <span data-entry="{{entry}}" data-field="{{field}}" class="{{style}}">{{text}}</span>{{/reason}}</p>
 {{/noMeeting}}
