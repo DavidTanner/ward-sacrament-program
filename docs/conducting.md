@@ -35,7 +35,7 @@ A script is the wording for one kind of block or program item, with blanks for t
 - **Ward:** anyone in the bishopric can use and change them.
 - **One set per person:** a set has a name on it, such as "Brother Owen Pruitt", so the bishop and each counselor can have their own. A set doesn't need a script for everything. Each set has a switch, "Use the ward’s scripts where mine has none", on by default. Off, a step with no script in the set shows only its heading and specifics.
 
-**Which set a week uses:** the one whose name matches who is conducting on the program, ignoring case and extra spaces. Prepare shows "Scripts: Brother Owen Pruitt" with a list to choose another. With no match, use the ward's. Two sets can't have the same name.
+**Which set a week uses:** the one whose name matches who is conducting on the program, ignoring case and extra spaces. Prepare shows "Scripts: Brother Owen Pruitt" with a list to choose another, saved for that week. With no match, use the ward's. Two sets can't have the same name.
 
 **Which script a block uses**, first one found:
 
@@ -45,7 +45,7 @@ A script is the wording for one kind of block or program item, with blanks for t
 
 A step with no script shows only its heading and specifics, such as "Opening Hymn" with "#2 The Spirit of God". Someone who wants only the specifics needs no scripts.
 
-- Choosing a script stores its id, so later changes to the script show in that week too. If the script is gone, continue down the list.
+- An open step in Prepare has a "Script" list: the usual one, or any script of its kind from any set. Choosing a script stores its id, so later changes to the script show in that week too. If the script is gone, continue down the list.
 - Choices and changed wording for a program item are stored in the Bishopric file, never in the Program file.
 - "Anything else" has no automatic script: choose one or type the text.
 

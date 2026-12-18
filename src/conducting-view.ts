@@ -70,7 +70,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   const scripts = undo && scriptLibrary({ live, edit: undo.edit, editAll: undo.editAll })
   let open: string | undefined
   /** The opened block as it was, for Escape. */
-  let original: Block | null = null
+  let original: ConductingEntry | null = null
   let touched = false
   /** Others' changes that aren't drawn yet. */
   let stale = false
@@ -108,7 +108,9 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   dates.addEventListener('change', () => {
     changeWeek(dates.value)
   })
+  // Saved for the week. In the demo it only changes the view.
   sets.addEventListener('change', () => {
+    if (store) edit('set', { ...conductingEntries().find(entry => entry.kind === 'set') ?? { id: 'set', v: 0, kind: 'set' }, set: sets.value })
     draw()
   })
   if (store) {
@@ -191,7 +193,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     return conductingEntries().filter(entry => v.is(Block, entry))
   }
 
-  function edit(id: string, entry: Block | null): void {
+  function edit(id: string, entry: ConductingEntry | null): void {
     touched = true
     undo?.edit('Weeks', date, id, entry)
   }
@@ -248,8 +250,8 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     stale = false
     const entries = programWeek()
     const conducting = conductingEntries()
-    // The library may have added, renamed or removed a set.
-    const chosen = isNewWeek ? weekSet(program, entries, live(), conducting) : sets.value
+    // The library may have added, renamed or removed a set, and someone else may have chosen another.
+    const chosen = store || isNewWeek ? weekSet(program, entries, live(), conducting) : sets.value
     sets.replaceChildren(...[{ id: '', name: 'Ward' }, ...live().Config.get('sets')?.[0]?.sets ?? []].map(({ id, name }) => new Option(name, id)))
     sets.value = chosen
     if (sets.selectedIndex < 0) sets.value = ''
@@ -297,8 +299,8 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   function fields(id: string): HTMLElement {
     const box = element('div', 'week-fields')
     const block = blocks().find(each => each.id === id)
-    if (block) box.append(...blockFields(block), ...blockButtons(block))
-    box.append(adder(id))
+    if (block) box.append(...blockFields(block))
+    box.append(scriptChoice(block ?? id), ...block ? blockButtons(block) : [], adder(id))
     box.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         if (touched) edit(id, original)
@@ -405,7 +407,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     const move = (text: string, to: number) => button(text, () => {
       change(block.id, now => ({ ...now, order: to }))
       // Escape puts back what was typed, not the move.
-      if (original) original = { ...original, order: to }
+      if (original && v.is(Block, original)) original = { ...original, order: to }
       show(block.id)
       ;[...page.querySelectorAll<HTMLElement>('.week-fields button')].find(({ textContent }) => textContent === text)?.focus()
     })
@@ -419,6 +421,32 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
         page.querySelector<HTMLElement>(`[data-entry="${CSS.escape(next?.id ?? '')}"]`)?.focus()
       }),
     ]
+  }
+
+  /** Another script for this week than the usual one, from any set. A program item's choice is an entry of its own. */
+  function scriptChoice(step: Block | string): HTMLElement {
+    const item = typeof step === 'string' ? sortItems(programWeek()).find(({ id }) => id === step) : undefined
+    const kind = item ? (item.kind === 'section' ? item.name : item.kind) : typeof step === 'string' ? undefined : step.kind
+    const id = typeof step === 'string' ? step : step.id
+    const current = () => conductingEntries().find((entry): entry is Block | ItemScript => entry.id === id && entry.kind !== 'set')
+    const names = new Map([['', 'Ward'], ...(live().Config.get('sets')?.[0]?.sets ?? []).map(({ id: set, name }): [string, string] => [set, name])])
+    const choice = document.createElement('select')
+    choice.add(new Option('The usual one', ''))
+    for (const script of [...live().Scripts.values()].flat().filter(each => each.kind === kind).sort((a, b) => a.order - b.order)) {
+      choice.add(new Option(`${names.get(script.set) ?? ''}: ${script.title.trim() || kindNames[script.kind]}`, script.id))
+    }
+    choice.value = current()?.script ?? ''
+    // The chosen script may have been removed: the usual one is used.
+    if (choice.selectedIndex < 0) choice.value = ''
+    choice.addEventListener('change', () => {
+      const now = current() ?? { id, v: 0, kind: 'itemScript' as const }
+      edit(id, { ...now, script: choice.value || undefined })
+      show(id)
+      page.querySelector<HTMLElement>('.week-fields select')?.focus()
+    })
+    const label = element('label', '', 'Script')
+    label.append(choice)
+    return label
   }
 
   /** Adds a block after the step `after`, or at the end. */
@@ -447,7 +475,8 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     const before = open
     open = id
     if (id !== before) {
-      original = blocks().find(block => block.id === id) ?? null
+      // A program item's script choice too.
+      original = conductingEntries().find(entry => entry.id === id) ?? null
       touched = false
     }
     draw()
@@ -458,6 +487,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
 }
 
 type People = Extract<Block, { people: unknown }>['people']
+type ItemScript = Extract<ConductingEntry, { kind: 'itemScript' }>
 
 /** An empty row to type in, when there is nobody yet. */
 function withEmpty(people: People): People {
@@ -468,7 +498,8 @@ function withEmpty(people: People): People {
 function nameOf(tab: string, entry: Entry): string {
   if (v.is(Block, entry)) return blockTitle(entry)
   if (v.is(Script, entry)) return entry.title.trim() || kindNames[entry.kind]
-  return tab === 'Config' ? 'Script sets' : entry.id
+  if (tab === 'Config') return 'Script sets'
+  return entry.id === 'set' ? 'Scripts for the week' : `Script for ${entry.id}`
 }
 
 export function officerList(program: Program, entries: WeekEntry[], labels: Record<LabelKey, string>): HTMLElement {

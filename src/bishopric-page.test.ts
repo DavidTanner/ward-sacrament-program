@@ -187,6 +187,59 @@ test('the library: sets and scripts are added and changed, an unknown blank hold
   ask.mockRestore()
 })
 
+test('the week\'s set and a step\'s script are saved, follow others\' changes, fall back when removed, and undo', async () => {
+  await open()
+  const say = (step: string) => [...document.querySelectorAll('.conducting-steps li')].find(li => li.querySelector('h2')?.textContent.startsWith(step))?.querySelector('.say')?.textContent
+  const choose = (list: HTMLSelectElement, text: string) => {
+    list.value = [...list.options].find(option => option.text === text)?.value ?? expect.fail(`no ${text}`)
+    list.dispatchEvent(new Event('change'))
+  }
+  const weekSet = () => document.querySelector<HTMLSelectElement>('.week-bar label select') ?? expect.fail('no Scripts')
+  expect(say('Welcome')).toContain('I am Brother Owen Pruitt')
+  choose(weekSet(), 'Ward')
+  expect(say('Welcome')).toContain('Welcome to sacrament meeting')
+  click('Undo')
+  await vi.waitFor(() => {
+    expect(say('Welcome')).toContain('I am Brother Owen Pruitt')
+  })
+  choose(weekSet(), 'Ward')
+  saveNow()
+  await vi.waitFor(() => {
+    expect(vi.mocked(saveEntries).mock.calls.flatMap(([, , changes]) => changes).find(({ id }) => id === 'set')?.entry).toMatchObject({ kind: 'set', set: '' })
+  })
+
+  // Someone else chooses Brother Owen Pruitt's set again.
+  const theirs = sampleBishopric()
+  theirs.Weeks.get(SUNDAY)?.push({ id: 'set', v: 5, kind: 'set', set: 'owen' })
+  const { Weeks, Config, Announcements } = program()
+  vi.mocked(loadWeek).mockImplementation(fileId => Promise.resolve<Record<string, Map<string, Entry[]>>>(fileId === 'program' ? { Weeks, Config, Announcements } : { ...theirs }))
+  document.dispatchEvent(new Event('visibilitychange'))
+  await vi.waitFor(() => {
+    expect(weekSet().selectedOptions[0]?.text).toBe('Brother Owen Pruitt')
+  })
+  vi.mocked(loadWeek).mockReset()
+
+  // The ward's welcome for this week only, then the library removes it.
+  click('Welcome')
+  choose(document.querySelector<HTMLSelectElement>('.week-fields select') ?? expect.fail('no Script'), 'Ward: Welcome')
+  expect(say('Welcome')).toContain('Welcome to sacrament meeting')
+  click('Script library')
+  click('Welcome: Welcome')
+  click('Remove script')
+  click('Script library')
+  expect(say('Welcome')).toContain('I am Brother Owen Pruitt')
+  click('Undo')
+  await vi.waitFor(() => {
+    expect(document.querySelector('.script-library')).not.toBeNull()
+  })
+  click('Script library')
+  expect(say('Welcome')).toContain('Welcome to sacrament meeting')
+  click('Undo') // the choice
+  await vi.waitFor(() => {
+    expect(say('Welcome')).toContain('I am Brother Owen Pruitt')
+  })
+})
+
 test('opens in Conduct on the Sunday itself, keeps the step when the sign-in expires, and switches to Prepare and back', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval'], now: new Date('2027-01-17T17:00:00Z') })
   vi.mocked(loadWeek).mockReturnValue(new Promise(() => undefined)) // waits for a sign-in that expired
