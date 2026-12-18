@@ -60,9 +60,10 @@ Undo and Redo cover program entries, announcements, [conducting blocks](conducti
 Other people's changes appear within a minute.
 
 - Refresh every 60 seconds while the tab is visible, and when the editor returns to the tab.
-- One request reads the Weeks key column, the open week's rows, Announcements and Config. The bishopric view also reads that week, Scripts and Config from the Bishopric file. If a row moved, read again. Don't re-read Images or other weeks.
+- One request reads the Weeks key column, the open week's rows, Announcements and Config. The bishopric view also reads that week, Scripts and Config from the Bishopric file. If a row moved, read again; so does the first refresh of a week, to find its rows. Don't re-read Images or other weeks. An open editor makes about 60 reads an hour, and none while hidden.
 - When the sign-in has expired, stop refreshing and show "Sign in again".
 - **Leave an entry alone, version included, if it has unsaved changes or is open for editing.** Taking the new version would pass the version check and overwrite the other person's change.
+- While the keyboard is in the open entry's boxes or the panel, the changes show with the editor's next step, so nothing moves under their hands.
 
 ## Choosing the week
 

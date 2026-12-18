@@ -3,11 +3,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { autosave } from './autosave'
 import { askConflicts } from './conflict-screen'
 import { defaultWeek } from './default-week'
-import { NewerFormatError, PROGRAM, saveEntries, type Change, type Entry, type Result } from './sheet-store'
+import { loadWeek, NewerFormatError, PROGRAM, saveEntries, type Change, type Entry, type Result } from './sheet-store'
 
 vi.mock('./google', () => ({}))
 vi.mock('./conflict-screen', () => ({ askConflicts: vi.fn() }))
-vi.mock('./sheet-store', async original => ({ ...await original<typeof import('./sheet-store')>(), saveEntries: vi.fn() }))
+vi.mock('./sheet-store', async original => ({ ...await original<typeof import('./sheet-store')>(), saveEntries: vi.fn(), loadWeek: vi.fn() }))
 
 const SUNDAY = '2027-01-17'
 const speaker = (id: string, v: number, name: string, topic?: string) => ({ id, v, kind: 'speaker' as const, order: 7, name, ...topic && { topic } })
@@ -51,6 +51,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   sheet = new Map([['k3f', speaker('k3f', 4, 'Miles Anders')]])
   vi.mocked(saveEntries).mockImplementation(saveToSheet)
+  vi.mocked(loadWeek).mockImplementation(() => Promise.resolve({ Weeks: new Map([[SUNDAY, [...sheet.values()]]]), Config: new Map(), Announcements: new Map() }))
   vi.mocked(askConflicts).mockImplementation(conflicts => Promise.resolve(conflicts.map(() => ({}))))
 })
 afterEach(() => {
@@ -148,6 +149,41 @@ test('someone else\'s change is combined, or asked about', async () => {
   expect(page.entries('Weeks', SUNDAY)).toMatchObject([{ topic: 'Hope' }])
   expect(onChange).toHaveBeenCalledOnce()
   expect(statusOf(page)).toBe('Saved')
+})
+
+test('a refresh shows others\' changes, but not in the entry the editor has open', async () => {
+  const page = open()
+  const names = () => page.entries('Weeks', SUNDAY).map(entry => 'name' in entry && entry.name)
+  sheet.set('k3f', speaker('k3f', 5, 'Joanna Reyes'))
+  sheet.set('k9w', speaker('k9w', 1, 'Ward Choir'))
+  expect(await page.refresh(SUNDAY, id => id === 'k3f')).toBe(true)
+  expect(names()).toEqual(['Miles Anders', 'Ward Choir'])
+  expect(await page.refresh(SUNDAY, () => false)).toBe(true)
+  expect(names()).toEqual(['Joanna Reyes', 'Ward Choir'])
+  sheet.delete('k9w')
+  expect(await page.refresh(SUNDAY, () => false)).toBe(true)
+  expect(await page.refresh(SUNDAY, () => false)).toBe(false)
+  expect(names()).toEqual(['Joanna Reyes'])
+
+  // Their version is taken, so this isn't a conflict. A week nobody saved yet keeps its list.
+  page.edit('Weeks', SUNDAY, 'k3f', speaker('k3f', 5, 'Joanna Reyes', 'Hope'))
+  page.start('2027-01-24', defaultWeek('regular'))
+  await page.refresh('2027-01-24', () => false)
+  expect(page.entries('Weeks', '2027-01-24')).toHaveLength(defaultWeek('regular').length)
+  await pause()
+  expect(sheet.get('k3f')).toMatchObject({ v: 6, topic: 'Hope' })
+  expect(askConflicts).not.toHaveBeenCalled()
+})
+
+test('a refresh leaves an unsaved edit alone, so saving it still finds their change', async () => {
+  const page = open()
+  page.edit('Weeks', SUNDAY, 'k3f', speaker('k3f', 4, 'Mine'))
+  sheet.set('k3f', speaker('k3f', 5, 'Miles Anders', 'Hope'))
+  expect(await page.refresh(SUNDAY, () => false)).toBe(false)
+  expect(page.entries('Weeks', SUNDAY)).toMatchObject([{ v: 4, name: 'Mine' }])
+  await pause()
+  expect(askConflicts).toHaveBeenCalledOnce()
+  expect(sheet.get('k3f')).toMatchObject({ v: 6, name: 'Mine', topic: 'Hope' })
 })
 
 test('unsaved edits are offered after a reload', async () => {

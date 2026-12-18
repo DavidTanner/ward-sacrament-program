@@ -19,7 +19,32 @@ export class NewerFormatError extends Error {}
 
 /** The entries of each tab by row key, such as `2026-12-20`. Throws if one is broken. */
 export async function loadEntries<T extends Tabs>(fileId: string, tabs: T) {
-  const sheets = await readSheets(fileId, Object.keys(tabs))
+  return toEntries(await readSheets(fileId, Object.keys(tabs)), tabs)
+}
+
+/** The rows of each Sunday at its last refresh, by file and Sunday, so the next refresh reads only those. */
+const weekRows = new Map<string, string>()
+
+/**
+ * As `loadEntries`, but of the Weeks tab only the rows of `date`. The same request reads the key column, to check that
+ * they are still those rows. If one moved, or the Sunday has a new row, it reads again.
+ */
+export async function loadWeek<T extends Tabs>(fileId: string, tabs: T, date: string) {
+  const others = Object.keys(tabs).filter(title => title !== 'Weeks')
+  const place = `${fileId} ${date}`
+  // Twice is enough unless a row moves between two reads a second apart.
+  for (let tries = 0; tries < 3; tries++) {
+    const rows = weekRows.get(place) ?? ''
+    const ranges = rows.split(' ').filter(Boolean).map(row => `Weeks!${row}:${row}`)
+    const sheets = await readSheets(fileId, [...others, 'Weeks!A:A', ...ranges])
+    const found = getSheet(sheets, 'Weeks').cells.flatMap(([key], row) => key === date ? String(row + 1) : []).join(' ')
+    if (found === rows) return toEntries(sheets, tabs)
+    weekRows.set(place, found)
+  }
+  throw new Error(`The rows of ${date} keep moving`)
+}
+
+function toEntries<T extends Tabs>(sheets: Map<string, Sheet>, tabs: T) {
   return Object.fromEntries(Object.entries(tabs).map(([title, schema]) => {
     const rows = new Map<string, Entry[]>()
     const { cells } = getSheet(sheets, title)
@@ -150,6 +175,7 @@ const Answer = v.object({
       gridProperties: v.object({ columnCount: v.number() }),
     }),
     data: v.optional(v.array(v.object({
+      startRow: v.optional(v.number(), 0),
       rowData: v.optional(v.array(v.object({
         values: v.optional(v.array(v.object({
           userEnteredValue: v.optional(v.object({ stringValue: v.optional(v.string(), '') }), {}),
@@ -159,17 +185,27 @@ const Answer = v.object({
   })),
 })
 
-/** Config is always read too: its `ward` entry has the format version. */
+/** Whole tabs, or ranges such as `Weeks!A:A`. Config is always read too: its `ward` entry has the format version. */
 async function readSheets(fileId: string, titles: string[]): Promise<Map<string, Sheet>> {
   const ranges = [...new Set([...titles, 'Config'])].map(title => `ranges=${title}`).join('&')
-  const fields = 'sheets(properties(sheetId,title,gridProperties.columnCount),data.rowData.values.userEnteredValue.stringValue)'
+  const fields = 'sheets(properties(sheetId,title,gridProperties.columnCount),data(startRow,rowData.values.userEnteredValue.stringValue))'
   const answer = v.parse(Answer, await googleRequest(`https://sheets.googleapis.com/v4/spreadsheets/${fileId}?${ranges}&fields=${fields}`))
-  const sheets = new Map(answer.sheets.map(({ properties, data }) => [properties.title, {
-    sheetId: properties.sheetId,
-    columns: properties.gridProperties.columnCount,
-    cells: data[0]?.rowData.map(({ values }) => values.map(({ userEnteredValue }) => userEnteredValue.stringValue)) ?? [],
-    added: new Map<string, string[]>(),
-  }]))
+  const sheets = new Map(answer.sheets.map(({ properties, data }) => {
+    // A tab's ranges in one grid, such as its key column and a few whole rows. A whole row has more cells than its key.
+    const cells: string[][] = []
+    for (const { startRow, rowData } of data) {
+      for (const [index, { values }] of rowData.entries()) {
+        const row = values.map(({ userEnteredValue }) => userEnteredValue.stringValue)
+        if (row.length >= (cells[startRow + index]?.length ?? 0)) cells[startRow + index] = row
+      }
+    }
+    return [properties.title, {
+      sheetId: properties.sheetId,
+      columns: properties.gridProperties.columnCount,
+      cells,
+      added: new Map<string, string[]>(),
+    }]
+  }))
   const ward = getSheet(sheets, 'Config').cells.find(([key]) => key === 'ward')?.find((cell, column) => column > 0 && cell)
   if (ward && isNewerFormat(JSON.parse(ward))) throw new NewerFormatError('This ward was saved by a newer version of the app')
   return sheets
