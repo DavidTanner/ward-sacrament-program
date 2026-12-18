@@ -1,11 +1,12 @@
 // The page ward members open: /<country>/<state>/<ward>.
+import * as v from 'valibot'
 import { stillToCome } from './announcements'
 import { addDays, todayIn, toSunday } from './dates'
 import { messagePage } from './message-page'
 import { readPublicCsv } from './public-codec'
 import { fetchPublicCsv, fetchWardFile } from './public-file'
 import { renderProgram, renderThisWeek } from './render'
-import { unitPage } from './routes'
+import { unitPage, UnitPageLanguage } from './routes'
 import type { PublicDocument } from './schema'
 
 /** The latest program, or else the copy from an earlier visit. It shows only once, so nothing moves while someone reads, until the day changes. */
@@ -19,7 +20,7 @@ export async function publicPage(slug: string): Promise<Node> {
     // Show the saved copy instead.
   }
   try {
-    const program = saved && await programPage(saved)
+    const program = saved && await programPage(saved, savedWardPage(slug))
     if (program) {
       const page = document.createDocumentFragment()
       const note = document.createElement('p')
@@ -44,11 +45,11 @@ async function latestPage(slug: string, signal: AbortSignal): Promise<Node> {
   if (data === 'newer') return messagePage('Please reload this page', 'This site was just updated, and this page is still the old version. If you still see this after reloading, try again in a few minutes.')
   const program = data !== 'empty' && await programPage(data, unitPage(slug, wardFile.unitPageLanguage))
   if (!program) return messagePage('No program yet', 'This ward hasn’t published a program yet. Please check again later.')
-  save(slug, csv)
+  save(slug, csv, wardFile.unitPageLanguage)
   return program
 }
 
-/** Without `wardPage`, as for the saved copy, the footer doesn't link to the ward's page on the Church's site. */
+/** Without `wardPage`, the footer doesn't link to the ward's page on the Church's site. */
 async function programPage(data: PublicDocument, wardPage?: string): Promise<HTMLElement | undefined> {
   const { timeZone } = data.ward
   const today = todayIn(timeZone, new Date())
@@ -114,6 +115,7 @@ export function refreshOnNewDay(slug: string): void {
 
 // The copy is the sheet's own text, so reading it checks it again and handles older and newer formats.
 const savedKey = (slug: string) => `program/${slug}`
+const languageKey = (slug: string) => `unitPageLanguage/${slug}`
 
 function readSaved(slug: string): PublicDocument | undefined {
   try {
@@ -125,8 +127,20 @@ function readSaved(slug: string): PublicDocument | undefined {
   }
 }
 
-function save(slug: string, csv: string): void {
+/** The link to the ward's Church page, for the saved copy, so it shows without internet too. */
+function savedWardPage(slug: string): string | undefined {
   try {
+    const language = localStorage.getItem(languageKey(slug))
+    return v.is(UnitPageLanguage, language) ? unitPage(slug, language) : undefined
+  }
+  catch {
+    return undefined // Storage is blocked.
+  }
+}
+
+function save(slug: string, csv: string, language: string): void {
+  try {
+    localStorage.setItem(languageKey(slug), language)
     localStorage.setItem(savedKey(slug), csv)
   }
   catch {
