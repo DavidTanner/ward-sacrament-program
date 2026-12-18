@@ -200,7 +200,7 @@ test.each(failures)('%s: the saved copy, or else a message', async (_name, answe
 
   fail()
   expect(await open()).toEqual({ ...program('Maple Hollow Ward'), note: copyNote })
-  expect(document.querySelector('.ward-page')).toBeNull() // the copy doesn't know the page's language
+  expect(document.querySelector<HTMLAnchorElement>('.ward-page a')?.href).toBe('https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward')
   expect(timeout).toHaveBeenLastCalledWith(8_000)
   expect(stored).toEqual(before)
 
