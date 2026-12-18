@@ -58,8 +58,8 @@ test('the program editor shows no statistics', async () => {
 
 test('starts at the coming Sunday, with prompts and what is missing', async () => {
   const editor = await open()
-  expect(editor.querySelector('select')?.value).toBe('2027-01-17')
-  expect(editor.querySelectorAll('option')).toHaveLength(53) // a year
+  expect(sunday(editor)?.value).toBe('January 17, 2027')
+  expect(editor.querySelectorAll('.week-picker option')).toHaveLength(53) // a year
   expect(field(editor, 'closingPrayer')?.textContent).toBe('Add Benediction')
   expect([...editor.querySelectorAll('.week-panel button')].map(({ textContent }) => textContent)).toEqual(['Benediction', 'Sections'])
   expect(editor.querySelector('.week-bar')?.textContent).not.toContain('Undo')
@@ -113,9 +113,7 @@ test('an officer the ward hides opens in the panel', async () => {
 
 test('shows another Sunday, and how it will look', async () => {
   const editor = await open()
-  const select = editor.querySelector('select')
-  if (select) select.value = '2027-02-07'
-  select?.dispatchEvent(new Event('change'))
+  choose(editor, ' february 7, 2027 ') // as typed, or chosen from the suggestions
   await vi.waitFor(() => {
     expect(editor.querySelector('.week-bar')?.textContent).toContain('Fast Sunday')
   })
@@ -255,10 +253,25 @@ test('fills in, adds, moves and removes items, with Escape putting a field back'
     expect(document.activeElement).toBe(field(editor, 'speaker2'))
   })
 
-  const select = editor.querySelector('select')
-  if (select) select.value = '2027-02-07'
-  select?.dispatchEvent(new Event('change'))
+  choose(editor, '2027-02-07')
   expect(location.search).toBe('?date=2027-02-07')
+})
+
+test('the next and previous week buttons open any Sunday, saved or not, and a wrong date opens nothing', async () => {
+  const { editor } = await openToEdit()
+  editor.querySelector<HTMLElement>('[aria-label="Next week"]')?.click()
+  expect(location.search).toBe('?date=2027-01-24')
+  const previous = editor.querySelector<HTMLElement>('[aria-label="Previous week"]')
+  previous?.click()
+  previous?.click()
+  previous?.click()
+  expect(location.search).toBe('?date=2027-01-03')
+  await vi.waitFor(() => {
+    expect(sunday(editor)?.value).toBe('January 3, 2027')
+  })
+  choose(editor, '2027-01-04') // a Monday
+  expect(location.search).toBe('?date=2027-01-03')
+  expect(sunday(editor)?.getAttribute('aria-invalid')).toBe('true')
 })
 
 test('an added item gets the next free id', () => {
@@ -267,10 +280,11 @@ test('an added item gets the next free id', () => {
   expect(nextId('custom', new Set())).toBe('custom')
 })
 
-const choose = (editor: HTMLElement, sunday: string) => {
-  const select = editor.querySelector<HTMLSelectElement>('.week-bar select')
-  if (select) select.value = sunday
-  select?.dispatchEvent(new Event('change'))
+const sunday = (editor: HTMLElement) => editor.querySelector<HTMLInputElement>('.week-picker input')
+const choose = (editor: HTMLElement, typed: string) => {
+  const box = sunday(editor) ?? expect.fail('no Sunday')
+  box.value = typed
+  box.dispatchEvent(new Event('change'))
 }
 const programText = (editor: HTMLElement) => editor.querySelector('.program')?.textContent ?? ''
 
@@ -301,7 +315,7 @@ test('an announcement entered once shows on each Sunday through its last day', a
 
   choose(editor, '2027-01-24')
   await vi.waitFor(() => {
-    expect(editor.querySelector('.week-bar select')?.textContent).toContain('January 24')
+    expect(sunday(editor)?.value).toBe('January 24, 2027')
     expect(programText(editor)).toContain('Choir practice after church')
   })
   choose(editor, '2027-01-31')
@@ -396,7 +410,7 @@ test('Undo and Redo, by button or by keyboard outside a box, and in another week
     expect(location.search).toBe('?date=2027-01-17')
   })
   expect(speaker()).toMatchObject({ name: 'Sister Joanna Reyes' })
-  expect(editor.querySelector<HTMLSelectElement>('.week-bar select')?.value).toBe('2027-01-17')
+  expect(sunday(editor)?.value).toBe('January 17, 2027')
 })
 
 test('shows others\' changes, but not under the editor\'s hands', async () => {

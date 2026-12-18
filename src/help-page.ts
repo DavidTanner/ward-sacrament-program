@@ -36,7 +36,7 @@ const SECTIONS: [id: string, heading: string, ...Block[]][] = [
     'Ask them to press “Remove from this device” on the conducting page, on each phone or computer they used. Otherwise a copy stays there.',
     'In the conducting page’s “Script library”, rename or remove their set.',
   ]],
-  ['preparing', 'Preparing a week', 'The program editor opens on the coming Sunday. Choose another Sunday in the list at the top.', [
+  ['preparing', 'Preparing a week', 'The program editor opens on the coming Sunday. At the top, ← and → open the week before and after. To open another Sunday, type it in the box between them, such as “January 17”, and choose it from the list.', [
     'Click or tap any part of the program to change it. With a keyboard, press Tab to reach it and Enter to open it. Enter closes it again. Escape puts back what was there when you opened it.',
     'Empty parts show what to add, such as “Add Closing Prayer”. The panel beside the program, or below it on a phone, lists what is “Still missing”. You can still publish.',
     'An open item has “Move up”, “Move down” and “Remove”. To add an item, such as another speaker, open the item it should follow, choose it in “New item” and press “Add”.',

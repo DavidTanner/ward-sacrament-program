@@ -8,7 +8,7 @@ import { defaultWeek, startingWeek } from './default-week'
 import { config, findMissing, itemTitle, officerName, seasonFor, sortItems, toDocument, type Program } from './draft'
 import { ItemEntry, type Announcement, type WeekEntry } from './entries'
 import { chooseLabels, loadLanguage } from './labels'
-import { button, element, sundaySelect } from './page-elements'
+import { button, element, weekPicker } from './page-elements'
 import { renderProgram } from './render'
 import { matchRoute } from './routes'
 import { noMeetingReason, OfficerRole, Snapshot, WeekType, type Item } from './schema'
@@ -91,9 +91,8 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   const panel = element('aside', 'week-panel')
   editor.append(bar, sheet, panel)
 
-  const dates = sundaySelect([...program.Weeks.keys(), date], first, ward.language, 53)
-  dates.value = date
-  dates.addEventListener('change', () => void changeWeek(dates.value))
+  const dates = weekPicker([...program.Weeks.keys(), date], first, ward.language, 53, sunday => void changeWeek(sunday))
+  dates.show(date)
   if (store) {
     window.addEventListener('popstate', () => {
       const route = matchRoute(location.pathname, location.search)
@@ -137,7 +136,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   const publishing = element('output')
   /** Not `disabled` while publishing, which would take the keyboard focus away. */
   let busy = false
-  bar.append(element('strong', '', ward.name), dates, ...store ? [kind, look] : [type], preview, ...store ? [store.bar, ...undo?.buttons ?? [], publishing, button('Publish', () => void publishWeek())] : [])
+  bar.append(element('strong', '', ward.name), dates.picker, ...store ? [kind, look] : [type], preview, ...store ? [store.bar, ...undo?.buttons ?? [], publishing, button('Publish', () => void publishWeek())] : [])
   const addAnnouncement = button('Add announcement', () => {
     const id = crypto.randomUUID()
     editAnnouncement(id, { id, v: 0, section: sections()[0]?.id ?? '', text: '', from: date, until: thisWeekOnly(date) })
@@ -157,7 +156,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
 
   function showWeek(sunday: string): Promise<void> {
     date = sunday
-    dates.value = sunday
+    dates.show(sunday)
     open = undefined
     return draw()
   }
