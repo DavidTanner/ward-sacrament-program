@@ -56,7 +56,7 @@ function safeHref(address = '', label = address): string | undefined {
 }
 
 // Not URL.parse: Safari 17 doesn't have it.
-function parseUrl(address: string): URL | undefined {
+export function parseUrl(address: string): URL | undefined {
   try {
     return new URL(address)
   }

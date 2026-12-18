@@ -28,7 +28,7 @@ Some things on the page aren't part of one week:
 |---|---|---|
 | Program entry | Edit in place | On publish |
 | Announcement | Edit in a panel with its dates ("Shows Dec 20 to Jan 3"), since it changes every week it appears in. The panel also adds one, lists those not on this Sunday, and edits the sections. | On publish |
-| Contact, missionary | Opens Settings, with a note that it applies to every week | When saved |
+| Contact, missionary | Opens Settings at that list (`#contacts`, `#missionaries`), with a note that it applies to every week | When saved |
 
 **Changing the week type** removes only entries nobody filled in, adds the missing ones, and keeps the rest for the editor to remove. If someone else filled in an entry before the removal saved, keep it. It never changes officers, since an empty name there can mean "nobody this week". A planned Sunday can become a fast Sunday without losing the plan.
 
@@ -44,7 +44,7 @@ The page keeps each entry as one object, so a speaker's name and topic are alway
 
 - Save without waiting when the editor changes weeks, publishes or leaves the tab. Publishing waits for the save to succeed.
 - Keep unsaved program and announcement edits on the device, with the version they started from, and offer them on the next visit. Conducting blocks and scripts work the same way.
-- Settings entries save when the editor leaves that entry, not on a typing pause, because they go live.
+- Settings entries save when the editor leaves a box they changed, not on a typing pause, because they go live. A list with a row that isn't right, such as a contact without a directory link, isn't saved until it is fixed; the row says why.
 
 ## Undo
 

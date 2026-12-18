@@ -31,3 +31,25 @@
   margin: 1rem 0;
   white-space: pre-line;
 }
+
+.settings section {
+  margin-top: 2rem;
+}
+
+.settings [role="group"] {
+  padding-top: 1rem;
+  border-top: 1px solid #d5dbd8;
+}
+
+.settings [role="group"] button {
+  margin: 0 0.5rem 1rem 0;
+}
+
+.settings small {
+  display: block;
+  color: #4f5b55;
+}
+
+.settings output:empty {
+  margin: 0;
+}
