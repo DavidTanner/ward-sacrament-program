@@ -19,6 +19,8 @@ const fieldNames: Partial<Record<string, string>> = {
   wording: 'Wording for this week',
   timeZone: 'Time zone',
   coverShape: 'Cover shape',
+  coverOrder: 'Cover order',
+  coverY: 'Cover picture position',
   emptyPrayer: 'Text for an empty prayer',
   coverSubtitle: 'Cover title',
   coverCaption: 'Cover caption',

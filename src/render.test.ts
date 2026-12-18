@@ -345,3 +345,16 @@ test('what is left of This Week shows above next Sunday\'s program', async () =>
   expect(texts(page, '.this-week h2, .this-week h3')).toEqual(['This Week', 'Events This Week'])
   expect(texts(page, '.announcement strong')).toEqual(['Youth activity', 'Temple night', 'Ward potluck'])
 })
+
+test('the cover can come after the title and date, cut to show the part the ward chose', async () => {
+  const usual = await render()
+  expect([...usual.querySelectorAll('.cover > *')].map(part => part.localName).slice(0, 2)).toEqual(['figure', 'h1'])
+  expect(usual.style.getPropertyValue('--cover-y')).toBe('50%')
+
+  const page = await render((_, week) => {
+    Object.assign(week.theme, { coverOrder: 'titleFirst', coverY: 20 })
+  })
+  expect([...page.querySelectorAll('.cover > :is(h1, p, figure)')].map(part => part.className || part.localName)).toEqual(['h1', 'ward', 'date', 'figure'])
+  expect(page.querySelector('.cover')?.classList).toContain('cover-titleFirst')
+  expect(page.style.getPropertyValue('--cover-y')).toBe('20%')
+})
