@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { expect, test } from 'vitest'
-import { chooseAnnouncements } from './announcements'
+import { chooseAnnouncements, thisWeekOnly } from './announcements'
 import type { Announcement } from './entries'
 import { Snapshot } from './schema'
 
@@ -61,4 +61,15 @@ test('the result fits a snapshot and has nothing private', () => {
     heading: 'Events This Week',
     announcements: [{ id: 'a', text: 'Text of a', until: '2027-01-20' }],
   })
+})
+
+test('"this week only" lasts through Saturday but not the next Sunday', () => {
+  const until = thisWeekOnly('2027-01-17')
+  expect(new Date(until).getUTCDay()).toBe(6) // the This Week page lists it while `until` hasn't passed
+  expect(chosen([announcement('a', '2027-01-17', until)], '2027-01-17')).toEqual([['events', 'a']])
+  expect(chosen([announcement('a', '2027-01-17', until)], '2027-01-24')).toEqual([])
+})
+
+test('an announcement with no text is never published', () => {
+  expect(chosen([{ ...announcement('a', '2027-01-17'), text: ' \n ' }])).toEqual([])
 })

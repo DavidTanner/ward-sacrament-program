@@ -1,10 +1,11 @@
+import { addDays } from './dates'
 import type { Announcement } from './entries'
 import type { Section, Snapshot } from './schema'
 
 /** One Sunday's announcements, ready to publish. The rules are in docs/announcements.md. */
 export function chooseAnnouncements(announcements: Announcement[], sections: Section[], sunday: string): Snapshot['sections'] {
   const showing = announcements
-    .filter(({ from, until }) => from <= sunday && (!until || sunday <= until))
+    .filter(({ from, until, text }) => from <= sunday && (!until || sunday <= until) && text.trim())
     .sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
   const ids = new Set(sections.map(section => section.id))
 
@@ -19,4 +20,9 @@ export function chooseAnnouncements(announcements: Announcement[], sections: Sec
 
 function sortKey({ from, until = '9999-12-31' }: Announcement): string {
   return until + from
+}
+
+/** "This week only" lasts through Saturday, so Friday's activity still shows during the week, but not the next Sunday. */
+export function thisWeekOnly(from: string): string {
+  return addDays(from, 6)
 }

@@ -35,7 +35,9 @@ async function openToEdit() {
   })
   document.body.append(editor)
   const week = () => store?.entries('Weeks', '2027-01-17') ?? []
-  return { editor, week }
+  const announcements = () => [...store?.rows('Announcements').values() ?? []].flat()
+  const sections = () => store?.entries('Config', 'sections')[0]
+  return { editor, week, announcements, sections }
 }
 
 const field = (editor: HTMLElement, id: string) => editor.querySelector<HTMLElement>(`.program [data-entry=${id}]`)
@@ -47,7 +49,7 @@ test('starts at the coming Sunday, with prompts and what is missing', async () =
   expect(editor.querySelector('select')?.value).toBe('2027-01-17')
   expect(editor.querySelectorAll('option')).toHaveLength(53) // a year
   expect(field(editor, 'closingPrayer')?.textContent).toBe('Add Benediction')
-  expect([...editor.querySelectorAll('.week-panel button')].map(({ textContent }) => textContent)).toEqual(['Benediction'])
+  expect([...editor.querySelectorAll('.week-panel button')].map(({ textContent }) => textContent)).toEqual(['Benediction', 'Sections'])
 })
 
 test('an item opens with a click or the keyboard, and Escape closes it', async () => {
@@ -116,7 +118,7 @@ test('shows another Sunday, and how it will look', async () => {
 })
 
 const button = (editor: HTMLElement, text: string) => [...editor.querySelectorAll('button')].find(({ textContent }) => textContent === text)
-const type = (input: HTMLInputElement | undefined, text: string) => {
+const type = (input: HTMLInputElement | HTMLTextAreaElement | null | undefined, text: string) => {
   if (!input) throw new Error('No box')
   input.value = text
   input.dispatchEvent(new Event('input'))
@@ -209,4 +211,82 @@ test('an added item gets the next free id', () => {
   expect(nextId('speaker', new Set(['speaker1', 'speaker2']))).toBe('speaker3')
   expect(nextId('musicalNumber', new Set(['musicalNumber']))).toBe('musicalNumber2')
   expect(nextId('custom', new Set())).toBe('custom')
+})
+
+const choose = (editor: HTMLElement, sunday: string) => {
+  const select = editor.querySelector<HTMLSelectElement>('.week-bar select')
+  if (select) select.value = sunday
+  select?.dispatchEvent(new Event('change'))
+}
+const programText = (editor: HTMLElement) => editor.querySelector('.program')?.textContent ?? ''
+
+test('an announcement entered once shows on each Sunday through its last day', async () => {
+  const { editor, announcements } = await openToEdit()
+  button(editor, 'Add announcement')?.click()
+  const text = () => editor.querySelector<HTMLTextAreaElement>('.week-fields textarea')
+  await vi.waitFor(() => {
+    expect(document.activeElement).toBe(text())
+  })
+  type(text(), 'Choir practice after church')
+  const last = editor.querySelector<HTMLInputElement>('.week-fields input[type=date]')
+  expect(last?.value).toBe('2027-01-23') // this week only, by default
+  const from = editor.querySelectorAll<HTMLSelectElement>('.week-fields select')[1]
+  if (from) from.value = '2027-01-24'
+  from?.dispatchEvent(new Event('change'))
+  expect(last?.value).toBe('2027-01-30') // still this week only
+  if (from) from.value = '2027-01-17'
+  from?.dispatchEvent(new Event('change'))
+  if (last) last.value = '2027-01-30'
+  last?.dispatchEvent(new Event('change'))
+  expect(editor.querySelector('.week-fields output')?.textContent).toBe('Shows January 17, 2027 to January 30, 2027')
+  press(last, 'Enter')
+  await vi.waitFor(() => {
+    expect(programText(editor)).toContain('Choir practice after church')
+  })
+  expect(announcements().find(({ text }) => text.startsWith('Choir'))).toMatchObject({ section: 'events', from: '2027-01-17', until: '2027-01-30' })
+
+  choose(editor, '2027-01-24')
+  await vi.waitFor(() => {
+    expect(editor.querySelector('.week-bar select')?.textContent).toContain('January 24')
+    expect(programText(editor)).toContain('Choir practice after church')
+  })
+  choose(editor, '2027-01-31')
+  await vi.waitFor(() => {
+    expect(programText(editor)).not.toContain('Choir practice after church')
+  })
+  // Still listed in the panel, to bring back by changing its dates.
+  expect(button(editor, 'Choir practice after church. Shows January 17, 2027 to January 30, 2027')).toBeDefined()
+})
+
+test('an announcement on the program opens in the panel, and can be removed', async () => {
+  const { editor, announcements } = await openToEdit()
+  field(editor, 'a1')?.click()
+  await vi.waitFor(() => {
+    expect(editor.querySelector<HTMLTextAreaElement>('.week-panel textarea')?.value).toContain('Youth activity')
+  })
+  button(editor, 'Until removed')?.click()
+  expect(announcements().find(({ id }) => id === 'a1')).not.toHaveProperty('until')
+  button(editor, 'Remove')?.click()
+  await vi.waitFor(() => {
+    expect(programText(editor)).not.toContain('Youth activity')
+  })
+  expect(announcements().map(({ id }) => id)).not.toContain('a1')
+  expect(document.activeElement).toBe(button(editor, 'Add announcement'))
+})
+
+test('the sections can be renamed, added, moved and removed', async () => {
+  const { editor, sections } = await openToEdit()
+  field(editor, 'sections')?.click()
+  await vi.waitFor(() => {
+    expect(boxes(editor).map(({ value }) => value)).toEqual(['Events This Week', 'Save the Dates'])
+  })
+  button(editor, 'Add section')?.click()
+  type(boxes(editor)[2], 'Ward Council')
+  expect(document.activeElement).toBe(boxes(editor)[2])
+  ;[...editor.querySelectorAll('button')].filter(({ textContent }) => textContent === 'Move up').at(-1)?.click()
+  expect(sections()).toMatchObject({ sections: [{ id: 'events' }, { heading: 'Ward Council' }, { id: 'dates' }] })
+  button(editor, 'Remove')?.click() // the first
+  expect(sections()).toMatchObject({ sections: [{ heading: 'Ward Council' }, { id: 'dates' }] })
+  press(boxes(editor)[0], 'Escape') // puts the list back
+  expect(sections()).toMatchObject({ sections: [{ id: 'events' }, { id: 'dates' }] })
 })

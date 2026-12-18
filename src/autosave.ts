@@ -56,7 +56,19 @@ export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange
     if (document.visibilityState === 'hidden' && changedSlots().length > 0) void save()
   })
 
-  return { bar, entries, start, edit, save }
+  return { bar, rows, entries, start, edit, save }
+
+  /** A tab's entries by row key, with the edits, as `loadEntries` gives them. */
+  function rows<Title extends keyof T & string>(tab: Title): Map<string, v.InferInput<T[Title]>[]> {
+    const found = new Map<string, v.InferInput<T[Title]>[]>()
+    for (const { tab: each, key, mine } of slots.values()) {
+      if (each !== tab || !mine) continue
+      const list = found.get(key)
+      if (list) list.push(mine)
+      else found.set(key, [mine])
+    }
+    return found
+  }
 
   function entries<Title extends keyof T & string>(tab: Title, key: string): v.InferInput<T[Title]>[] {
     return [...slots.values()].flatMap(slot => slot.tab === tab && slot.key === key && slot.mine ? slot.mine : [])

@@ -27,7 +27,7 @@ Some things on the page aren't part of one week:
 | Clicked | What happens | Goes live |
 |---|---|---|
 | Program entry | Edit in place | On publish |
-| Announcement | Edit in a panel with its dates ("Shows Dec 20 to Jan 3"), since it changes every week it appears in | On publish |
+| Announcement | Edit in a panel with its dates ("Shows Dec 20 to Jan 3"), since it changes every week it appears in. The panel also adds one, lists those not on this Sunday, and edits the sections. | On publish |
 | Contact, missionary | Opens Settings, with a note that it applies to every week | When saved |
 
 **Changing the week type** removes only entries nobody filled in, adds the missing ones, and keeps the rest for the editor to remove. If someone else filled in an entry before the removal saved, keep it. It never changes officers, since an empty name there can mean "nobody this week". A planned Sunday can become a fast Sunday without losing the plan.
@@ -73,7 +73,7 @@ Other people's changes appear within a minute.
 
 ## Settings
 
-`/<ward>/settings` ([mockup](mockups/settings.png)), for program editors: contacts, missionaries, usual chorister and accompanist, announcement sections, look and labels, who can edit, and the flyer.
+`/<ward>/settings` ([mockup](mockups/settings.png)), for program editors: contacts, missionaries, usual chorister and accompanist, look and labels, who can edit, and the flyer.
 
 **Flyer** ([mockup](mockups/flyer.png)): a page to print with the ward's name, the address of its program and a QR code. Search engines don't list the site, so members find it through this or a link from the bishopric. Make the QR code in the browser, never with an outside service.
 

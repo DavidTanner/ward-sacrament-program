@@ -17,7 +17,7 @@
   background: #fff;
 }
 
-.week-editor :is(button, select, input) {
+.week-editor :is(button, select, input, textarea) {
   box-sizing: border-box;
   min-height: 2.75rem;
   padding: 0 0.75rem;
@@ -107,10 +107,23 @@
   margin-top: 0.5rem;
 }
 
-.week-fields input,
+.week-fields :is(input, select, textarea),
 .week-add select {
   display: block;
   width: 100%;
+}
+
+.week-fields textarea {
+  padding: 0.5rem 0.75rem;
+}
+
+.week-fields output {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.week-fields [role="group"] + [role="group"] {
+  margin-top: 1.25rem;
 }
 
 .week-fields button {
