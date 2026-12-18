@@ -1,10 +1,11 @@
-// The page ward members open: /<ward>.
+// The page ward members open: /<country>/<state>/<ward>.
 import { stillToCome } from './announcements'
 import { addDays, todayIn, toSunday } from './dates'
 import { messagePage } from './message-page'
 import { readPublicCsv } from './public-codec'
 import { fetchPublicCsv, fetchPublicFileId } from './public-file'
 import { renderProgram, renderThisWeek } from './render'
+import { unitPage } from './routes'
 import type { PublicDocument } from './schema'
 
 /** The latest program, or else the copy from an earlier visit. It shows only once, so nothing moves while someone reads, until the day changes. */
@@ -18,7 +19,7 @@ export async function publicPage(slug: string): Promise<Node> {
     // Show the saved copy instead.
   }
   try {
-    const program = saved && await programPage(saved)
+    const program = saved && await programPage(saved, slug)
     if (program) {
       const page = document.createDocumentFragment()
       const note = document.createElement('p')
@@ -41,18 +42,28 @@ async function latestPage(slug: string, signal: AbortSignal): Promise<Node> {
   const data = readPublicCsv(csv)
   // Never reload automatically: if the new version isn't there yet, the page would keep reloading.
   if (data === 'newer') return messagePage('Please reload this page', 'This site was just updated, and this page is still the old version. If you still see this after reloading, try again in a few minutes.')
-  const program = data !== 'empty' && await programPage(data)
+  const program = data !== 'empty' && await programPage(data, slug)
   if (!program) return messagePage('No program yet', 'This ward hasn’t published a program yet. Please check again later.')
   save(slug, csv)
   return program
 }
 
-async function programPage(data: PublicDocument): Promise<HTMLElement | undefined> {
+async function programPage(data: PublicDocument, slug: string): Promise<HTMLElement | undefined> {
   const { timeZone } = data.ward
   const today = todayIn(timeZone, new Date())
   const page = choosePage(data.weeks, today)
   if (!page) return undefined
   const program = await ('thisWeek' in page ? renderThisWeek(data, page.thisWeek, today) : renderProgram(data, page.program, false, page.above))
+  // Here, not in the template, so the demo and the editor's preview don't link to a real ward.
+  const link = document.createElement('a')
+  link.href = unitPage(slug)
+  link.rel = 'noreferrer'
+  link.target = '_blank'
+  link.textContent = data.ward.name
+  const wardPage = document.createElement('p')
+  wardPage.className = 'ward-page'
+  wardPage.append(link)
+  program.querySelector('footer')?.prepend(wardPage)
   document.title = `${data.ward.name} - Sacrament Meeting Program`
   shownOn = { timeZone, today }
   return program

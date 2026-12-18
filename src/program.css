@@ -327,7 +327,7 @@ body {
 }
 
 /* A finger needs 44 px. */
-.program .credit a {
+.program :is(.credit, .ward-page) a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -449,7 +449,7 @@ body {
     line-height: inherit;
   }
 
-  .program :is(.contacts, .credit) a {
+  .program :is(.contacts, .credit, .ward-page) a {
     min-height: 0;
   }
 }

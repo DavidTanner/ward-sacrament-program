@@ -45,7 +45,7 @@ afterEach(() => {
   timeout.mockReset()
 })
 
-async function open(slug = 'maple-hollow') {
+async function open(slug = 'us/ut/maple-hollow-1st-ward') {
   document.title = ''
   document.body.replaceChildren(await publicPage(slug))
   const text = (selector: string) => document.querySelector(selector)?.textContent
@@ -88,8 +88,8 @@ test('a tab left open moves on when the day changes where the ward is', async ()
   vi.useFakeTimers({ now: new Date('2027-01-18T06:30Z'), toFake: ['Date', 'setInterval'] }) // Sunday night in Denver
   google = () => csv(sheet('Maple Hollow Ward', ['2027-01-24', '2027-01-17']))
   document.body.innerHTML = '<div id="app"></div>'
-  document.querySelector('#app')?.replaceChildren(await publicPage('maple-hollow'))
-  refreshOnNewDay('maple-hollow')
+  document.querySelector('#app')?.replaceChildren(await publicPage('us/ut/maple-hollow-1st-ward'))
+  refreshOnNewDay('us/ut/maple-hollow-1st-ward')
   const date = () => document.querySelector('.date')?.textContent
   document.dispatchEvent(new Event('visibilitychange'))
   expect(date()).toBe('January 17, 2027')
@@ -103,7 +103,15 @@ test('a tab left open moves on when the day changes where the ward is', async ()
 
 test('the program, with only the two documented requests', async () => {
   expect(await open()).toEqual(program('Maple Hollow Ward'))
-  expect(request.mock.calls.map(([url]) => url)).toEqual(['/wards/maple-hollow.json', googleUrl])
+  expect(request.mock.calls.map(([url]) => url)).toEqual(['/wards/us/ut/maple-hollow-1st-ward.json', googleUrl])
+})
+
+test('the footer links to the ward’s page on the Church’s site, in a new tab', async () => {
+  await open()
+  const link = document.querySelector<HTMLAnchorElement>('footer .ward-page a')
+  expect(link?.href).toBe('https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward')
+  expect(link?.textContent).toBe('Maple Hollow Ward')
+  expect([link?.target, link?.rel]).toEqual(['_blank', 'noreferrer'])
 })
 
 test.each([

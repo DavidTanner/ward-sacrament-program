@@ -1,9 +1,8 @@
 import * as v from 'valibot'
 import { expect, test } from 'vitest'
-import { matchRoute, Slug } from './routes'
+import { matchRoute, Slug, unitPage, UnitPageLink } from './routes'
 
-const slug = 'maple-hollow'
-const reserved = ['new', 'help', 'privacy', 'about', 'assets', 'wards', 'templates', 'request', 'demo', 'edit', 'settings', 'bishopric']
+const slug = 'us/ut/maple-hollow-1st-ward'
 
 test.each([
   ['/', { page: 'home' }],
@@ -16,10 +15,10 @@ test.each([
   ['/demo/bishopric', { page: 'demo', view: 'bishopric' }],
   ['/demo/conduct', { page: 'demo', view: 'conduct' }],
   ['/demo/sunday', { page: 'notFound' }],
-  ['/maple-hollow', { page: 'ward', slug }],
-  ['/maple-hollow/edit', { page: 'edit', slug, date: undefined }],
-  ['/maple-hollow/settings', { page: 'settings', slug }],
-  ['/maple-hollow/bishopric', { page: 'bishopric', slug, date: undefined }],
+  ['/us/ut/maple-hollow-1st-ward', { page: 'ward', slug }],
+  ['/us/ut/maple-hollow-1st-ward/edit', { page: 'edit', slug, date: undefined }],
+  ['/us/ut/maple-hollow-1st-ward/settings', { page: 'settings', slug }],
+  ['/us/ut/maple-hollow-1st-ward/bishopric', { page: 'bishopric', slug, date: undefined }],
 ])('%s, with a trailing slash or capitals too', (path, route) => {
   expect(matchRoute(path, '')).toEqual(route)
   expect(matchRoute(path.toUpperCase(), '')).toEqual(route)
@@ -27,38 +26,38 @@ test.each([
 })
 
 test.each([
-  '/maple-hollow/unknown',
-  '/maple-hollow/edit/more',
-  '/maple-hollow/help',
+  '/us/ut/maple-hollow-1st-ward/unknown',
+  '/us/ut/maple-hollow-1st-ward/edit/more',
+  '/us/ut/maple-hollow-1st-ward/help',
   '/privacy/more',
   '/demo/settings',
   '/demo/weekday/more',
   '/index.html',
   '//',
-  '//maple-hollow',
-  '/maple-hollow//',
-  '/maple-hollow//edit',
-  '/maple%20hollow',
-  '/maple%2Dhollow',
+  '/us/ut',
+  '/maple-hollow',
+  '/maple-hollow/edit',
+  '/usa/ut/maple-hollow-1st-ward',
+  '/us//maple-hollow-1st-ward',
+  '/us/ut/maple-hollow-1st-ward/x/edit',
+  '//us/ut/maple-hollow-1st-ward',
+  '/us/ut/maple-hollow-1st-ward//',
+  '/us/ut/maple-hollow-1st-ward//edit',
+  '/us/ut/maple%20hollow',
+  '/us/ut/maple%2Dhollow',
   '/%',
   '/%E0%A4%A',
-  '/maple-hollow/%65dit',
+  '/us/ut/maple-hollow-1st-ward/%65dit',
   '/constructor/constructor',
 ])('%s is not found', (path) => {
   expect(matchRoute(path, '')).toEqual({ page: 'notFound' })
 })
 
-test.each(reserved)('%s can\'t be a ward', (word) => {
-  expect(v.is(Slug, word)).toBe(false)
-  expect(matchRoute(`/${word}`, '').page).not.toBe('ward')
-  expect(matchRoute(`/${word}/edit`, '').page).not.toBe('edit')
-})
-
-test.each(['maple', 'maple-hollow-2', '2nd-ward', 'new-hope'])('%s can be a slug', (text) => {
+test.each(['us/ut/maple', 'us/ut/maple-hollow-2', 'ca/on/2nd-ward', 'us/ut/new', 'us/demo/edit'])('%s can be a slug', (text) => {
   expect(v.is(Slug, text)).toBe(true)
 })
 
-test.each(['', '-maple', 'maple-', 'maple--hollow', 'maple_hollow', 'maple hollow', 'Maple', 'érable', 'maple.json', 'maple/hollow', 'maple\n'])('%j can\'t be a slug', (text) => {
+test.each(['', 'maple-hollow', 'us/ut', 'us/ut/maple/hollow', 'usa/ut/maple', 'u/ut/maple', '1s/ut/maple', 'us/ut/-maple', 'us/ut/maple-', 'us/ut/maple--hollow', 'us/ut/maple_hollow', 'us/ut/maple hollow', 'US/ut/maple', 'us/ut/érable', 'us/ut/maple.json', 'us/ut/maple\n', '/us/ut/maple', 'us/ut/maple/'])('%j can\'t be a slug', (text) => {
   expect(v.is(Slug, text)).toBe(false)
 })
 
@@ -73,7 +72,37 @@ test.each([
   ['?date=%E0%A4%A', undefined],
   ['?date=', undefined],
 ])('the week for %s', (search, date) => {
-  expect(matchRoute('/maple-hollow/edit', search)).toEqual({ page: 'edit', slug, date })
-  expect(matchRoute('/maple-hollow/bishopric', search)).toEqual({ page: 'bishopric', slug, date })
-  expect(matchRoute('/maple-hollow', search)).toEqual({ page: 'ward', slug })
+  expect(matchRoute('/us/ut/maple-hollow-1st-ward/edit', search)).toEqual({ page: 'edit', slug, date })
+  expect(matchRoute('/us/ut/maple-hollow-1st-ward/bishopric', search)).toEqual({ page: 'bishopric', slug, date })
+  expect(matchRoute('/us/ut/maple-hollow-1st-ward', search)).toEqual({ page: 'ward', slug })
+})
+
+test.each([
+  'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org/es/units/us/ut/maple-hollow-1st-ward/',
+  '  https://local.churchofjesuschrist.org/pt-br/units/us/ut/maple-hollow-1st-ward ',
+])('the address from the ward\'s page link %j', (link) => {
+  expect(v.parse(UnitPageLink, link)).toBe(slug)
+  expect(unitPage(slug)).toBe('https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward')
+})
+
+test.each([
+  'local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward',
+  'http://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org.example.com/en/units/us/ut/maple-hollow-1st-ward',
+  'https://evil.example/local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward',
+  'https://user@local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org:8443/en/units/us/ut/maple-hollow-1st-ward',
+  'https://www.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org/en/units/us/ut',
+  'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward/meetings',
+  'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward?lang=eng',
+  'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward?',
+  'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward#top',
+  'https://local.churchofjesuschrist.org/en/units/us/ut/Maple-Hollow-1st-Ward',
+  'https://local.churchofjesuschrist.org/en/units/us/ut/maple%20hollow',
+  'https://local.churchofjesuschrist.org/en/units/us/ut/../maple-hollow-1st-ward',
+])('not a ward\'s page link: %j', (link) => {
+  expect(v.safeParse(UnitPageLink, link).issues?.map(({ message }) => message)).toEqual([expect.stringContaining('Paste the ward’s page link')])
 })

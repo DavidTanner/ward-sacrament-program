@@ -1,14 +1,15 @@
 // Creates a ward's three files. See "Adding a ward" in docs/google.md.
 import * as v from 'valibot'
 import { googleRequest } from './google'
-import { Slug } from './routes'
+import { UnitPageLink } from './routes'
 import { FORMAT_VERSION, Ward } from './schema'
 import { BISHOPRIC, PROGRAM, saveEntries } from './sheet-store'
 
 export const NewWard = v.object({
   ...Ward.entries,
   name: v.pipe(v.string(), v.trim(), v.nonEmpty('Enter the ward’s name')),
-  slug: Slug,
+  /** Typed as the link to the ward's page on the Church's site. */
+  slug: UnitPageLink,
   bishop: v.pipe(v.string(), v.trim(), v.email('Enter the bishop’s email address')),
 })
 export type NewWard = v.InferOutput<typeof NewWard>
@@ -43,7 +44,7 @@ export async function createWard({ slug, bishop, ...ward }: NewWard): Promise<st
   }
   // Otherwise a second ward with the same address would open the first ward's private files to its bishop.
   const other = [...people.values()].flat().find(({ type, role, emailAddress }) => type === 'user' && role !== 'owner' && !isSame(emailAddress, bishop))
-  if (other) throw new SetupError(`The files for “${slug}” are already shared with ${other.emailAddress ?? 'someone else'}. Choose another address, or remove that person in Google Drive first.`)
+  if (other) throw new SetupError(`The files for “${slug}” are already shared with ${other.emailAddress ?? 'someone else'}. Check the ward’s page link, or remove that person in Google Drive first.`)
 
   await addTabs(ids.program, [...Object.keys(PROGRAM), 'Images'])
   await addTabs(ids.bishopric, Object.keys(BISHOPRIC))
@@ -51,7 +52,7 @@ export async function createWard({ slug, bishop, ...ward }: NewWard): Promise<st
   const [saved] = await saveEntries(ids.program, PROGRAM, [{ tab: 'Config', key: 'ward', id: 'ward', loaded: 0, entry }])
   if (saved?.status === 'conflict') {
     const { name } = v.parse(v.object({ name: v.string() }), saved.current)
-    if (name !== ward.name) throw new SetupError(`The files for “${slug}” belong to “${name}”. Choose another address, or enter that name.`)
+    if (name !== ward.name) throw new SetupError(`The files for “${slug}” belong to “${name}”. Check the ward’s page link, or enter that name.`)
   }
 
   if (!people.get('public')?.some(({ type }) => type === 'anyone')) await share(ids.public, { type: 'anyone', role: 'reader' })

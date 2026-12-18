@@ -21,7 +21,7 @@ function findProblems(files: Record<string, string>): string[] {
     const path = file.replace('../', '')
     const slug = /^public\/wards\/([^]*)\.json$/.exec(path)?.[1]
     const problems = slug === undefined
-      ? ['Only ward files can be in this folder, named like maple-hollow.json']
+      ? ['Only ward files can be in this folder, named like us/ut/maple-hollow-1st-ward.json']
       : v.safeParse(Slug, slug).issues?.map(issue => `Wrong file name. ${issue.message}`) ?? []
 
     const ward = v.safeParse(WardFileText, text)
@@ -67,21 +67,24 @@ const good = '{"publicFileId": "made-up_ID"}\n'
 
 test('no wards, and good ones', () => {
   expect(findProblems({})).toEqual([])
-  expect(findProblems({ '../public/wards/maple-hollow.json': good, '../public/wards/cedar2.json': '{"publicFileId":"made-up_id"}' })).toEqual([])
+  expect(findProblems({ '../public/wards/us/ut/maple-hollow-1st-ward.json': good, '../public/wards/ca/on/cedar2.json': '{"publicFileId":"made-up_id"}' })).toEqual([])
 })
 
 test.each([
-  ['maple-hollow.txt', 'Only ward files'],
-  ['maple-hollow', 'Only ward files'],
-  ['maple-hollow.JSON', 'Only ward files'],
+  ['us/ut/maple-hollow.txt', 'Only ward files'],
+  ['us/ut/maple-hollow', 'Only ward files'],
+  ['us/ut/maple-hollow.JSON', 'Only ward files'],
   ['.DS_Store', 'Only ward files'],
-  ['Maple.json', 'Use lowercase'],
-  ['maple--hollow.json', 'Use lowercase'],
-  ['maple hollow.json', 'Use lowercase'],
-  ['maple\n.json', 'Use lowercase'],
-  ['.json', 'Use lowercase'],
-  ['utah/maple-hollow.json', 'Use lowercase'],
-  ['settings.json', 'The site uses this word itself'],
+  ['us/ut/.DS_Store', 'Only ward files'],
+  ['us/ut/Maple.json', 'Use a country'],
+  ['us/ut/maple--hollow.json', 'Use a country'],
+  ['us/ut/maple hollow.json', 'Use a country'],
+  ['us/ut/maple\n.json', 'Use a country'],
+  ['us/ut/.json', 'Use a country'],
+  ['maple-hollow.json', 'Use a country'],
+  ['ut/maple-hollow.json', 'Use a country'],
+  ['usa/ut/maple-hollow.json', 'Use a country'],
+  ['us/ut/maple/hollow.json', 'Use a country'],
 ])('a bad file name: %j', (name, problem) => {
   expect(findProblems({ [`../public/wards/${name}`]: good })).toEqual([expect.stringContaining(problem)])
 })
@@ -97,12 +100,12 @@ test.each([
   '{"publicFileId": "https://docs.google.com/spreadsheets/d/made-up_ID/edit"}',
   '{"publicFileId": "made-up_ID", "bishop": "bishop@example.com"}',
 ])('a file that must hold only an id: %j', (text) => {
-  expect(findProblems({ '../public/wards/maple-hollow.json': text })).toEqual([expect.stringContaining('public/wards/maple-hollow.json: The file must hold only')])
+  expect(findProblems({ '../public/wards/us/ut/maple-hollow-1st-ward.json': text })).toEqual([expect.stringContaining('public/wards/us/ut/maple-hollow-1st-ward.json: The file must hold only')])
 })
 
 test('two wards with the same Public file', () => {
-  expect(findProblems({ '../public/wards/cedar-grove.json': good, '../public/wards/maple-hollow.json': good }))
-    .toEqual(['public/wards/maple-hollow.json: Same Public file as public/wards/cedar-grove.json. Each ward has its own'])
+  expect(findProblems({ '../public/wards/us/ut/cedar-grove.json': good, '../public/wards/us/ut/maple-hollow-1st-ward.json': good }))
+    .toEqual(['public/wards/us/ut/maple-hollow-1st-ward.json: Same Public file as public/wards/us/ut/cedar-grove.json. Each ward has its own'])
 })
 
 const request = vi.fn<typeof fetch>()

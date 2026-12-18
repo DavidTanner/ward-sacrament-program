@@ -2,15 +2,33 @@ import * as v from 'valibot'
 import { toSunday } from './dates'
 import { PlainDate, Sunday } from './schema'
 
-const RESERVED = ['new', 'help', 'privacy', 'about', 'assets', 'wards', 'templates', 'request', 'demo', 'edit', 'settings', 'bishopric']
-
 const DEMO_VIEWS = ['weekday', 'edit', 'bishopric', 'conduct'] as const
 
-/** A ward's part of the address, such as `maple-hollow`. */
+const PART = '[a-z0-9]+(?:-[a-z0-9]+)*'
+const SLUG = new RegExp(`^[a-z]{2}/${PART}/${PART}$`)
+const UNITS = 'https://local.churchofjesuschrist.org/en/units/'
+
+/**
+ * A ward's part of the address, the same as on its page at local.churchofjesuschrist.org: country, state and name, such
+ * as `us/ut/maple-hollow-1st-ward`. With three parts it can't be any other page of the site.
+ */
+// shortcut: assumes every country's unit pages have a two-letter country and then two parts; widen it when a ward's page doesn't.
 export const Slug = v.pipe(
   v.string(),
-  v.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters and digits, with single hyphens between them'),
-  v.check(slug => !RESERVED.includes(slug), 'The site uses this word itself'),
+  v.regex(SLUG, 'Use a country, a state and a name, such as us/ut/maple-hollow-1st-ward: lowercase letters and digits, with single hyphens between them'),
+)
+
+/** The ward's page on the Church's site. */
+export function unitPage(slug: string): string {
+  return UNITS + slug
+}
+
+/** The slug in a link to the ward's page on the Church's site, in any language. Only that exact form, so nothing else can slip in. */
+export const UnitPageLink = v.pipe(
+  v.string(),
+  v.trim(),
+  v.transform(text => /^https:\/\/local\.churchofjesuschrist\.org\/[^/?#]+\/units\/([^?#]+?)\/?$/.exec(text)?.[1] ?? ''),
+  v.regex(SLUG, 'Paste the ward’s page link, such as https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward'),
 )
 
 // Checked again at the end, because the Sunday after 9999-12-31 has no plain date.
@@ -25,23 +43,26 @@ export type Route =
 
 /** Takes `location.pathname` and `location.search`. Nothing is decoded: no address of ours needs percent-encoding. */
 export function matchRoute(path: string, search: string): Route {
-  const [first, second, ...extra] = path.toLowerCase().replace(/\/$/, '').split('/').slice(1)
+  const parts = path.toLowerCase().replace(/\/$/, '').split('/').slice(1)
+  const [first, second, ...extra] = parts
   if (first === undefined) return { page: 'home' }
   if (second === undefined && (first === 'privacy' || first === 'help' || first === 'new')) return { page: first }
   if (first === 'demo' && extra.length === 0) {
     const view = second === undefined ? 'sunday' : DEMO_VIEWS.find(name => name === second)
     if (view) return { page: 'demo', view }
   }
-  if (extra.length > 0 || !v.is(Slug, first)) return { page: 'notFound' }
-  switch (second) {
+  const slug = parts.slice(0, 3).join('/')
+  const [view, ...more] = parts.slice(3)
+  if (more.length > 0 || !v.is(Slug, slug)) return { page: 'notFound' }
+  switch (view) {
     case undefined:
-      return { page: 'ward', slug: first }
+      return { page: 'ward', slug }
     case 'settings':
-      return { page: second, slug: first }
+      return { page: view, slug }
     case 'edit':
     case 'bishopric': {
       const date = v.safeParse(DateParameter, new URLSearchParams(search).get('date'))
-      return { page: second, slug: first, date: date.success ? date.output : undefined }
+      return { page: view, slug, date: date.success ? date.output : undefined }
     }
     default:
       return { page: 'notFound' }

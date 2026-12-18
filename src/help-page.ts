@@ -7,7 +7,7 @@ import { STATEMENT } from './statement-to-wards'
 type Block = string | string[] | { steps: string[] }
 
 const SECTIONS: [id: string, heading: string, ...Block[]][] = [
-  ['pages', 'Your ward’s pages', 'Each ward has its own address, such as sacrament.fyi/maple-hollow. Keep a bookmark to each page you use:', [
+  ['pages', 'Your ward’s pages', 'Each ward has its own address, the same as its page on local.churchofjesuschrist.org, such as sacrament.fyi/us/ut/maple-hollow-1st-ward. Below, your-ward stands for that whole part, such as us/ut/maple-hollow-1st-ward. Keep a bookmark to each page you use:', [
     'sacrament.fyi/your-ward is the public page, the program that members read.',
     'sacrament.fyi/your-ward/edit is the program editor.',
     'sacrament.fyi/your-ward/settings is Settings.',
