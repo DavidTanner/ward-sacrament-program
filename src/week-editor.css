@@ -17,6 +17,22 @@
   background: #fff;
 }
 
+/* Previous week, the Sunday and next week stay together, and wrap on a phone. */
+.week-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.week-picker[hidden] {
+  display: none;
+}
+
+.week-picker .field-error {
+  color: #a00;
+}
+
 .week-editor :is(button, select, input, textarea) {
   box-sizing: border-box;
   min-height: 2.75rem;

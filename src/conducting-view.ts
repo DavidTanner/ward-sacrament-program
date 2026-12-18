@@ -9,7 +9,7 @@ import { startingWeek } from './default-week'
 import { sortItems, toDocument, type Program } from './draft'
 import { Block, Script, type ConductingEntry, type WeekEntry } from './entries'
 import { chooseLabels, loadLanguage, type LabelKey } from './labels'
-import { button, element, sundaySelect } from './page-elements'
+import { button, element, weekPicker } from './page-elements'
 import { matchRoute } from './routes'
 import { scriptLibrary } from './script-library'
 import type { BISHOPRIC, Entry } from './sheet-store'
@@ -94,8 +94,10 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   const bar = element('div', 'week-bar')
   const page = element('div', 'conducting-page')
   view.append(bar, page)
-  const dates = sundaySelect([...program.Weeks.keys(), date], first, ward.language)
-  dates.value = date
+  const dates = weekPicker([...program.Weeks.keys(), date], first, ward.language, 12, (sunday) => {
+    changeWeek(sunday)
+  })
+  dates.show(date)
   const sets = document.createElement('select')
   const setLabel = element('label', '', 'Scripts ')
   setLabel.append(sets)
@@ -119,11 +121,8 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     history.pushState(null, '', toConduct.href)
     showAddress(date)
   })
-  bar.append(element('strong', '', ward.name), dates, setLabel, ...store ? [toLibrary, ...statistics ? [toStatistics] : [], toConduct, store.bar, ...undo?.buttons ?? []] : [])
+  bar.append(element('strong', '', ward.name), dates.picker, setLabel, ...store ? [toLibrary, ...statistics ? [toStatistics] : [], toConduct, store.bar, ...undo?.buttons ?? []] : [])
 
-  dates.addEventListener('change', () => {
-    changeWeek(dates.value)
-  })
   // Saved for the week. In the demo it only changes the view.
   sets.addEventListener('change', () => {
     if (store) edit('set', { ...conductingEntries().find(entry => entry.kind === 'set') ?? { id: 'set', v: 0, kind: 'set' }, set: sets.value })
@@ -159,7 +158,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   /** Conduct when the address has a step, Prepare when not. */
   function showAddress(sunday: string): void {
     date = sunday
-    dates.value = sunday
+    dates.show(sunday)
     open = undefined
     library = false
     counting = false
@@ -274,7 +273,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     if (sets.selectedIndex < 0) sets.value = ''
     toLibrary.setAttribute('aria-pressed', String(library))
     toStatistics.setAttribute('aria-pressed', String(counting))
-    dates.hidden = library || counting
+    dates.picker.hidden = library || counting
     setLabel.hidden = library || counting
     toConduct.href = conductAt.startsWith(`#${date}/`) ? conductAt : `#${date}/`
     const statement = store ? [element('p', 'conducting-statement', STATEMENT), element('p', 'conducting-statement', ON_DEVICE)] : []
