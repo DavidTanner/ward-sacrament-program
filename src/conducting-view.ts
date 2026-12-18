@@ -26,6 +26,8 @@ interface Editing {
   /** Reads a Sunday again from the Program file, as `loadWeek` does. */
   readProgram: (date: string) => Promise<Pick<Program, 'Weeks' | 'Config'>>
   date: string | undefined
+  /** When the files were read, earlier than now for the copy on the device. */
+  readAt: number
 }
 
 /** What can be added, in the order of docs/conducting.md. An added block's id starts from its kind. */
@@ -45,6 +47,9 @@ const NEW_BLOCKS: Block[] = [
 
 /** From docs/google.md#statement-to-wards. */
 const STATEMENT = 'Your ward’s files are stored in the Google account that runs this site. We won’t open or read them unless you ask for help. Routine backups copy them without anyone reading them. Because we could technically open them, please leave out sensitive details, such as why someone was released or declined.'
+
+/** From docs/conducting.md#without-internet. */
+const ON_DEVICE = 'So this page opens without internet, a copy of the coming weeks and the scripts stays on this device. Anyone who can unlock the device can read it, even after you’re removed from the ward’s files. “Remove from this device” deletes it.'
 
 /** How often others' changes are read while the tab is visible, as in the program editor. */
 const REFRESH = 60_000
@@ -77,7 +82,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   /** Shown instead of Prepare while conducting. */
   let conduct: Conduct | undefined
   /** When the Program file was last read. */
-  let readAt = Date.now()
+  let readAt = editing?.readAt ?? Date.now()
   /** The step left for Prepare, to come back to it. */
   let conductAt = ''
 
@@ -259,7 +264,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     dates.hidden = library
     setLabel.hidden = library
     toConduct.href = conductAt.startsWith(`#${date}/`) ? conductAt : `#${date}/`
-    const statement = store ? [element('p', 'conducting-statement', STATEMENT)] : []
+    const statement = store ? [element('p', 'conducting-statement', STATEMENT), element('p', 'conducting-statement', ON_DEVICE)] : []
     if (scripts && library) {
       page.replaceChildren(scripts.page, ...statement)
       scripts.draw()

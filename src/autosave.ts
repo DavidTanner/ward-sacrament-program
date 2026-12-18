@@ -32,13 +32,15 @@ interface Options<T extends Tabs> {
   title: (tab: string, entry: Entry) => string
   /** Entries changed other than by `edit`, so the page has to show them again. */
   onChange: () => void
+  /** After a save that went through. */
+  onSaved?: () => void
 }
 
-export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange }: Options<T>) {
+export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange, onSaved }: Options<T>) {
   const slots = new Map<string, Slot>()
   /** The default lists of weeks that aren't in the sheet yet. */
   const newWeeks = new Map<string, Entry[]>()
-  const prefix = `unsaved ${fileId} `
+  const prefix = unsavedPrefix(fileId)
   let timer: ReturnType<typeof setTimeout> | undefined
   let queue = Promise.resolve(true)
   let refreshing: Promise<boolean> | undefined
@@ -162,6 +164,7 @@ export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange
         show(result, true)
         return false
       }
+      onSaved?.()
       show(changedSlots().length > 0 ? 'Not saved yet' : 'Saved')
       return true
     }
@@ -299,6 +302,16 @@ export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange
       return []
     }
   }
+}
+
+/** Whether edits to the Sunday `date` in the file wait on this device, as `autosave` keeps them. */
+export function hasUnsaved(fileId: string, date: string): boolean {
+  const start = `${unsavedPrefix(fileId)}${JSON.stringify(['Weeks', date]).slice(0, -1)},`
+  return Object.keys(localStorage).some(name => name.startsWith(start))
+}
+
+function unsavedPrefix(fileId: string): string {
+  return `unsaved ${fileId} `
 }
 
 /** Also when a save got no reply and the editor has since put everything back: the sheet may hold that save. */

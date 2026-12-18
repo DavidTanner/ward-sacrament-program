@@ -265,3 +265,29 @@ test('opens in Conduct on the Sunday itself, keeps the step when the sign-in exp
   vi.mocked(loadWeek).mockReset()
   vi.useRealTimers()
 })
+
+test('with a connection that never answers, the copy on the device shows after 3 seconds, and "Remove from this device" deletes it', async () => {
+  await open()
+  click('Welcome')
+  type('President Ana Ruiz') // visiting leaders
+  saveNow() // hidden, so the copy has the edit
+  document.body.replaceChildren()
+  vi.useFakeTimers({ toFake: ['setTimeout'] })
+  vi.mocked(wardFiles).mockReturnValueOnce(new Promise(() => undefined))
+  document.body.append(bishopricPage('maple-hollow', SUNDAY))
+  await vi.advanceTimersByTimeAsync(2900)
+  expect(document.body.textContent).toContain('Loading…')
+  await vi.advanceTimersByTimeAsync(100)
+  vi.useRealTimers()
+  await vi.waitFor(() => {
+    expect(officers()).toEqual(['Bishop Daniel Hartwell', 'Sister Ada Lund', 'Brother Theo Vance'])
+  })
+  expect(steps()).toContain('Sustainings')
+  click('Welcome')
+  expect(document.querySelector<HTMLInputElement>('.week-fields input')?.value).toBe('President Ana Ruiz')
+  expect(document.body.textContent).toContain('Not ready to use without internet') // no service worker in tests
+
+  click('Remove from this device')
+  expect(localStorage.getItem('offline maple-hollow')).toBeNull()
+  expect(document.body.textContent).toContain('Removed from this device')
+})

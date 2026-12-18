@@ -93,11 +93,15 @@ For someone nervous, at a pulpit, holding a phone.
 
 The page must open and work with no connection and no sign-in.
 
-- A service worker, registered only for `/<ward>/bishopric`, keeps the app's files. It is a static file, not a server.
-- Every loaded week from today onward is copied to the device: program and blocks, plus the whole library, so a last-minute change of who conducts works too. Show that copy first, then refresh if online.
-- Connected but not working is as common as no connection. Use the copy after 3 seconds without an answer.
-- Show "Ready without internet, saved 8:42", or a clear warning if it isn't ready.
+- A service worker, registered only for `/<ward>/bishopric`, keeps the app's files. It is a static file, `dist/sw.js`, written after each build with that release's file names (`build-service-worker.ts`); there is no server.
+  - It keeps a release's page and all of its files together, and refuses a page that names a file it doesn't have, so a kept page never asks for a file that is gone.
+  - Online, pages come from the internet, so a new release shows at once. After 3 seconds without an answer, or with no connection, the kept release opens.
+  - A new release is kept in the background and replaces the old one as soon as it is complete. A page of the old release that then asks for a file that is gone reloads once, as after any release, and gets the new one. Each ward's page has its own, so a new release for one never takes files from another ward's open page.
+  - Only in a production build, never in development.
+- Every loaded week from today onward is copied to the device: program and blocks, plus the whole library, so a last-minute change of who conducts works too. Announcements and pictures aren't. Only what is in the sheet: a week nobody has saved yet starts from its usual blocks again. The copy is kept again after each save and whenever the page is hidden, so it has others' changes read since. Sign-in tokens are never kept.
+- Connected but not working is as common as no connection. Use the copy after 3 seconds without an answer, then take others' changes with the usual refresh.
+- Prepare shows "Ready without internet, saved 8:42" (the last read from Google, with the day if it wasn't today), or "Not ready to use without internet" while the files aren't kept yet or the browser can't keep them.
 - Edits made without internet wait on the device and go through the normal version check later.
-- **Delete each week's copy the first time the app opens after that Sunday**, unless it still has unsaved edits. "Remove from this device" deletes everything at once.
+- **Delete each week's copy the first time the app opens after that Sunday**, in the ward's timezone, unless it still has unsaved edits. "Remove from this device" deletes every ward's copy and the app's files at once, until the page is opened again. Edits that aren't saved yet stay until they are saved or discarded.
 - The copy can be read by anyone who can unlock the phone, and stays there after someone is removed from the ward's files. Say so on the page and in the privacy policy.
 - Safari can delete a site's stored data after seven days without a visit, so the help page says: open it on Sunday morning before leaving home.
