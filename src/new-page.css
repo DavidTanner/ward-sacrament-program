@@ -3,13 +3,13 @@
   margin-bottom: 1rem;
 }
 
-.new-ward :is(input, button) {
+.new-ward :is(input, select, button) {
   box-sizing: border-box;
   min-height: 2.75rem;
   font: inherit;
 }
 
-.new-ward input {
+.new-ward :is(input, select) {
   display: block;
   width: 100%;
   padding: 0 0.5rem;

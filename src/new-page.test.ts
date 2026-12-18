@@ -144,7 +144,7 @@ test('never shares one ward’s files with another ward’s bishop', async () =>
 })
 
 test('asks Google nothing if the details are wrong or the address is used', async () => {
-  expect(await submit({ name: ' ', slug: 'Maple Hollow', timeZone: 'Denver', bishop: 'bishop' })).toBe([
+  expect(await submit({ name: ' ', slug: 'Maple Hollow', timeZone: '', bishop: 'bishop' })).toBe([
     'Enter the ward’s name',
     'Use lowercase letters and digits, with single hyphens between them',
     'Unknown timezone',
