@@ -14,8 +14,8 @@ export interface Program {
 }
 
 /** Until the ward chooses its own in Settings. */
-const theme: Theme = { preset: 'classic', fonts: 'garamond', accent: '#2F5447', divider: 'flourish', rows: 'dots', coverShape: 'banner', announcements: 'sections' }
-const display: Display = { officers: OfficerRole.options, hymns: 'numberAndTitle', coverSubtitle: 'Sacrament Meeting' }
+export const defaultTheme: Theme = { preset: 'classic', fonts: 'garamond', accent: '#2F5447', divider: 'flourish', rows: 'dots', coverShape: 'banner', announcements: 'sections' }
+export const defaultDisplay: Display = { officers: OfficerRole.options, hymns: 'numberAndTitle', coverSubtitle: 'Sacrament Meeting' }
 
 export function config<Id extends ConfigEntry['id']>(program: Program, id: Id): Extract<ConfigEntry, { id: Id }> | undefined {
   return program.Config.get(id)?.[0] as Extract<ConfigEntry, { id: Id }> | undefined
@@ -29,7 +29,7 @@ export function toDocument(program: Program, date: string, entries: WeekEntry[])
     formatVersion: FORMAT_VERSION,
     ward: config(program, 'ward'),
     labels: config(program, 'labels')?.labels ?? {},
-    display: config(program, 'display') ?? display,
+    display: config(program, 'display') ?? defaultDisplay,
     contacts: config(program, 'contacts')?.contacts ?? [],
     missionaries: config(program, 'missionaries')?.missionaries ?? [],
     images: program.images,
@@ -39,7 +39,7 @@ export function toDocument(program: Program, date: string, entries: WeekEntry[])
       officers,
       items: sortItems(entries),
       sections: chooseAnnouncements([...program.Announcements.values()].flat(), config(program, 'sections')?.sections ?? [], date),
-      theme: config(program, 'theme') ?? theme,
+      theme: config(program, 'theme') ?? defaultTheme,
     }],
   })
 }

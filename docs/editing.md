@@ -75,6 +75,8 @@ Other people's changes appear within a minute.
 
 `/<ward>/settings` ([mockup](mockups/settings.png)), for program editors: contacts, missionaries, usual chorister and accompanist, look and labels, who can edit, and the flyer.
 
+The look, display options and labels show a live preview: the demo's made-up week with the ward's settings. An empty label box means the standard wording.
+
 **Flyer** ([mockup](mockups/flyer.png)): a page to print with the ward's name, the address of its program and a QR code. Search engines don't list the site, so members find it through this or a link from the bishopric. Make the QR code in the browser, never with an outside service.
 
 ## Statistics

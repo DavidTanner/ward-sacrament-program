@@ -21,9 +21,28 @@
   font: inherit;
 }
 
-.settings :is(input, select) {
+.settings :is(input, select):not([type="checkbox"]) {
   display: block;
   width: 100%;
+}
+
+.settings fieldset {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem 0;
+  border: 1px solid #d5dbd8;
+}
+
+.settings .check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.settings [type="checkbox"] {
+  width: 1.25rem;
+  min-height: 1.25rem;
+  margin: 0;
 }
 
 .settings output {
@@ -32,7 +51,7 @@
   white-space: pre-line;
 }
 
-.settings section {
+.settings > section {
   margin-top: 2rem;
 }
 
@@ -52,4 +71,46 @@
 
 .settings output:empty {
   margin: 0;
+}
+
+/* The preview is one column, as on a phone, and stays beside the settings on a laptop. */
+.settings-preview .program {
+  border: 1px solid #d5dbd8;
+}
+
+@media screen {
+  .settings-preview .program:has(> .rows + section) {
+    max-width: 40rem;
+    columns: auto;
+  }
+
+  .settings-preview .coverShape-banner img {
+    height: 13rem;
+  }
+
+  .settings-preview .program > .rows + section {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media screen and (min-width: 60rem) {
+  .message.settings {
+    max-width: 64rem;
+  }
+
+  .settings-look {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .settings-preview {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+  }
 }

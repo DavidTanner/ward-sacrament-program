@@ -7,7 +7,14 @@ vi.mock('./google', () => ({}))
 vi.mock('./ward-access', () => ({ wardFiles: () => Promise.resolve({ program: 'file' }), people: () => Promise.resolve(new Map()) }))
 vi.mock('./sheet-store', async original => ({
   ...await original<typeof import('./sheet-store')>(),
-  loadEntries: () => Promise.resolve({ Config: new Map([['contacts', [{
+  loadEntries: () => Promise.resolve({ Config: new Map<string, object[]>([['ward', [{
+    id: 'ward',
+    v: 1,
+    formatVersion: 1,
+    name: 'Maple Hollow Ward',
+    timeZone: 'America/Denver',
+    language: 'en',
+  }]], ['contacts', [{
     id: 'contacts',
     v: 1,
     contacts: [{ label: 'Bishopric', unit: '1234567', orgId: '00000000-0000-4000-8000-000000000001', later: 2 }],
@@ -50,4 +57,33 @@ test('a contact saves when its boxes are right, and keeps fields this app doesnâ
   press('Remove')
   expect(confirm).toHaveBeenCalledWith('Remove Bishopric? Undo canâ€™t bring it back.')
   expect(boxes()).toHaveLength(6)
+})
+
+test('a look setting saves with the defaults, and the preview shows it', async () => {
+  vi.mocked(saveEntries).mockClear()
+  document.body.replaceChildren(settingsPage('maple-hollow'))
+  const preview = () => document.querySelector('.settings-preview .program')
+  await vi.waitFor(() => {
+    expect(preview()).not.toBeNull()
+  })
+  const change = (name: string, value: string) => {
+    const box = [...document.querySelectorAll('#look label')].find(({ textContent }) => textContent.startsWith(name))?.querySelector('input, select')
+    if (!(box instanceof HTMLInputElement || box instanceof HTMLSelectElement)) throw new Error(`No ${name}`)
+    box.value = value
+    box.dispatchEvent(new Event('change'))
+  }
+
+  change('Divider', 'star')
+  await vi.waitFor(() => {
+    expect(preview()?.classList).toContain('divider-star')
+  })
+  await vi.waitFor(() => {
+    expect(saveEntries).toHaveBeenCalledOnce()
+  })
+  expect(vi.mocked(saveEntries).mock.calls[0]?.[2][0]?.entry).toMatchObject({ id: 'theme', fonts: 'garamond', divider: 'star' })
+
+  change('Opening Prayer', 'Invocation')
+  await vi.waitFor(() => {
+    expect(preview()?.textContent).toContain('Invocation')
+  })
 })

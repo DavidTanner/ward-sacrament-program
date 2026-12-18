@@ -1,20 +1,43 @@
 import * as v from 'valibot'
 import { autosave } from './autosave'
 import type { Role } from './create-ward'
+import { sampleProgram } from './demo/sample-program'
 import { directoryLink, readDirectoryLink } from './directory-link'
+import { defaultDisplay, defaultTheme, toDocument } from './draft'
 import { ConfigEntry } from './entries'
+import { chooseLabels, loadLanguage, type LabelKey } from './labels'
+import en from './languages/en'
 import { messagePage } from './message-page'
 import { button, element } from './page-elements'
-import type { Contact, Missionary } from './schema'
+import { renderProgram } from './render'
+import { OfficerRole, type Contact, type Display, type Missionary, type Theme } from './schema'
 import './settings-page.css'
 import { loadEntries, NewerFormatError } from './sheet-store'
 import { invite, people, remove, wardFiles, type WardFiles } from './ward-access'
 
 const Email = v.pipe(v.string(), v.trim(), v.email('Enter their email address'))
 const CONFIG = { Config: ConfigEntry }
-const NAMES: Record<string, string> = { contacts: 'Contacts', missionaries: 'Missionaries' }
+const NAMES: Record<string, string> = {
+  officers: 'Usual chorister and accompanist',
+  contacts: 'Contacts',
+  missionaries: 'Missionaries',
+  look: 'Look and wording',
+  theme: 'Look',
+  display: 'Display',
+  labels: 'Labels',
+}
 
-// shortcut: contacts, missionaries and who can edit, until todo 26 adds the look and wording.
+/** Each theme choice, with the names the editor sees. */
+const LOOK = {
+  fonts: ['Fonts', { garamond: 'EB Garamond and Source Serif', lora: 'Lora and Source Sans' }],
+  divider: ['Divider', { none: 'None', flourish: 'Flourish', star: 'Star' }],
+  rows: ['Rows', { dots: 'Dot leaders', columns: 'Two columns' }],
+  coverShape: ['Cover image', { banner: 'Banner', arch: 'Arch' }],
+  announcements: ['Announcements', { sections: 'Sections', centered: 'Centered', leadIn: 'Lead-in' }],
+} satisfies { [Key in 'fonts' | 'divider' | 'rows' | 'coverShape' | 'announcements']: [string, Record<Theme[Key], string>] }
+
+const HYMNS = { numberAndTitle: 'Number and title', number: 'Number only', title: 'Title only' } satisfies Record<Display['hymns'], string>
+
 export function settingsPage(slug: string): HTMLElement {
   const page = messagePage('Settings', 'Loading…')
   page.classList.add('settings')
@@ -26,21 +49,48 @@ export function settingsPage(slug: string): HTMLElement {
     const fileId = files.program
     const loaded = await loadEntries(fileId, CONFIG)
     const store = autosave({ fileId, tabs: CONFIG, loaded, title: (_tab, { id }) => NAMES[id] ?? id, onChange: draw })
-    const entry = <Id extends 'contacts' | 'missionaries'>(id: Id) => store.entries('Config', id)[0] as Extract<ConfigEntry, { id: Id }> | undefined
-    let shown = lists()
+    const entry = <Id extends ConfigEntry['id']>(id: Id) => store.entries('Config', id)[0] as Extract<ConfigEntry, { id: Id }> | undefined
+    const standard = chooseLabels({}, await loadLanguage(entry('ward')?.language ?? 'en'))
+    const preview = element('div', 'settings-preview')
+    let drawing = 0
+    let shown = parts()
     page.querySelector('p')?.replaceWith(store.bar)
     page.append(...shown, whoCanEdit(slug, files))
+    void showPreview()
     // The program editor links to a part, such as #contacts.
     document.getElementById(location.hash.slice(1))?.querySelector<HTMLElement>('input, button')?.focus()
 
     function draw(): void {
-      const next = lists()
-      for (const [index, list] of shown.entries()) list.replaceWith(next[index] ?? '')
+      const next = parts()
+      for (const [index, part] of shown.entries()) part.replaceWith(next[index] ?? '')
       shown = next
+      void showPreview()
     }
 
-    function lists(): HTMLElement[] {
+    /** Saves some fields of a Config entry, from the defaults if the ward has none yet. */
+    function change(id: 'officers' | 'theme' | 'display' | 'labels', fields: object): void {
+      const starting = { officers: {}, theme: defaultTheme, display: defaultDisplay, labels: { labels: {} } }[id]
+      store.edit('Config', id, id, { id, v: 0, ...starting, ...entry(id), ...fields } as ConfigEntry)
+      void store.save()
+      void showPreview()
+    }
+
+    /** The made-up week from the demo, with the ward's settings. */
+    async function showPreview(): Promise<void> {
+      const turn = ++drawing
+      const sample = sampleProgram()
+      const [[date, entries] = ['', []]] = sample.Weeks
+      const data = toDocument({ ...sample, Config: store.rows('Config') }, date, entries)
+      const [week] = data.weeks
+      if (!week) return
+      // shortcut: the sample's cover stands in for the ward's, so the cover choices show, until todo 30 loads the ward's images.
+      const program = await renderProgram(data, { ...week, theme: { ...week.theme, cover: sample.images[0]?.id } })
+      if (turn === drawing) preview.replaceChildren(element('h3', '', 'Preview'), element('p', '', 'A made-up week with your ward’s settings.'), program)
+    }
+
+    function parts(): HTMLElement[] {
       return [
+        officers(),
         listEditor({
           id: 'contacts',
           one: 'Contact',
@@ -55,6 +105,7 @@ export function settingsPage(slug: string): HTMLElement {
           save: (contacts: Contact[]) => {
             store.edit('Config', 'contacts', 'contacts', { ...entry('contacts') ?? { id: 'contacts', v: 0 }, contacts })
             void store.save()
+            void showPreview()
           },
         }),
         listEditor({
@@ -68,9 +119,80 @@ export function settingsPage(slug: string): HTMLElement {
           save: (missionaries: Missionary[]) => {
             store.edit('Config', 'missionaries', 'missionaries', { ...entry('missionaries') ?? { id: 'missionaries', v: 0 }, missionaries })
             void store.save()
+            void showPreview()
           },
         }),
+        look(),
       ]
+    }
+
+    function officers(): HTMLElement {
+      const section = part('officers', 'Used every week unless a week has its own name on the program. Published weeks keep the old name until they’re published again.')
+      for (const role of ['chorister', 'accompanist'] as const) {
+        // An empty box is no usual name, so the program editor lists it as missing.
+        section.append(textBox(standard[role], entry('officers')?.[role], (name) => {
+          change('officers', { [role]: name.trim() ? name : undefined })
+        }))
+      }
+      return section
+    }
+
+    function look(): HTMLElement {
+      const theme = { ...defaultTheme, ...entry('theme') }
+      const display = { ...defaultDisplay, ...entry('display') }
+      // shortcut: saving doesn't update the Public file until todo 27 (publish) rebuilds it.
+      const section = part('look', 'Changes go live as soon as they’re saved.')
+      const settings = element('div')
+
+      const accent = document.createElement('input')
+      accent.type = 'color'
+      accent.value = theme.accent
+      accent.addEventListener('change', () => {
+        change('theme', { accent: accent.value })
+      })
+      settings.append(label('Accent color', accent), ...Object.entries(LOOK).map(([key, [name, choices]]) => choose(name, choices, theme[key as keyof typeof LOOK], (value) => {
+        change('theme', { [key]: value })
+      })))
+
+      const officers = element('fieldset')
+      officers.append(element('legend', '', 'Officers on the program'), ...OfficerRole.options.map((role) => {
+        const box = document.createElement('input')
+        box.type = 'checkbox'
+        box.checked = display.officers.includes(role)
+        box.addEventListener('change', () => {
+          const boxes = [...officers.querySelectorAll('input')]
+          change('display', { officers: OfficerRole.options.filter((_, index) => boxes[index]?.checked) })
+        })
+        const created = element('label', 'check', standard[role])
+        created.prepend(box)
+        return created
+      }))
+      const text = (field: 'emptyPrayer' | 'coverSubtitle' | 'coverCaption', name: string, note?: string) => textBox(name, display[field], (value) => {
+        change('display', { [field]: value.trim() ? value : undefined })
+      }, note)
+      settings.append(
+        officers,
+        choose('Hymns', HYMNS, display.hymns, (hymns) => {
+          change('display', { hymns })
+        }),
+        text('emptyPrayer', 'A prayer with no name shows'),
+        text('coverSubtitle', 'Cover subtitle'),
+        text('coverCaption', 'Cover caption', 'Shows only with a cover image.'),
+      )
+
+      settings.append(element('h3', '', 'Labels'), element('p', '', 'Your own wording for any label. Leave a box empty for the standard one.'))
+      for (const key of Object.keys(en) as LabelKey[]) {
+        if (key === 'notOfficial') continue // the site's own notice
+        settings.append(textBox(standard[key], entry('labels')?.labels[key], (value) => {
+          const labels = Object.entries({ ...entry('labels')?.labels, [key]: value }).filter(([, each]) => each.trim())
+          change('labels', { labels: Object.fromEntries(labels) })
+        }))
+      }
+
+      const columns = element('div', 'settings-look')
+      columns.append(settings, preview)
+      section.append(columns)
+      return section
     }
   }).catch((error: unknown) => {
     console.error(error)
@@ -102,11 +224,10 @@ interface List<T extends object> {
  */
 function listEditor<T extends object>({ id, one, boxes, rows: start, read, save }: List<T>): HTMLElement {
   let rows = start
-  const section = element('section')
-  section.id = id
-  const list = element('div')
   // shortcut: saving doesn't update the Public file until todo 27 (publish) rebuilds it.
-  section.append(element('h2', '', NAMES[id] ?? id), element('p', '', 'Shown on every week’s program. Changes go live as soon as they’re saved.'), list)
+  const section = part(id, 'Shown on every week’s program. Changes go live as soon as they’re saved.')
+  const list = element('div')
+  section.append(list)
   list.addEventListener('change', commit)
   draw()
   return section
@@ -241,4 +362,34 @@ function label(text: string, control: HTMLElement): HTMLElement {
   const created = element('label', '', text)
   created.append(control)
   return created
+}
+
+/** A part of the page, such as #contacts, with its heading and a note. */
+function part(id: string, note: string): HTMLElement {
+  const section = element('section')
+  section.id = id
+  section.append(element('h2', '', NAMES[id] ?? id), element('p', '', note))
+  return section
+}
+
+/** Saves when the editor leaves the box, because settings go live. */
+function textBox(text: string, value: string | undefined, save: (value: string) => void, note?: string): HTMLElement {
+  const box = document.createElement('input')
+  box.value = value ?? ''
+  box.addEventListener('change', () => {
+    save(box.value)
+  })
+  const created = label(text, box)
+  if (note) created.append(element('small', '', note))
+  return created
+}
+
+function choose(text: string, choices: Record<string, string>, value: string, save: (value: string) => void): HTMLElement {
+  const select = document.createElement('select')
+  for (const [key, name] of Object.entries(choices)) select.add(new Option(name, key))
+  select.value = value
+  select.addEventListener('change', () => {
+    save(select.value)
+  })
+  return label(text, select)
 }
