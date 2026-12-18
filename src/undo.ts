@@ -7,14 +7,17 @@ import type { Entry } from './sheet-store'
 /** What the editor saves through, such as autosave. */
 interface Store {
   entries(tab: string, key: string): Entry[]
-  edit(tab: string, key: string, id: string, entry: Entry | null): void
+  edit(tab: string, key: string, id: string, entry: Entry | null, givesWay?: boolean): void
 }
 
-/** One field edit, add, remove or move. `null` is no entry. `box` is where the editor was typing. */
-export interface Step { tab: string, key: string, id: string, before: Entry | null, after: Entry | null, box: Element | null }
+/** One entry's part of a step. `null` is no entry. With `givesWay`, a removal keeps what someone else put there since. */
+interface Change { tab: string, key: string, id: string, before: Entry | null, after: Entry | null, givesWay: boolean }
 
-/** Settings aren't covered, so only the program editor uses this. `onChange` shows the step's entry again. */
-export function undoSteps(store: Store, title: (tab: string, entry: Entry) => string, onChange: (step: Step) => Promise<void>) {
+/** One field edit, add, remove, move or week type change. `box` is where the editor was typing. */
+export interface Step { changes: [Change, ...Change[]], box: Element | null }
+
+/** Settings aren't covered, so only the program editor uses this. `onChange` shows the step's entries again. */
+export function undoSteps(store: Store, title: (tab: string, entry: Entry) => string, onChange: (change: Change) => Promise<void>) {
   const done: Step[] = []
   const undone: Step[] = []
   const undo = button('Undo', () => void go(true))
@@ -31,42 +34,62 @@ export function undoSteps(store: Store, title: (tab: string, entry: Entry) => st
     void go(key === 'z' && !event.shiftKey)
   })
 
-  return { buttons: [undo, redo, status], edit }
+  return { buttons: [undo, redo, status], edit, editAll }
 
   /** Changes an entry, and keeps the step. Typing in one box is one step. */
   function edit(tab: string, key: string, id: string, entry: Entry | null): void {
     const box = document.activeElement
     const top = done.at(-1)
+    // Only a single edit has a box, so a step typed in has one change.
+    const typed = top?.changes[0]
     const typing = box instanceof HTMLInputElement || box instanceof HTMLTextAreaElement
-    if (typing && top?.box === box && top.tab === tab && top.key === key && top.id === id) {
-      top.after = entry
-      if (isSame(top.before, entry)) done.pop()
+    if (typing && top?.box === box && typed?.tab === tab && typed.key === key && typed.id === id) {
+      typed.after = entry
+      if (isSame(typed.before, entry)) done.pop()
     }
     else {
       const before = now(tab, key, id)
-      if (!isSame(before, entry)) done.push({ tab, key, id, before, after: entry, box })
+      if (!isSame(before, entry)) done.push({ changes: [{ tab, key, id, before, after: entry, givesWay: false }], box })
     }
     undone.length = 0
     enable()
     store.edit(tab, key, id, entry)
   }
 
+  /** Changes several entries of one row as one step, for a week type change. Its removals give way to anyone who filled the entry in since. */
+  function editAll(tab: string, key: string, entries: [id: string, entry: Entry | null][]): void {
+    const [first, ...rest] = entries
+      .map(([id, entry]) => ({ tab, key, id, before: now(tab, key, id), after: entry, givesWay: true }))
+      .filter(({ before, after }) => !isSame(before, after))
+    if (!first) return
+    done.push({ changes: [first, ...rest], box: null })
+    undone.length = 0
+    enable()
+    for (const { id, after } of [first, ...rest]) store.edit(tab, key, id, after, true)
+  }
+
   async function go(back: boolean): Promise<void> {
     const [from, to] = back ? [done, undone] : [undone, done]
     const step = from.pop()
     if (!step) return
-    const { tab, key, id } = step
-    const [was, is] = back ? [step.before, step.after] : [step.after, step.before]
     // Anything changed since, such as by someone else, is kept or asked about, as when saving.
-    const versions = { loaded: is, current: now(tab, key, id), mine: was }
-    const entry = was ?? is
-    const name = entry ? title(tab, entry) : ''
-    const [picks] = await askConflicts([{ title: name, versions }])
-    store.edit(tab, key, id, mergeEntry(versions, picks).entry)
+    const conflicts = step.changes.map((change) => {
+      const { tab, key, id, before, after, givesWay } = change
+      const [was, is] = back ? [before, after] : [after, before]
+      const current = now(tab, key, id)
+      const entry = was ?? is
+      // A type change doesn't add or remove an entry that someone else changed since.
+      const mine = givesWay && (!was || !is) && !isSame(current, is) ? current : was
+      return { change, title: entry ? title(tab, entry) : '', versions: { loaded: is, current, mine } }
+    })
+    const picks = await askConflicts(conflicts)
+    for (const [index, { change: { tab, key, id, givesWay }, versions }] of conflicts.entries()) {
+      store.edit(tab, key, id, mergeEntry(versions, picks[index]).entry, givesWay)
+    }
     to.push(step)
     enable()
-    status.textContent = `${back ? 'Undid' : 'Redid'} ${name}`
-    await onChange(step)
+    status.textContent = `${back ? 'Undid' : 'Redid'} ${conflicts[0]?.title ?? ''}`
+    await onChange(step.changes[0])
     // The button or box that had the keyboard may have been drawn again.
     if (document.activeElement === document.body) (back ? undo : redo).focus()
   }

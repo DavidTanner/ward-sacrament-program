@@ -30,7 +30,7 @@ Some things on the page aren't part of one week:
 | Announcement | Edit in a panel with its dates ("Shows Dec 20 to Jan 3"), since it changes every week it appears in. The panel also adds one, lists those not on this Sunday, and edits the sections. | On publish |
 | Contact, missionary | Opens Settings at that list (`#contacts`, `#missionaries`), with a note that it applies to every week | When saved |
 
-**Changing the week type** removes only entries nobody filled in, adds the missing ones, and keeps the rest for the editor to remove. If someone else filled in an entry before the removal saved, keep it. It never changes officers, since an empty name there can mean "nobody this week". A planned Sunday can become a fast Sunday without losing the plan.
+**Changing the week type**, beside the week, removes only entries nobody filled in, adds the missing ones, and keeps the rest for the editor to remove. If someone else filled in an entry before the removal saved, keep it without asking; Undo and Redo of the change do the same. It never changes officers, since an empty name there can mean "nobody this week". A planned Sunday can become a fast Sunday without losing the plan. Choosing "No meeting" opens its reason: General Conference, Stake Conference, or the ward's own words.
 
 ## Saving
 

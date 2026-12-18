@@ -19,6 +19,8 @@ interface Slot extends Place {
   sent: (Entry | null)[]
   /** The highest version seen. The page may pass an older copy, and using a version twice would hide a conflict. */
   highest: number
+  /** A removal that keeps what someone else put there since, as a week type change needs. */
+  givesWay: boolean
 }
 
 interface Options<T extends Tabs> {
@@ -82,10 +84,11 @@ export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange
     for (const entry of list) addSlot({ tab: 'Weeks', key: date, id: entry.id }, entry)
   }
 
-  /** Adds, changes or, with `null`, removes an entry. */
-  function edit<Title extends keyof T & string>(tab: Title, key: string, id: string, entry: v.InferInput<T[Title]> | null): void {
+  /** Adds, changes or, with `null`, removes an entry. With `givesWay`, a removal keeps what someone else put there since. */
+  function edit<Title extends keyof T & string>(tab: Title, key: string, id: string, entry: v.InferInput<T[Title]> | null, givesWay = false): void {
     const slot = slots.get(slotKey({ tab, key, id })) ?? addSlot({ tab, key, id }, null)
     slot.mine = entry && { ...entry, v: Math.max(entry.v, slot.highest) }
+    slot.givesWay = givesWay
     keepOnDevice(slot)
     saveSoon()
   }
@@ -198,7 +201,10 @@ export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange
         message = `Not saved: “${titleOf(slot)}” is too long`
       }
       else {
-        conflicts.push({ slot, title: titleOf(slot), versions: { ...slot, current: result.current ?? null } })
+        const current = result.current ?? null
+        // shortcut: an edit kept on the device forgets this, so it asks instead; keep it there too if that comes up.
+        if (slot.givesWay && !slot.mine) slot.mine = current
+        conflicts.push({ slot, title: titleOf(slot), versions: { ...slot, current } })
       }
     }
     if (conflicts.length === 0) return message
@@ -222,7 +228,7 @@ export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange
   }
 
   function addSlot({ tab, key, id }: Place, entry: Entry | null): Slot {
-    const slot = { tab, key, id, loaded: entry, mine: entry, sent: [], highest: entry?.v ?? 0 }
+    const slot = { tab, key, id, loaded: entry, mine: entry, sent: [], highest: entry?.v ?? 0, givesWay: false }
     slots.set(slotKey(slot), slot)
     return slot
   }

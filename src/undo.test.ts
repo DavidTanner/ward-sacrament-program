@@ -112,3 +112,22 @@ test('keeps a field someone else changed since, or asks before replacing it', as
   expect(asked && mergeEntry(asked.versions).ask).toEqual(['name'])
   expect(sheet.get('speaker1')).toMatchObject({ name: 'Theo Park' })
 })
+
+test('a type change is one step, and its removal keeps what someone else filled in meanwhile', async () => {
+  sheet.set('speaker2', speaker('speaker2', 2, '', { order: 9 }))
+  const { steps, undo } = open()
+  steps.editAll('Weeks', SUNDAY, [['speaker1', speaker('speaker1', 4, 'Miles Anders', { order: 8 })], ['speaker2', null]])
+  sheet.set('speaker2', speaker('speaker2', 3, 'Theo Park', { order: 9 })) // someone else, before the save
+  await pause()
+  const [[asked] = []] = vi.mocked(askConflicts).mock.lastCall ?? []
+  expect(asked && mergeEntry(asked.versions).ask).toEqual([]) // not asked
+  expect(sheet.get('speaker2')).toMatchObject({ name: 'Theo Park' })
+  expect(sheet.get('speaker1')).toMatchObject({ order: 8 })
+
+  undo?.click()
+  await pause()
+  expect(sheet.get('speaker1')).toMatchObject({ order: 7 })
+  expect(sheet.get('speaker2')).toMatchObject({ name: 'Theo Park' })
+  expect(vi.mocked(askConflicts).mock.lastCall?.[0].every(({ versions }) => mergeEntry(versions).ask.length === 0)).toBe(true)
+  expect(undo?.getAttribute('aria-disabled')).toBe('true')
+})

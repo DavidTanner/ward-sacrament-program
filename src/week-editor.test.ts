@@ -437,3 +437,55 @@ test('shows others\' changes, but not under the editor\'s hands', async () => {
   })
   expect(document.activeElement).toBe(field(editor, 'speaker1'))
 })
+
+test('a regular Sunday becomes a fast Sunday, keeping what was entered, and one Undo puts it back', async () => {
+  const { editor, week } = await openToEdit(undefined, ({ Weeks }) => {
+    const entries = (Weeks.get('2027-01-17') ?? []).map(entry => entry.id === 'youthSpeaker' && entry.kind === 'speaker' ? { ...entry, name: ' ' } : entry)
+    Weeks.set('2027-01-17', [...entries, { id: 'chorister', v: 1, kind: 'officer', name: '' }])
+  })
+  const kind = editor.querySelector<HTMLSelectElement>('[aria-label="Kind of Sunday"]') ?? expect.fail('no kind')
+  const before = week()
+  kind.focus()
+  kind.value = 'fast'
+  kind.dispatchEvent(new Event('change'))
+  await vi.waitFor(() => {
+    expect(programText(editor)).toContain('Testimonies')
+  })
+  const ids = week().map(({ id }) => id)
+  expect(ids).not.toContain('youthSpeaker') // nobody filled it in
+  expect(ids).toEqual(expect.arrayContaining(['speaker1', 'speaker2', 'musicalNumber', 'k3f', 'testimonies']))
+  expect(week().find(({ id }) => id === 'chorister')).toMatchObject({ name: '' }) // still nobody
+  expect(week().find(({ id }) => id === 'week')).toMatchObject({ type: 'fast' })
+  expect(document.activeElement).toBe(kind)
+
+  button(editor, 'Undo')?.click()
+  await vi.waitFor(() => {
+    expect(kind.value).toBe('regular')
+  })
+  expect(week()).toEqual(before)
+})
+
+test('no meeting asks for a reason, which can be the ward\'s own words', async () => {
+  const { editor, week } = await openToEdit()
+  const kind = editor.querySelector<HTMLSelectElement>('[aria-label="Kind of Sunday"]') ?? expect.fail('no kind')
+  kind.value = 'noMeeting'
+  kind.dispatchEvent(new Event('change'))
+  const reason = () => editor.querySelector<HTMLSelectElement>('.week-panel select')
+  await vi.waitFor(() => {
+    expect(reason()?.value).toBe('')
+  })
+  expect(programText(editor)).toContain('Add reason')
+  const choice = reason() ?? expect.fail('no reason')
+  choice.value = 'other'
+  choice.dispatchEvent(new Event('change'))
+  await vi.waitFor(() => {
+    expect(boxes(editor)).toHaveLength(1)
+  })
+  type(boxes(editor)[0], 'Roads closed by snow')
+  press(boxes(editor)[0], 'Enter')
+  await vi.waitFor(() => {
+    expect(programText(editor)).toContain('Roads closed by snow')
+  })
+  expect(week().find(({ id }) => id === 'week')).toMatchObject({ type: 'noMeeting', reason: 'other', reasonText: 'Roads closed by snow' })
+  expect(week().map(({ id }) => id)).toContain('speaker1') // filled in, so kept for when the meeting is back
+})
