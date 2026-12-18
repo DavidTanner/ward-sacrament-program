@@ -13,6 +13,7 @@ import { renderProgram } from './render'
 import { matchRoute } from './routes'
 import { OfficerRole, Snapshot, type Item } from './schema'
 import type { Entry, PROGRAM } from './sheet-store'
+import { undoSteps } from './undo'
 import './week-editor.css'
 
 /** Starts saving the editor's changes. The page makes it, because the page knows the file. */
@@ -47,6 +48,9 @@ const NEW_ITEMS: Item[] = [
   { id: 'custom', kind: 'custom', label: '', text: '' },
 ]
 
+/** What the editor knows entries other than items and officers as. */
+const NAMES: Partial<Record<string, string>> = { week: 'The week', sections: 'Announcement sections' }
+
 const TYPES = { regular: 'Regular Sunday', fast: 'Fast Sunday', wardConference: 'Ward conference', primary: 'Primary presentation', noMeeting: 'No meeting' }
 
 /** Publishes a saved week. Gives what was published, or why it wasn't. */
@@ -59,7 +63,12 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   const { ward, labels: own } = toDocument(program, date, startingWeek(date))
   const labels = chooseLabels(own, await loadLanguage(ward.language))
   const titleOf = (item: Item) => itemTitle(item, labels) || 'Other'
-  const store = editing?.save((_tab, entry) => v.is(ItemEntry, entry) ? titleOf(entry) : (labels as Record<string, string>)[entry.id] ?? entry.id, () => void draw())
+  const nameOf = (tab: string, entry: Entry) => v.is(ItemEntry, entry)
+    ? titleOf(entry)
+    : tab === 'Announcements' ? 'Announcement' : NAMES[entry.id] ?? (labels as Record<string, string>)[entry.id] ?? entry.id
+  const store = editing?.save(nameOf, () => void draw())
+  // Undo in another week shows that week.
+  const undo = store && undoSteps(store, nameOf, ({ tab, key }) => tab === 'Weeks' && key !== date ? changeWeek(key) : draw())
   let open: string | undefined
   /** The opened entry as it was, for Escape, and whether it changed since. `null` is an officer the week had no entry for. */
   let original: WeekEntry | null = null
@@ -79,13 +88,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
 
   const dates = sundaySelect([...program.Weeks.keys(), date], first, ward.language, 53)
   dates.value = date
-  dates.addEventListener('change', () => {
-    if (store) {
-      void store.save()
-      history.pushState(null, '', `?date=${dates.value}`)
-    }
-    void showWeek(dates.value)
-  })
+  dates.addEventListener('change', () => void changeWeek(dates.value))
   if (store) {
     window.addEventListener('popstate', () => {
       const route = matchRoute(location.pathname, location.search)
@@ -111,7 +114,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   const publishing = element('output')
   /** Not `disabled` while publishing, which would take the keyboard focus away. */
   let busy = false
-  bar.append(element('strong', '', ward.name), dates, type, ...store ? [look] : [], preview, ...store ? [store.bar, publishing, button('Publish', () => void publishWeek())] : [])
+  bar.append(element('strong', '', ward.name), dates, type, ...store ? [look] : [], preview, ...store ? [store.bar, ...undo?.buttons ?? [], publishing, button('Publish', () => void publishWeek())] : [])
   const addAnnouncement = button('Add announcement', () => {
     const id = crypto.randomUUID()
     editAnnouncement(id, { id, v: 0, section: sections()[0]?.id ?? '', text: '', from: date, until: thisWeekOnly(date) })
@@ -120,6 +123,14 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
 
   await draw()
   return editor
+
+  function changeWeek(sunday: string): Promise<void> {
+    if (store) {
+      void store.save()
+      history.pushState(null, '', `?date=${sunday}`)
+    }
+    return showWeek(sunday)
+  }
 
   function showWeek(sunday: string): Promise<void> {
     date = sunday
@@ -145,7 +156,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
 
   function edit(id: string, entry: WeekEntry | null): void {
     touched = true
-    store?.edit('Weeks', date, id, entry)
+    undo?.edit('Weeks', date, id, entry)
   }
 
   /** The program with the edits to announcements and sections. */
@@ -159,7 +170,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
 
   function editAnnouncement(id: string, entry: Announcement | null): void {
     touched = true
-    store?.edit('Announcements', id, id, entry)
+    undo?.edit('Announcements', id, id, entry)
   }
 
   async function draw(): Promise<void> {
@@ -265,9 +276,10 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     }
     if (open === 'sections') {
       const entry = config(live(), 'sections') ?? { id: 'sections', v: 0, sections: [] } // the version is set when it is saved
-      fields.append(sectionFields(entry.sections, store && ((list) => {
+      fields.append(sectionFields(entry.sections, store && ((sections) => {
         touched = true
-        store.edit('Config', 'sections', 'sections', { ...entry, sections: list })
+        const changed = { ...entry, sections }
+        undo?.edit('Config', 'sections', 'sections', changed)
       })))
     }
     const title = item ? titleOf(item) : role ? labels[role] : announcement ? 'Announcement' : open === 'sections' && 'Announcement sections'
@@ -379,9 +391,9 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
       const announcement = live().Announcements.get(id ?? '')?.[0] ?? null
       const list = config(live(), 'sections') ?? null
       putBack = announcement && id
-        ? () => store?.edit('Announcements', id, id, announcement)
+        ? () => undo?.edit('Announcements', id, id, announcement)
         : id === 'sections'
-          ? () => store?.edit('Config', 'sections', 'sections', list)
+          ? () => undo?.edit('Config', 'sections', 'sections', list)
           : () => { edit(id ?? '', original) }
       touched = false
     }

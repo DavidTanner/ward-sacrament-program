@@ -13,6 +13,7 @@ The editor at `/<ward>/edit` loads the Program file and saves with autosave. Tes
 - Publish a week: the public page shows it, and an edit after that shows "Changed since published" and stays off the public page. Change a contact and the accent color in Settings: the public page shows them without publishing.
 - In Settings, upload a large phone photo as the cover, from a phone and from a laptop, and a building map as the extra page. The Images tab holds each in a few cells, near 100 KB. The public page shows both, on a phone, a laptop and printed.
 - In Settings, use a Media Library picture by link as the cover, with its page and credit, then publish: the public page shows it and its credit, which opens the picture's page. Printed, the credit shows without its address.
+- Undo and Redo, with the buttons, with Ctrl/Cmd+Z outside a box, and on a phone: an edit, an added, moved and removed item, and an announcement. Ctrl/Cmd+Z while typing in a box undoes only the typing. In a second tab, change a name, then undo the same name in the first: it asks which to keep.
 - Publish about eight weeks ahead, so the Public file needs more than its 1,000 rows: the public page still loads.
 
 Done when: all of these work, or new tasks exist for what doesn't.
