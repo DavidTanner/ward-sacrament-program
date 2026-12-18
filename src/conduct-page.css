@@ -10,9 +10,31 @@
   touch-action: manipulation; /* two quick taps would zoom in */
 }
 
-.conduct-place {
-  margin: 0 0 0.75rem;
+.conduct-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
   color: #4a5550;
+}
+
+.conduct-top p {
+  margin: 0;
+}
+
+/* Conduct never asks to sign in: updates wait, and "Not updated since" shows. Prepare asks. */
+body:has(.conduct) .sign-in {
+  display: none;
+}
+
+.conduct-note {
+  margin: 0;
+  color: #2f5447;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 /* Leaves the step before it in view. */

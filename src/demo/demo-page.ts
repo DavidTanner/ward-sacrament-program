@@ -57,7 +57,7 @@ async function showView(view: View): Promise<Node> {
     }
     case 'conduct': {
       const { conductPage } = await import('../conduct-page')
-      return conductPage(sampleProgram(), sampleBishopric(), week.date, views.bishopric.path)
+      return (await conductPage({ program: sampleProgram(), bishopric: sampleBishopric() }, week.date, views.bishopric.path)).page
     }
   }
 }

@@ -8,6 +8,7 @@ import { BISHOPRIC, loadEntries, loadWeek, saveEntries, type Change, type Entry 
 import { wardFiles } from './ward-access'
 
 const SUNDAY = '2027-01-17'
+Element.prototype.scrollIntoView = vi.fn() // not in jsdom
 
 vi.mock('./google', () => ({})) // any request that isn't faked here fails
 vi.mock('./ward-access', () => ({ wardFiles: vi.fn(() => Promise.resolve({ program: 'program', public: 'public', bishopric: 'bishopric' })) }))
@@ -29,6 +30,7 @@ function program(chorister = 'Sister Ada Lund') {
 }
 
 afterEach(() => {
+  history.replaceState(null, '', '/')
   document.body.replaceChildren()
   localStorage.clear()
   vi.mocked(saveEntries).mockClear()
@@ -136,4 +138,30 @@ test('a block is added, filled in from the keyboard, moved and removed, and save
     expect([file, tabs]).toEqual(['bishopric', BISHOPRIC])
     expect(changes.every(({ tab }) => tab === 'Weeks')).toBe(true)
   }
+})
+
+test('opens in Conduct on the Sunday itself, keeps the step when the sign-in expires, and switches to Prepare and back', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval'], now: new Date('2027-01-17T17:00:00Z') })
+  vi.mocked(loadWeek).mockReturnValue(new Promise(() => undefined)) // waits for a sign-in that expired
+  document.body.append(bishopricPage('maple-hollow', undefined))
+  await vi.waitFor(() => {
+    expect(document.querySelector('.conduct')).not.toBeNull()
+  })
+  const current = () => document.querySelector('[aria-current] h2')?.textContent
+  click('Next')
+  expect(current()).toBe('Thank the music')
+  vi.advanceTimersByTime(3 * 60_000)
+  expect(current()).toBe('Thank the music')
+  expect(document.querySelector('.conduct-stale')?.textContent).toMatch(/^Not updated since /)
+
+  const link = (text: string) => [...document.querySelectorAll('a')].find(({ textContent }) => textContent === text) ?? expect.fail(`no ${text}`)
+  link('Back to Prepare').click()
+  expect(location.search).toBe(`?date=${SUNDAY}`)
+  expect(document.querySelector('.week-bar')).not.toBeNull()
+  link('Conduct').click()
+  await vi.waitFor(() => {
+    expect(current()).toBe('Thank the music')
+  })
+  vi.mocked(loadWeek).mockReset()
+  vi.useRealTimers()
 })

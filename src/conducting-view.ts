@@ -1,6 +1,7 @@
 // Prepare: what the person conducting will say, between the items of the program. See docs/conducting.md.
 import * as v from 'valibot'
 import type { autosave } from './autosave'
+import type { Conduct } from './conduct-page'
 import { blockTitle, officerText, startingBlocks, toSteps, weekSet, type Bishopric, type Line, type Step } from './conducting'
 import './conducting-view.css'
 import { toSunday } from './dates'
@@ -47,7 +48,7 @@ const STATEMENT = 'Your ward’s files are stored in the Google account that run
 /** How often others' changes are read while the tab is visible, as in the program editor. */
 const REFRESH = 60_000
 
-/** `today` is the date where the ward is. Without `editing`, as in the demo, nothing can be changed. */
+/** `today` is the date where the ward is. Without `editing`, as in the demo, nothing can be changed. On the Sunday itself, or with a step in the address, it opens in Conduct. */
 export async function conductingView(program: Program, bishopric: Bishopric, today: string, editing?: Editing): Promise<HTMLElement> {
   const first = toSunday(today)
   let date = editing?.date ?? first
@@ -69,6 +70,12 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   let touched = false
   /** Others' changes that aren't drawn yet. */
   let stale = false
+  /** Shown instead of Prepare while conducting. */
+  let conduct: Conduct | undefined
+  /** When the Program file was last read. */
+  let readAt = Date.now()
+  /** The step left for Prepare, to come back to it. */
+  let conductAt = ''
 
   const view = element('div', 'week-editor conducting')
   view.lang = ward.language
@@ -81,7 +88,14 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   for (const { id, name } of [{ id: '', name: 'Ward' }, ...live().Config.get('sets')?.[0]?.sets ?? []]) sets.add(new Option(name, id))
   const setLabel = element('label', '', 'Scripts ')
   setLabel.append(sets)
-  bar.append(element('strong', '', ward.name), dates, setLabel, ...store ? [store.bar, ...undo?.buttons ?? []] : [])
+  const toConduct = document.createElement('a')
+  toConduct.textContent = 'Conduct'
+  toConduct.addEventListener('click', (event) => {
+    event.preventDefault() // leaving the page would lose the sign-in
+    history.pushState(null, '', toConduct.href)
+    showAddress(date)
+  })
+  bar.append(element('strong', '', ward.name), dates, setLabel, ...store ? [toConduct, store.bar, ...undo?.buttons ?? []] : [])
 
   dates.addEventListener('change', () => {
     changeWeek(dates.value)
@@ -92,31 +106,58 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   if (store) {
     window.addEventListener('popstate', () => {
       const route = matchRoute(location.pathname, location.search)
-      showWeek(route.page === 'bishopric' ? route.date ?? first : first)
+      showAddress(route.page === 'bishopric' ? route.date ?? first : first)
     })
     setInterval(() => {
-      if (document.visibilityState === 'visible') void refresh()
+      if (document.visibilityState !== 'visible') return
+      void refresh()
+      // Shows "Not updated since" while a read waits, such as for a sign-in that expired.
+      conduct?.update(files(), readAt)
     }, REFRESH)
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void refresh()
     })
   }
   draw(true)
-  return view
+  if (store && (location.hash || (editing?.date === undefined && first === today))) await showConduct()
+  return conduct?.page ?? view
 
   function changeWeek(sunday: string): void {
     if (store) {
       void store.save()
       history.pushState(null, '', `?date=${sunday}`)
     }
-    showWeek(sunday)
+    showAddress(sunday)
   }
 
-  function showWeek(sunday: string): void {
+  /** Conduct when the address has a step, Prepare when not. */
+  function showAddress(sunday: string): void {
     date = sunday
     dates.value = sunday
     open = undefined
+    if (location.hash) {
+      void showConduct()
+      return
+    }
+    conduct?.page.replaceWith(view)
+    conduct = undefined
     draw(true)
+  }
+
+  // shortcut: a save conflict from Prepare that settles after switching still asks in Conduct. Hold it back if that happens.
+  async function showConduct(): Promise<void> {
+    const { conductPage } = await import('./conduct-page')
+    const shown = await conductPage(files(), date, `?date=${date}`, () => {
+      conductAt = location.hash
+      history.pushState(null, '', `?date=${date}`)
+      showAddress(date)
+    })
+    ;(conduct?.page ?? view).replaceWith(shown.page)
+    conduct = shown
+  }
+
+  function files() {
+    return { program, bishopric: live() }
   }
 
   /** The Bishopric file with the edits. */
@@ -164,7 +205,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   /** Takes others' changes to this week, from both files, and shows them. */
   async function refresh(): Promise<void> {
     // An Undo question was asked about the entry as it was. Taking a newer version now would let the answer overwrite it.
-    if (!store || !editing || !view.isConnected || document.querySelector('dialog.conflicts')) return
+    if (!store || !editing || !(view.isConnected || conduct?.page.isConnected) || document.querySelector('dialog.conflicts')) return
     const sunday = date
     const [changed, read] = await Promise.all([
       store.refresh(sunday, id => id === open),
@@ -174,12 +215,17 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     ])
     stale ||= changed
     if (read) {
+      readAt = Date.now()
       // Names come from the latest saved edits, not the published copy.
       const before = JSON.stringify([program.Weeks.get(sunday), [...program.Config]])
       const week = read.Weeks.get(sunday)
       if (week) program.Weeks.set(sunday, week)
       program.Config = read.Config
       stale ||= before !== JSON.stringify([week, [...program.Config]])
+    }
+    if (conduct) {
+      conduct.update(files(), readAt)
+      return
     }
     // Drawing would take the keyboard from the open block's boxes. The changes show with the editor's next step.
     const focused = document.activeElement
@@ -194,6 +240,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     const entries = programWeek()
     const conducting = conductingEntries()
     if (isNewWeek) sets.value = weekSet(program, entries, live(), conducting)
+    toConduct.href = conductAt.startsWith(`#${date}/`) ? conductAt : `#${date}/`
     const statement = store ? [element('p', 'conducting-statement', STATEMENT)] : []
     if (entries.find(entry => entry.kind === 'week')?.type === 'noMeeting') {
       page.replaceChildren(element('p', '', labels.noMeeting), ...statement)

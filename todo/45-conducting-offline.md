@@ -1,6 +1,6 @@
 # Conducting page without internet
 
-Needs: 43, 48
+Needs: 48
 Read: [conducting.md](../docs/conducting.md#without-internet)
 
 Service worker for the bishopric page only, a local copy of weeks from today onward and the script library, the "Ready without internet" message, and "Remove from this device".
