@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { toPublicCells } from './public-codec'
-import { chooseWeek, publicPage } from './public-page'
+import { choosePage, chooseWeek, publicPage, refreshOnNewDay } from './public-page'
 import { renderProgram } from './render'
 import { sample } from './sample'
 import type { PublicDocument } from './schema'
@@ -64,6 +64,41 @@ test.each([
   ['only past weeks', '2027-02-02', '2027-01-24'],
 ])('which week: %s', (_name, today, date) => {
   expect(chooseWeek([{ date: '2027-01-17' }, { date: '2027-01-24' }, { date: '2027-01-10' }], today)).toEqual({ date })
+})
+
+// The sample Sunday is January 17. Its announcements last until Wednesday the 20th, Friday the 22nd, February 6, and no end.
+const [week = expect.fail('The sample has no week')] = sample.weeks
+const next = { ...week, date: '2027-01-24', sections: week.sections.filter(({ id }) => id === 'dates') }
+const onlyWednesday = { ...week, sections: [{ id: 'events', announcements: [{ id: 'a1', text: 'Youth activity', until: '2027-01-20' }] }] }
+
+test.each([
+  ['Sunday', [week, next], '2027-01-17', '2027-01-17'],
+  ['Monday', [week], '2027-01-18', 'This Week 2027-01-17'],
+  ['next Sunday published: what is left above it, once', [week, next], '2027-01-21', '2027-01-24 a2'],
+  ['nothing left to list', [onlyWednesday], '2027-01-21', '2027-01-17'],
+  ['a Sunday passed without a program', [week], '2027-01-26', '2027-01-17'],
+])('which page: %s', (_name, weeks, today, shown) => {
+  const page = choosePage(weeks, today)
+  if (!page) return expect.fail('no page')
+  const above = 'thisWeek' in page ? [] : page.above.flatMap(({ announcements }) => announcements.map(({ id }) => id))
+  expect('thisWeek' in page ? `This Week ${page.thisWeek.date}` : [page.program.date, ...above].join(' ')).toBe(shown)
+})
+
+test('a tab left open moves on when the day changes where the ward is', async () => {
+  vi.useFakeTimers({ now: new Date('2027-01-18T06:30Z'), toFake: ['Date', 'setInterval'] }) // Sunday night in Denver
+  google = () => csv(sheet('Maple Hollow Ward', ['2027-01-24', '2027-01-17']))
+  document.body.innerHTML = '<div id="app"></div>'
+  document.querySelector('#app')?.replaceChildren(await publicPage('maple-hollow'))
+  refreshOnNewDay('maple-hollow')
+  const date = () => document.querySelector('.date')?.textContent
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(date()).toBe('January 17, 2027')
+
+  vi.setSystemTime('2027-01-18T07:30Z')
+  vi.advanceTimersByTime(60_000)
+  await vi.waitFor(() => {
+    expect(date()).toBe('January 24, 2027')
+  })
 })
 
 test('the program, with only the two documented requests', async () => {

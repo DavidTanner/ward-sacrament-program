@@ -1,12 +1,13 @@
 // The page ward members open: /<ward>.
-import { todayIn } from './dates'
+import { stillToCome } from './announcements'
+import { addDays, todayIn, toSunday } from './dates'
 import { messagePage } from './message-page'
 import { readPublicCsv } from './public-codec'
 import { fetchPublicCsv, fetchPublicFileId } from './public-file'
-import { renderProgram } from './render'
+import { renderProgram, renderThisWeek } from './render'
 import type { PublicDocument } from './schema'
 
-/** The latest program, or else the copy from an earlier visit. It shows only once, so nothing moves while someone reads. */
+/** The latest program, or else the copy from an earlier visit. It shows only once, so nothing moves while someone reads, until the day changes. */
 export async function publicPage(slug: string): Promise<Node> {
   const saved = readSaved(slug)
   try {
@@ -47,17 +48,54 @@ async function latestPage(slug: string, signal: AbortSignal): Promise<Node> {
 }
 
 async function programPage(data: PublicDocument): Promise<HTMLElement | undefined> {
-  const week = chooseWeek(data.weeks, todayIn(data.ward.timeZone, new Date()))
-  if (!week) return undefined
-  const program = await renderProgram(data, week)
+  const { timeZone } = data.ward
+  const today = todayIn(timeZone, new Date())
+  const page = choosePage(data.weeks, today)
+  if (!page) return undefined
+  const program = await ('thisWeek' in page ? renderThisWeek(data, page.thisWeek, today) : renderProgram(data, page.program, false, page.above))
   document.title = `${data.ward.name} - Sacrament Meeting Program`
+  shownOn = { timeZone, today }
   return program
+}
+
+type Week = PublicDocument['weeks'][number]
+
+/**
+ * A program, with what is left of the Sunday before above it, or else This Week alone. `today` is the date where the
+ * ward is. The rules are in "During the week" in docs/announcements.md.
+ */
+export function choosePage(weeks: Week[], today: string): { program: Week, above: Week['sections'] } | { thisWeek: Week } | undefined {
+  const sunday = toSunday(today)
+  const next = weeks.find(({ date }) => date === sunday)
+  // None on a Sunday, or after a Sunday without a program.
+  const past = sunday === today ? undefined : weeks.find(({ date }) => date === addDays(sunday, -7))
+  if (next) {
+    const listed = new Set(next.sections.flatMap(({ announcements }) => announcements.map(({ id }) => id)))
+    return { program: next, above: past ? stillToCome(past.sections, today, listed) : [] }
+  }
+  if (past && stillToCome(past.sections, today).length > 0) return { thisWeek: past }
+  const program = chooseWeek(weeks, today)
+  return program && { program, above: [] }
 }
 
 /** The soonest Sunday that is today or later, or else the latest one before. `today` is the date where the ward is. */
 export function chooseWeek<Week extends { date: string }>(weeks: Week[], today: string): Week | undefined {
   const sorted = weeks.toSorted((a, b) => a.date < b.date ? -1 : 1)
   return sorted.find(({ date }) => date >= today) ?? sorted.at(-1)
+}
+
+/** The ward's time zone and the date the page shows, once it shows a program. */
+let shownOn: { timeZone: string, today: string } | undefined
+
+/** A tab left open moves on when the day changes where the ward is: as soon as it's shown again, or within a minute. */
+export function refreshOnNewDay(slug: string): void {
+  const check = async () => {
+    if (!shownOn || todayIn(shownOn.timeZone, new Date()) === shownOn.today) return
+    shownOn = undefined
+    document.querySelector('#app')?.replaceChildren(await publicPage(slug))
+  }
+  document.addEventListener('visibilitychange', () => void check())
+  setInterval(() => void check(), 60_000)
 }
 
 // The copy is the sheet's own text, so reading it checks it again and handles older and newer formats.

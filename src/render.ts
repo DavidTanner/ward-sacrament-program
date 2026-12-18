@@ -2,6 +2,7 @@
 import Mustache from 'mustache'
 import * as v from 'valibot'
 import { announcementText } from './announcement-text'
+import { stillToCome } from './announcements'
 import { addDays, formatDate, formatDates } from './dates'
 import { directoryLink } from './directory-link'
 import { chooseLabels, loadLanguage, type LabelKey } from './labels'
@@ -19,17 +20,17 @@ const presets: Record<Theme['preset'], string[]> = { classic: ['cover', 'program
 /** Settings that add a class, such as `rows-dots`. Each one's look is in program.css. */
 const themeClasses = ['fonts', 'divider', 'rows', 'coverShape', 'announcements'] as const
 
-/** With `prompts`, for the editor, an empty field of the week shows text such as "Add Closing Prayer" instead of being hidden. */
-export function renderProgram(data: PublicDocument, week: Week, prompts = false): Promise<HTMLElement> {
-  return render(data, week, labels => programView(data, week, labels, prompts))
+/**
+ * With `prompts`, for the editor, an empty field of the week shows text such as "Add Closing Prayer" instead of being hidden.
+ * `thisWeek` is what is left of the Sunday before, shown above the program during the week.
+ */
+export function renderProgram(data: PublicDocument, week: Week, prompts = false, thisWeek: Week['sections'] = []): Promise<HTMLElement> {
+  return render(data, week, labels => programView(data, week, labels, prompts, thisWeek))
 }
 
 /** "This Week", for the days after a published Sunday: its announcements that haven't passed. `today` is the date where the ward is. */
 export function renderThisWeek(data: PublicDocument, week: Week, today: string): Promise<HTMLElement> {
-  const sections = week.sections.map(section => ({
-    ...section,
-    announcements: section.announcements.filter(({ until }) => !until || until >= today),
-  }))
+  const sections = stillToCome(week.sections, today)
   const monday = addDays(week.date, 1)
   return render(data, week, labels => ({
     ...programView(data, { ...week, sections }, labels, false),
@@ -73,7 +74,8 @@ async function render(data: PublicDocument, week: Week, toView: (labels: Labels)
     const address = view.credits[index]?.page
     if (address !== undefined && v.is(ChurchPage, address)) link.href = address
   }
-  const texts = view.announcements?.sections.flatMap(section => section.items) ?? []
+  // In page order: This Week comes before the program's own announcements.
+  const texts = [view.thisWeek, view.announcements].flatMap(block => block?.sections.flatMap(section => section.items) ?? [])
   for (const [index, item] of page.querySelectorAll('.announcement').entries()) {
     item.append(announcementText(texts[index]?.text ?? ''))
   }
@@ -101,7 +103,7 @@ interface Field { entry: string, field: string, text: string, style: string }
 // A template reads a name it can't find from the object around it, so each object lists every name, even when empty.
 interface Row { heading?: Field, label: string, customLabel?: Field, value: (Field & { before: string })[], below: Field[] }
 
-function programView(data: PublicDocument, week: Week, labels: Labels, prompts: boolean) {
+function programView(data: PublicDocument, week: Week, labels: Labels, prompts: boolean, thisWeek: Week['sections'] = []) {
   const { display, ward } = data
   const noMeeting = week.type === 'noMeeting'
 
@@ -168,12 +170,14 @@ function programView(data: PublicDocument, week: Week, labels: Labels, prompts: 
   const officers = OfficerRole.options
     .filter(role => display.officers.includes(role))
     .flatMap(role => row(labels[role], [show(role, 'name', week.officers[role], labels[role])]))
-  const sections = week.sections
+  const announcementSections = (sections: Week['sections']) => sections
     .map(({ heading, announcements }) => ({
       heading: heading?.trim(),
       items: announcements.filter(({ text }) => text.trim()),
     }))
     .filter(({ items }) => items.length > 0)
+  const sections = announcementSections(week.sections)
+  const above = announcementSections(thisWeek)
   const contacts = data.contacts
     .filter(({ label }) => label.trim())
     .map(contact => ({ ...contact, note: contact.note?.trim() }))
@@ -198,6 +202,7 @@ function programView(data: PublicDocument, week: Week, labels: Labels, prompts: 
     noMeeting: noMeeting && { reason: reason() },
     later: '',
     lists: noMeeting ? [] : [officers, week.items.flatMap(itemRow)].filter(rows => rows.length > 0).map(rows => ({ rows })),
+    thisWeek: above.length > 0 ? { sections: above } : undefined,
     announcements: sections.length > 0 ? { sections } : undefined,
     contacts: contacts.length > 0 ? { list: contacts } : undefined,
     missionaries: missionaries.length > 0 ? { list: missionaries } : undefined,

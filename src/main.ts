@@ -1,6 +1,6 @@
 import { loadedFine, reloadOnLoadError } from './load-error'
 import { messagePage } from './message-page'
-import { publicPage } from './public-page'
+import { publicPage, refreshOnNewDay } from './public-page'
 import { matchRoute, type Route } from './routes'
 
 reloadOnLoadError()
@@ -22,6 +22,7 @@ async function showPage(route: Route): Promise<Node> {
     case 'demo':
       return (await import('./demo/demo-page')).demoPage(route.view)
     case 'ward':
+      refreshOnNewDay(route.slug)
       return publicPage(route.slug)
     case 'edit':
       return (await import('./edit-page')).editPage(route.slug, route.date)

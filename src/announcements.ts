@@ -26,3 +26,10 @@ function sortKey({ from, until = '9999-12-31' }: Announcement): string {
 export function thisWeekOnly(from: string): string {
   return addDays(from, 6)
 }
+
+/** A published Sunday's announcements whose `until` hasn't passed on `today`, leaving out the `listed` ones. Empty sections are dropped. */
+export function stillToCome(sections: Snapshot['sections'], today: string, listed = new Set<string>()): Snapshot['sections'] {
+  return sections
+    .map(section => ({ ...section, announcements: section.announcements.filter(({ id, until }) => (!until || until >= today) && !listed.has(id)) }))
+    .filter(section => section.announcements.length > 0)
+}
