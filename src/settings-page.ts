@@ -6,6 +6,7 @@ import { sampleProgram } from './demo/sample-program'
 import { directoryLink, readDirectoryLink } from './directory-link'
 import { defaultDisplay, defaultTheme, toDocument } from './draft'
 import { ConfigEntry, type Season } from './entries'
+import { flyer } from './flyer'
 import { encodeImage } from './images'
 import { chooseLabels, loadLanguage, type LabelKey } from './labels'
 import en from './languages/en'
@@ -29,6 +30,7 @@ const NAMES: Record<string, string> = {
   display: 'Display',
   labels: 'Labels',
   hiddenNames: 'Removed from statistics',
+  flyer: 'Flyer',
 }
 
 /** Each theme choice, with the names the editor sees. */
@@ -63,7 +65,11 @@ export function settingsPage(slug: string): HTMLElement {
     let editing = ''
     let shown = parts()
     page.querySelector('p')?.replaceWith(store.bar, live)
-    page.append(...shown, whoCanEdit(slug, files))
+    const printed = part('flyer', 'Search engines don’t list the program, so members find it with this. Printing this page prints only the flyer.')
+    printed.append(flyer(entry('ward')?.name ?? '', slug), button('Print the flyer', () => {
+      print()
+    }))
+    page.append(...shown, printed, whoCanEdit(slug, files))
     void showPreview()
     // The program editor links to a part, such as #contacts.
     document.getElementById(location.hash.slice(1))?.querySelector<HTMLElement>('input, button')?.focus()
