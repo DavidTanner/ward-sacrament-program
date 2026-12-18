@@ -163,20 +163,27 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     const items = sortItems(entries)
     const announcements = [...live().Announcements.values()].flat().sort((a, b) => a.from.localeCompare(b.from))
     const shown = new Set(week.sections.flatMap(section => section.announcements.map(({ id }) => id)))
-    const ids = new Set<string>([...OfficerRole.options, ...items.map(({ id }) => id), ...shown, 'sections'])
+    // Contacts and missionaries are for every week, so they open Settings. The demo has no Settings.
+    const inSettings = store ? ['contacts', 'missionaries'] : []
+    const ids = new Set<string>([...OfficerRole.options, ...items.map(({ id }) => id), ...shown, 'sections', ...inSettings])
     for (const field of page.querySelectorAll<HTMLElement>('[data-entry]')) {
       const id = field.dataset.entry ?? ''
       if (!ids.has(id)) continue
+      const choose = inSettings.includes(id)
+        ? () => void store?.save().finally(() => {
+            location.assign(`${location.pathname.replace(/\/edit\/?$/i, '')}/settings#${id}`)
+          })
+        : () => void show(id)
       field.tabIndex = 0
       field.setAttribute('role', 'button')
       field.addEventListener('click', (event) => {
-        event.preventDefault() // a link in an announcement opens it for editing
-        void show(id)
+        event.preventDefault() // a link in an announcement or a contact opens it for editing
+        choose()
       })
       field.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault() // the space bar would scroll
-        void show(id)
+        choose()
       })
     }
 

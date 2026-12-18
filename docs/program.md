@@ -60,7 +60,7 @@ Leader contacts are links to the Church directory, with no phone numbers. The Ch
 - Editors paste a link. Accept only `https://directory.churchofjesuschrist.org` with a path matching `^/organizations/(\d+)/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/?$`.
 - Store the two parts and rebuild the URL in code.
 - Keep the unit per contact: stake organizations use the stake's number.
-- Edited any time in Settings, not part of ward setup.
+- Edited any time in Settings, not part of ward setup. Each needs a name; the note is optional.
 
 ## Missionaries
 

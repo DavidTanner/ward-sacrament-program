@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import { expect, test, vi } from 'vitest'
+import { saveEntries, type Change } from './sheet-store'
+import { settingsPage } from './settings-page'
+
+vi.mock('./google', () => ({}))
+vi.mock('./ward-access', () => ({ wardFiles: () => Promise.resolve({ program: 'file' }), people: () => Promise.resolve(new Map()) }))
+vi.mock('./sheet-store', async original => ({
+  ...await original<typeof import('./sheet-store')>(),
+  loadEntries: () => Promise.resolve({ Config: new Map([['contacts', [{
+    id: 'contacts',
+    v: 1,
+    contacts: [{ label: 'Bishopric', unit: '1234567', orgId: '00000000-0000-4000-8000-000000000001', later: 2 }],
+  }]]]) }),
+  saveEntries: vi.fn((_file: string, _tabs: unknown, changes: Change[]) => Promise.resolve(changes.map(change => ({ change, status: 'saved', entry: change.entry })))),
+}))
+
+test('a contact saves when its boxes are right, and keeps fields this app doesn’t know', async () => {
+  location.hash = '#contacts'
+  document.body.append(settingsPage('maple-hollow'))
+  await vi.waitFor(() => {
+    expect(document.activeElement).toBe(document.querySelector('#contacts input'))
+  })
+  const contacts = document.querySelector('#contacts') ?? document.body
+  const type = (box: Element | null | undefined, text: string) => {
+    if (!(box instanceof HTMLInputElement)) throw new Error('No box')
+    box.value = text
+    box.dispatchEvent(new Event('input'))
+    box.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  const boxes = () => [...contacts.querySelectorAll('input')]
+
+  type(boxes()[1], 'https://example.com/organizations/1234567/00000000-0000-4000-8000-000000000002')
+  expect(contacts.querySelector('output')?.textContent).toContain('Not saved: Paste the address')
+  expect(saveEntries).not.toHaveBeenCalled()
+
+  type(boxes()[1], 'https://directory.churchofjesuschrist.org/organizations/7654321/00000000-0000-4000-8000-000000000002')
+  const press = (text: string) => [...contacts.querySelectorAll('button')].find(({ textContent }) => textContent === text)?.click()
+  press('Add contact') // left empty, so it isn't saved
+  await vi.waitFor(() => {
+    expect(saveEntries).toHaveBeenCalledOnce()
+  })
+  expect(vi.mocked(saveEntries).mock.calls[0]?.[2][0]?.entry).toMatchObject({
+    contacts: [{ label: 'Bishopric', unit: '7654321', orgId: '00000000-0000-4000-8000-000000000002', later: 2 }],
+  })
+  expect(boxes()).toHaveLength(6)
+
+  // Removing asks first, because Undo doesn't cover Settings.
+  vi.stubGlobal('confirm', vi.fn(() => false))
+  press('Remove')
+  expect(confirm).toHaveBeenCalledWith('Remove Bishopric? Undo can’t bring it back.')
+  expect(boxes()).toHaveLength(6)
+})
