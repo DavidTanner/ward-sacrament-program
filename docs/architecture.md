@@ -67,6 +67,7 @@ Editors sign in on the same site that shows ward data, so injected script could 
   - Google's sign-in script tries to add an inline style for buttons we don't use. The browser blocks it and logs an error, which is harmless.
   - Google's file chooser (the Picker) loads from `apis.google.com` and shows a frame from `docs.google.com`. Its inline style is blocked too, so `src/google.css` has a copy of the few rules it needs.
   - `Cross-Origin-Opener-Policy` has to allow pop-ups, or Google's sign-in window can't answer the page.
+  - `worker-src 'self'` is for the conducting page's [service worker](conducting.md#without-internet), `/sw.js`. Without it, workers would fall back to `script-src` and could load from Google's hosts.
 
 ## Tooling
 
