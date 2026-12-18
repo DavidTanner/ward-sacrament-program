@@ -65,10 +65,10 @@ beforeEach(() => {
   vi.mocked(googleRequest).mockImplementation((...args) => new Promise((resolve) => {
     resolve(answer(...args))
   }))
-  vi.stubGlobal('fetch', (url: string) => Promise.resolve(online.includes(url) ? Response.json({ publicFileId: 'x' }) : new Response('', { status: 404 })))
+  vi.stubGlobal('fetch', (url: string) => Promise.resolve(online.includes(url) ? Response.json({ publicFileId: 'x', unitPageLanguage: 'en' }) : new Response('', { status: 404 })))
 })
 
-const details = { name: 'Maple Hollow Ward', slug: 'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward', timeZone: 'America/Denver', language: 'en', bishop: 'bishop@example.com' }
+const details = { name: 'Maple Hollow Ward', unitPage: 'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward', timeZone: 'America/Denver', language: 'en', bishop: 'bishop@example.com' }
 
 /** Opens the page, fills in the form, and gives what the page says in the end. */
 async function submit(changes: Partial<typeof details> = {}): Promise<string> {
@@ -110,9 +110,15 @@ test('creates, labels and shares the three files', async () => {
   expectReady()
   const id = files.find(file => file.appProperties.role === 'public')?.id ?? ''
   expect(text).toContain('add public/wards/us/ut/maple-hollow-1st-ward.json by pull request')
-  expect(text).toContain(`{"publicFileId":"${id}"}`)
+  expect(text).toContain(`{"publicFileId":"${id}","unitPageLanguage":"en"}`)
   expect(text).not.toContain(files.find(file => file.appProperties.role === 'bishopric')?.id)
   expect(emails[0]).toContain('/us/ut/maple-hollow-1st-ward/edit#program=id-1&bishopric=id-2&public=id-3')
+})
+
+test('a Spanish ward’s file keeps the language of its page', async () => {
+  const text = await submit({ unitPage: 'https://local.churchofjesuschrist.org/es/units/us/ut/maple-hollow-3rd-ward-spanish' })
+  expect(text).toContain('add public/wards/us/ut/maple-hollow-3rd-ward-spanish.json by pull request')
+  expect(text).toContain('"unitPageLanguage":"es"}')
 })
 
 test('after a failure at any step, trying again finishes without duplicates', { timeout: 30_000 }, async () => {
@@ -144,7 +150,7 @@ test('never shares one ward’s files with another ward’s bishop', async () =>
 })
 
 test('asks Google nothing if the details are wrong or the address is used', async () => {
-  expect(await submit({ name: ' ', slug: 'Maple Hollow', timeZone: '', bishop: 'bishop' })).toBe([
+  expect(await submit({ name: ' ', unitPage: 'Maple Hollow', timeZone: '', bishop: 'bishop' })).toBe([
     'Enter the ward’s name',
     'Paste the ward’s page link, such as https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward',
     'Unknown timezone',
@@ -161,14 +167,14 @@ test('a wrong ward’s page link is marked under its box, and gets the focus', a
   await vi.waitFor(() => {
     expect(page.querySelector('form')?.hidden).toBe(false)
   })
-  for (const [name, value] of Object.entries({ ...details, slug: 'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward?lang=eng' })) {
+  for (const [name, value] of Object.entries({ ...details, unitPage: 'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward?lang=eng' })) {
     const input = page.querySelector<HTMLInputElement>(`[name=${name}]`)
     if (input) input.value = value
   }
   page.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }))
-  const input = page.querySelector('[name=slug]')
+  const input = page.querySelector('[name=unitPage]')
   expect(input?.hasAttribute('aria-invalid')).toBe(true)
   expect(document.activeElement).toBe(input)
-  expect(page.querySelector('#slug-error')?.textContent).toContain('Paste the ward’s page link')
+  expect(page.querySelector('#unitPage-error')?.textContent).toContain('Paste the ward’s page link')
   expect(requests).toBe(0)
 })

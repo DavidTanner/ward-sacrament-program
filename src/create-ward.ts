@@ -9,7 +9,7 @@ export const NewWard = v.object({
   ...Ward.entries,
   name: v.pipe(v.string(), v.trim(), v.nonEmpty('Enter the ward’s name')),
   /** Typed as the link to the ward's page on the Church's site. */
-  slug: UnitPageLink,
+  unitPage: UnitPageLink,
   bishop: v.pipe(v.string(), v.trim(), v.email('Enter the bishop’s email address')),
 })
 export type NewWard = v.InferOutput<typeof NewWard>
@@ -35,7 +35,7 @@ const Permissions = v.object({
 const made = new Map<string, string>()
 
 /** Gives the Public file's id. After a failure it can run again: it uses the files that are there, and does what is missing. */
-export async function createWard({ slug, bishop, ...ward }: NewWard): Promise<string> {
+export async function createWard({ unitPage: { slug }, bishop, ...ward }: NewWard): Promise<string> {
   const ids = await findOrCreate(slug, ward.name)
   const people = new Map<Role, v.InferOutput<typeof Permissions>['permissions']>()
   for (const role of ROLES) {

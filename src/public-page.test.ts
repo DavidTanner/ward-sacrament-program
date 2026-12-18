@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
+import * as v from 'valibot'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { toPublicCells } from './public-codec'
 import { choosePage, chooseWeek, publicPage, refreshOnNewDay } from './public-page'
 import { renderProgram } from './render'
+import { UnitPageLink } from './routes'
 import { sample } from './sample'
 import type { PublicDocument } from './schema'
 
 vi.mock('./render', { spy: true })
 
 const googleUrl = 'https://docs.google.com/spreadsheets/d/made-up_ID/export?format=csv'
-const wardFile = () => Response.json({ publicFileId: 'made-up_ID' })
+const wardFile = () => Response.json({ publicFileId: 'made-up_ID', unitPageLanguage: 'en' })
 const webPage = (status: number) => new Response('<!doctype html><title>A page</title>', { status, headers: { 'content-type': 'text/html; charset=utf-8' } })
 const csv = (text: string) => new Response(text, { headers: { 'content-type': 'text/csv' } })
 
@@ -114,6 +116,14 @@ test('the footer links to the ward’s page on the Church’s site, in a new tab
   expect([link?.target, link?.rel]).toEqual(['_blank', 'noreferrer'])
 })
 
+test('a Spanish ward’s page is linked in Spanish, the one language the Church’s site has it in', async () => {
+  const { slug, language } = v.parse(UnitPageLink, 'https://local.churchofjesuschrist.org/es/units/us/ut/maple-hollow-3rd-ward-spanish')
+  expect(language).toBe('es')
+  ward = () => Response.json({ publicFileId: 'made-up_ID', unitPageLanguage: language })
+  await open(slug)
+  expect(document.querySelector<HTMLAnchorElement>('footer .ward-page a')?.href).toBe('https://local.churchofjesuschrist.org/es/units/us/ut/maple-hollow-3rd-ward-spanish')
+})
+
 test.each([
   ['Sunday night in Denver, Monday in UTC', '2027-01-18T06:30Z', 'January 17, 2027'],
   ['Monday morning in Denver', '2027-01-18T07:30Z', 'January 24, 2027'],
@@ -155,7 +165,9 @@ const never: Answer = signal => new Promise((_resolve, reject) => {
 const failures: [string, { ward?: Answer, google?: Answer }][] = [
   ['no connection', { ward: () => Promise.reject(new TypeError('Failed to fetch')) }],
   ['the hosting has an error', { ward: () => webPage(503) }],
-  ['a file id that isn\'t one', { ward: () => Response.json({ publicFileId: '../../evil?' }) }],
+  ['a file id that isn\'t one', { ward: () => Response.json({ publicFileId: '../../evil?', unitPageLanguage: 'en' }) }],
+  ['a language that isn\'t one', { ward: () => Response.json({ publicFileId: 'made-up_ID', unitPageLanguage: '../evil' }) }],
+  ['no language', { ward: () => Response.json({ publicFileId: 'made-up_ID' }) }],
   ['Google can\'t be reached', { google: () => Promise.reject(new TypeError('Failed to fetch')) }],
   ['Google has an error', { google: () => new Response(sheet('Wrong Ward'), { status: 500 }) }],
   ['Google answers with a web page', { google: () => webPage(200) }],
@@ -188,6 +200,7 @@ test.each(failures)('%s: the saved copy, or else a message', async (_name, answe
 
   fail()
   expect(await open()).toEqual({ ...program('Maple Hollow Ward'), note: copyNote })
+  expect(document.querySelector('.ward-page')).toBeNull() // the copy doesn't know the page's language
   expect(timeout).toHaveBeenLastCalledWith(8_000)
   expect(stored).toEqual(before)
 

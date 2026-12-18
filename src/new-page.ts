@@ -4,7 +4,7 @@ import { createWard, NewWard, SetupError } from './create-ward'
 import { userEmail } from './google'
 import { messagePage } from './message-page'
 import './new-page.css'
-import { fetchPublicFileId } from './public-file'
+import { fetchWardFile, type WardFile } from './public-file'
 
 export function newPage(): HTMLElement {
   const page = messagePage('New ward', 'Only for the site owner, after confirming the request with the bishop. Creates the ward’s three files, and shares them with the bishop, who gets one email.')
@@ -20,7 +20,7 @@ export function newPage(): HTMLElement {
   const status = document.createElement('output')
   form.append(
     field('name', 'Ward name'),
-    field('slug', 'The ward’s page on local.churchofjesuschrist.org', { type: 'url' }),
+    field('unitPage', 'The ward’s page on local.churchofjesuschrist.org', { type: 'url' }),
     field('timeZone', 'Timezone', {}, zones),
     field('language', 'Language code', { value: 'en' }),
     field('bishop', 'Bishop’s Google account', { type: 'email' }),
@@ -59,9 +59,10 @@ export function newPage(): HTMLElement {
 }
 
 async function create(ward: NewWard): Promise<string> {
-  if (await fetchPublicFileId(ward.slug, AbortSignal.timeout(30_000))) throw new SetupError('This ward is already online.')
-  const publicFileId = await createWard(ward)
-  return `The files are ready, and shared with ${ward.bishop}.\nTo put the ward online, add public/wards/${ward.slug}.json by pull request, with only this in it:\n${JSON.stringify({ publicFileId })}`
+  const { slug, language } = ward.unitPage
+  if (await fetchWardFile(slug, AbortSignal.timeout(30_000))) throw new SetupError('This ward is already online.')
+  const wardFile: WardFile = { publicFileId: await createWard(ward), unitPageLanguage: language }
+  return `The files are ready, and shared with ${ward.bishop}.\nTo put the ward online, add public/wards/${slug}.json by pull request, with only this in it:\n${JSON.stringify(wardFile)}`
 }
 
 function field(name: string, text: string, attributes: Record<string, string> = {}, input: HTMLInputElement | HTMLSelectElement = document.createElement('input')): HTMLElement {

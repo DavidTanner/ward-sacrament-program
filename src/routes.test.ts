@@ -78,12 +78,12 @@ test.each([
 })
 
 test.each([
-  'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward',
-  'https://local.churchofjesuschrist.org/es/units/us/ut/maple-hollow-1st-ward/',
-  '  https://local.churchofjesuschrist.org/pt-br/units/us/ut/maple-hollow-1st-ward ',
-])('the address from the ward\'s page link %j', (link) => {
-  expect(v.parse(UnitPageLink, link)).toBe(slug)
-  expect(unitPage(slug)).toBe('https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward')
+  ['https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward', 'en'],
+  ['https://local.churchofjesuschrist.org/es/units/us/ut/maple-hollow-1st-ward/', 'es'],
+  ['  https://local.churchofjesuschrist.org/zh-hant/units/us/ut/maple-hollow-1st-ward ', 'zh-hant'],
+])('the address and language from the ward\'s page link %j', (link, language) => {
+  expect(v.parse(UnitPageLink, link)).toEqual({ slug, language })
+  expect(unitPage(slug, language)).toBe(`https://local.churchofjesuschrist.org/${language}/units/us/ut/maple-hollow-1st-ward`)
 })
 
 test.each([
@@ -95,6 +95,12 @@ test.each([
   'https://local.churchofjesuschrist.org:8443/en/units/us/ut/maple-hollow-1st-ward',
   'https://www.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward',
   'https://local.churchofjesuschrist.org/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org/EN/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org/e/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org/en-/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org/en%2F/units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org/../units/us/ut/maple-hollow-1st-ward',
+  'https://local.churchofjesuschrist.org/en/es/units/us/ut/maple-hollow-1st-ward',
   'https://local.churchofjesuschrist.org/en/units/us/ut',
   'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward/meetings',
   'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward?lang=eng',
