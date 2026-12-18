@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { formatDate, toSunday, todayIn, upcomingSunday } from './dates'
+import { easter, formatDate, toSunday, todayIn, upcomingSunday } from './dates'
 
 // West of UTC, where a plain date read as local time shows the day before. GitHub's machines run in UTC.
 vi.stubEnv('TZ', 'America/Los_Angeles')
@@ -38,4 +38,16 @@ test.each([
 test('a formatted date keeps its day', () => {
   expect(formatDate('2026-12-20', 'en')).toBe('December 20, 2026')
   expect(formatDate('2026-12-20', 'es')).toBe('20 de diciembre de 2026')
+})
+
+test.each([
+  [2000, '2000-04-23'],
+  [2019, '2019-04-21'],
+  [2024, '2024-03-31'],
+  [2025, '2025-04-20'],
+  [2027, '2027-03-28'],
+  [2038, '2038-04-25'], // the latest possible
+  [2285, '2285-03-22'], // the earliest possible
+])('Easter %i is %s', (year, date) => {
+  expect(easter(year)).toBe(date)
 })

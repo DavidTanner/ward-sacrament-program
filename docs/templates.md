@@ -60,6 +60,9 @@ At most two per ward: a cover and an optional extra page, such as a building map
 
 The look for a week is the first match: that week's override, a scheduled rule, the ward's default.
 
-- A rule is a preset, theme or slot, for a month-day range or Easter, yearly or once.
-- Ranges may cross New Year. If rules overlap, the shorter range wins.
+- A rule is a whole theme (preset, choices and pictures) with a name, for a date range or Easter Sunday. A range is yearly or once; a yearly one uses only the month and day, and may cross New Year. Easter is worked out in code (Western, Gregorian) and is always yearly: for one year only, use that year's dates. If rules overlap, the shorter range wins.
+- The rules are the Config `seasons` entry. Each is edited in Settings with the same controls as the usual look, starting as a copy of the look on screen. The display and labels are for every look.
+- A week's override is `look` on its `week` entry: a rule's id, or empty for the ward's usual look. It's published with the week. A removed rule's id leaves the week to the rules.
+- The program editor shows which rule gives the open week its look, and lets the week choose another.
 - Rebuilding the Public file works out the look for each published Sunday, so a theme change reaches weeks already published and the public page never evaluates rules.
+- Slots can't be set per rule yet: there is one preset and no choice of segments.

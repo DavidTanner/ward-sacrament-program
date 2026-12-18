@@ -4,6 +4,7 @@ import * as v from 'valibot'
 import { autosave } from './autosave'
 import { sampleProgram } from './demo/sample-program'
 import { sortItems, toDocument } from './draft'
+import { sample } from './sample'
 import { Snapshot } from './schema'
 import { PROGRAM, saveEntries } from './sheet-store'
 import { nextId, weekEditor, type Publish } from './week-editor'
@@ -24,8 +25,9 @@ afterEach(() => {
 })
 
 /** Opens the editor as a ward's own page, where it can change things. Gives the edits it would save. */
-async function openToEdit(publish: Publish = () => Promise.resolve('Not in this test')) {
+async function openToEdit(publish: Publish = () => Promise.resolve('Not in this test'), change: (program: ReturnType<typeof sampleProgram>) => void = () => undefined) {
   const program = sampleProgram()
+  change(program)
   const { Weeks, Config, Announcements } = program
   let store: ReturnType<typeof autosave<typeof PROGRAM>> | undefined
   const editor = await weekEditor(program, '2027-01-14', {
@@ -333,4 +335,25 @@ test('the sections can be renamed, added, moved and removed', async () => {
   expect(sections()).toMatchObject({ sections: [{ heading: 'Ward Council' }, { id: 'dates' }] })
   press(boxes(editor)[0], 'Escape') // puts the list back
   expect(sections()).toMatchObject({ sections: [{ id: 'events' }, { id: 'dates' }] })
+})
+
+test('shows which seasonal look the rules give the week, and the week can choose another', async () => {
+  const theme = sample.weeks[0]?.theme ?? expect.fail('no theme')
+  const winter = { id: 'winter', name: 'Winter', from: '2026-12-01', to: '2027-02-28', yearly: true, theme: { ...theme, accent: '#123456' } }
+  const { editor, week } = await openToEdit(undefined, (program) => {
+    program.Config.set('seasons', [{ id: 'seasons', v: 1, seasons: [winter] }])
+  })
+  const look = editor.querySelector<HTMLSelectElement>('[aria-label="Look"]') ?? expect.fail('no look')
+  const accent = () => editor.querySelector<HTMLElement>('.program')?.style.getPropertyValue('--accent')
+  expect([...look.options].map(({ text }) => text)).toEqual(['Look from the rules: Winter', 'Usual look', 'Winter'])
+  expect(accent()).toBe('#123456')
+
+  look.focus()
+  look.value = ''
+  look.dispatchEvent(new Event('change'))
+  await vi.waitFor(() => {
+    expect(accent()).toBe(theme.accent)
+  })
+  expect(week().find(({ id }) => id === 'week')).toMatchObject({ look: '' })
+  expect(document.activeElement).toBe(look)
 })

@@ -1,6 +1,6 @@
 // What the Program and Bishopric files hold: one entry per cell. Never import this from the public page.
 import * as v from 'valibot'
-import { Contact, Display, FORMAT_VERSION, Id, Item, Labels, Missionary, noMeetingReason, OfficerRole, PlainDate, Section, SectionName, Snapshot, Sunday, Theme, Ward, WeekType } from './schema'
+import { Contact, Display, FORMAT_VERSION, Id, Item, Labels, Missionary, noMeetingReason, OfficerRole, PlainDate, Section, SectionName, Snapshot, Sunday, Theme, Ward, weekLook, WeekType } from './schema'
 
 /**
  * Reads one cell, and throws if it isn't valid. The entry keeps fields this app doesn't know.
@@ -29,7 +29,7 @@ export type ItemEntry = v.InferOutput<typeof ItemEntry>
 export const WeekEntry = v.union([
   ItemEntry,
   v.intersect([Saved, v.variant('kind', [
-    v.object({ id: v.literal('week'), kind: v.literal('week'), type: WeekType, ...noMeetingReason }),
+    v.object({ id: v.literal('week'), kind: v.literal('week'), type: WeekType, ...noMeetingReason, ...weekLook }),
     v.object({ id: OfficerRole, kind: v.literal('officer'), name: v.string() }),
     v.object({ id: v.literal('published'), kind: v.literal('published'), snapshot: Snapshot }),
   ])]),
@@ -37,6 +37,20 @@ export const WeekEntry = v.union([
 export type WeekEntry = v.InferOutput<typeof WeekEntry>
 
 // Program file, Config and Announcements tabs
+
+/** A look for some Sundays. See "Seasonal looks" in docs/templates.md. */
+export const Season = v.object({
+  id: Id,
+  name: v.string(),
+  // When yearly, only the month and day count, and `to` before `from` crosses New Year.
+  from: PlainDate,
+  to: PlainDate,
+  yearly: v.boolean(),
+  // shortcut: an Easter look is yearly and only Easter Sunday; add a year or days around it if a ward asks.
+  easter: v.optional(v.boolean()), // in place of the dates
+  theme: Theme,
+})
+export type Season = v.InferOutput<typeof Season>
 
 export const ConfigEntry = v.intersect([Saved, v.variant('id', [
   v.object({ id: v.literal('ward'), formatVersion: v.literal(FORMAT_VERSION), ...Ward.entries }),
@@ -47,6 +61,7 @@ export const ConfigEntry = v.intersect([Saved, v.variant('id', [
   v.object({ id: v.literal('contacts'), contacts: v.array(Contact) }),
   v.object({ id: v.literal('missionaries'), missionaries: v.array(Missionary) }),
   v.object({ id: v.literal('officers'), chorister: v.optional(v.string()), accompanist: v.optional(v.string()) }),
+  v.object({ id: v.literal('seasons'), seasons: v.array(Season) }),
   v.object({ id: v.literal('hiddenNames'), names: v.array(v.object({ name: v.string(), hiddenAt: PlainDate })) }),
 ])])
 export type ConfigEntry = v.InferOutput<typeof ConfigEntry>
