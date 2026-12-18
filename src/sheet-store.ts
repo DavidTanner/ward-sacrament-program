@@ -59,16 +59,18 @@ function toEntries<T extends Tabs>(sheets: Map<string, Sheet>, tabs: T) {
 }
 
 /**
- * Deletes the Weeks rows of Sundays before `before`. Reads the keys again first, because rows may have
- * moved since the page loaded, then deletes from the bottom up in one request, so each deletion leaves the rows above it in place.
+ * Deletes the rows of `range`, such as `Weeks!A:A`, that `isOld` picks from their cells, key first, and gives their keys.
+ * Reads the rows again first, because they may have moved or changed since the page loaded, then deletes from the bottom
+ * up in one request, so each deletion leaves the rows above it in place.
  */
-// shortcut: two cleanups confirmed within about a second would both delete by the same row numbers. Add locks if wards run into this.
-export async function deleteWeeks(fileId: string, before: string): Promise<void> {
-  const { sheetId, cells } = getSheet(await readSheets(fileId, ['Weeks!A:A']), 'Weeks')
-  const requests = cells.flatMap(([key], row) => key && key < before
-    ? { deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: row, endIndex: row + 1 } } }
-    : []).reverse()
+// shortcut: two cleanups confirmed within about a second would both delete by the same row numbers, and an entry saved in
+// that second can be deleted with its row. Add locks if wards run into this.
+export async function deleteRows(fileId: string, range: string, isOld: (cells: string[]) => boolean): Promise<string[]> {
+  const { sheetId, cells } = getSheet(await readSheets(fileId, [range]), range.split('!')[0] ?? range)
+  const rows = cells.flatMap((row, index) => row[0] && isOld(row) ? { key: row[0], index } : [])
+  const requests = rows.map(({ index }) => ({ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: index, endIndex: index + 1 } } })).reverse()
   if (requests.length > 0) await googleRequest(`https://sheets.googleapis.com/v4/spreadsheets/${fileId}:batchUpdate`, 'POST', { requests })
+  return rows.map(({ key }) => key)
 }
 
 /** Every image in the Images tab: an upload joined from its cells, or a link, its page and its credit. Throws if one is broken. */

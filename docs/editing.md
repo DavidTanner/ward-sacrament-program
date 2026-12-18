@@ -93,10 +93,10 @@ Shown only on the bishopric page, as its **Statistics** view. Calculated in the 
 
 ## Retention
 
-Keep programs at least five years, and conducting pages one year **(proposed)**, since they only hold what was said that day. Nothing is deleted automatically.
+Keep programs at least five years, conducting pages one year **(proposed)**, since they only hold what was said that day, and announcements six months after they end. Nothing is deleted automatically.
 
-- Twice a year, after January 1 and July 1, the bishopric view shows a popup if there are programs from more than five years before that date, or conducting pages from more than one. Never on a Sunday (ward's timezone), when someone may be conducting from this page. The oldest program is therefore about five and a half years old, or older if nobody confirms.
-- The popup says how many weeks and which dates, with **Delete** and **Not now**. "Not now" asks again on the next visit. Deleting programs shortens the history that [statistics](#statistics) count, and the popup says so. It doesn't show from the copy on the device, which has no past weeks.
-- Delete removes each file's own list of weeks (`src/cleanup.ts`, and `deleteWeeks` in `src/sheet-store.ts`). Read the dates again right before deleting, then delete from the bottom row up in one request per file.
+- Twice a year, after January 1 and July 1, the bishopric view shows a popup if there are programs from more than five years before that date, conducting pages from more than one, or announcements whose `until` is more than six months before it. Announcements without an `until` ("until removed") are never deleted this way. Never on a Sunday (ward's timezone), when someone may be conducting from this page. The oldest program is therefore about five and a half years old, or older if nobody confirms.
+- The popup says how many weeks and which dates, and how many announcements with the first line of each if they fit, with **Delete** and **Not now**. "Not now" asks again on the next visit. Deleting programs shortens the history that [statistics](#statistics) count, and the popup says so. It doesn't show from the copy on the device, which has no past weeks.
+- Delete removes each file's own list of weeks, and the Program file's old announcements (`src/cleanup.ts`, and `deleteRows` in `src/sheet-store.ts`). Read the rows again right before deleting, then delete from the bottom row up in one request per tab. An announcement is checked again as it is then, so one extended since the page loaded stays.
 - Deleting a whole ward is done by the site owner, with no button: see [google.md](google.md#deleting-a-ward).
 - Google's version history keeps old data for a while, so never call this permanent erasure.

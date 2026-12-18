@@ -79,7 +79,7 @@ const SECTIONS: [id: string, heading: string, ...Block[]][] = [
     '“Script library”: your wording, with blanks that the app fills in, such as a name or a hymn number. The ward has one set, and each person can add a set with their name as the program shows who is conducting. A week uses the set that matches who is conducting, and the “Scripts” list chooses another. Everyone in the bishopric can read and change every set.',
     '“Conduct”: one step at a time, in large text, to read at the pulpit. Press “Next”, or tap any step. “Back to Prepare” goes back. On Sunday the page opens in Conduct.',
     '“Statistics”: who spoke, prayed or gave a musical number, with who did it longest ago first. “Remove from statistics” leaves a name out, for example when someone moves away. Settings lists those names, with “Put back”.',
-    'Twice a year, the page may offer to delete programs over five years old and conducting pages over one year old. “Not now” keeps them.',
+    'Twice a year, the page may offer to delete programs over five years old, conducting pages over one year old and announcements that ended over six months ago. “Not now” keeps them.',
   ]],
   ['without-internet', 'Using the conducting page without internet', 'Open the conducting page on Sunday morning before you leave home. Then it works at church without internet.', [
     'When it is ready, the page says “Ready without internet” and the time it was saved.',

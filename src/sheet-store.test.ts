@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { defaultWeek } from './default-week'
 import { googleRequest } from './google'
 import { sample } from './sample'
-import { addImage, deleteWeeks, loadEntries, loadImages, loadWeek, NewerFormatError, PROGRAM, saveEntries, type Change } from './sheet-store'
+import { addImage, deleteRows, loadEntries, loadImages, loadWeek, NewerFormatError, PROGRAM, saveEntries, type Change } from './sheet-store'
 
 vi.mock('./google', () => ({ googleRequest: vi.fn(), userName: () => Promise.resolve('Sister Clara Whitlock') }))
 
@@ -126,15 +126,24 @@ test('a cleanup deletes exactly the old rows, apart and as they are now, in one 
   const row = (date: string) => [date, JSON.stringify(speaker(date, 1, 'Brother Eli Moss'))]
   tabs.Weeks = ['2026-01-04', '2021-06-27', '2025-12-28', '2021-06-27', '2020-01-05', '2026-01-04'].map(row)
   meanwhile = () => tabs.Weeks?.push(row('2021-01-03')) // a row added after the read goes below the others
-  await deleteWeeks('file', '2022-01-01')
+  const before = (cutoff: string) => ([date = '']: string[]) => date < cutoff
+  expect(await deleteRows('file', 'Weeks!A:A', before('2022-01-01'))).toEqual(['2021-06-27', '2021-06-27', '2020-01-05'])
   expect(tabs.Weeks.map(([date]) => date)).toEqual(['2026-01-04', '2025-12-28', '2026-01-04', '2021-01-03'])
   expect(writes).toBe(1)
 
   meanwhile = () => undefined
-  await deleteWeeks('file', '2025-01-01')
-  await deleteWeeks('file', '2025-01-01') // nothing left to delete: no request
+  await deleteRows('file', 'Weeks!A:A', before('2025-01-01'))
+  expect(await deleteRows('file', 'Weeks!A:A', before('2025-01-01'))).toEqual([]) // nothing left to delete: no request
   expect(tabs.Weeks.map(([date]) => date)).toEqual(['2026-01-04', '2025-12-28', '2026-01-04'])
   expect(writes).toBe(2)
+})
+
+test('a cleanup can pick rows by their entries, and gives their keys', async () => {
+  const notice = (id: string, until: string) => [id, JSON.stringify({ id, v: 1, until })]
+  tabs.Announcements = [notice('a', '2026-01-01'), notice('b', '2027-03-01'), notice('c', '2026-01-01')]
+  expect(await deleteRows('file', 'Announcements', ([, text = '']) => text.includes('2026-01-01'))).toEqual(['a', 'c'])
+  expect(tabs.Announcements.map(([id]) => id)).toEqual(['b'])
+  expect(writes).toBe(1)
 })
 
 test('a refresh reads only one Sunday\'s rows, and reads again if one moved', async () => {
