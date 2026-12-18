@@ -1,11 +1,12 @@
 // Turns published data into the program page. Templates and their rules are in docs/templates.md.
 import Mustache from 'mustache'
+import * as v from 'valibot'
 import { announcementText } from './announcement-text'
 import { addDays, formatDate, formatDates } from './dates'
 import { directoryLink } from './directory-link'
 import { chooseLabels, loadLanguage, type LabelKey } from './labels'
 import './program.css'
-import { OfficerRole, type Item, type PublicDocument, type Theme } from './schema'
+import { ChurchPage, ImageUrl, OfficerRole, type Item, type PublicDocument, type Theme } from './schema'
 
 type Week = PublicDocument['weeks'][number]
 type Labels = Record<LabelKey, string>
@@ -58,13 +59,19 @@ async function render(data: PublicDocument, week: Week, toView: (labels: Labels)
   page.append(template.content)
 
   // Addresses never go through a template: escaping doesn't make an address safe.
-  page.querySelector('.cover img')?.setAttribute('src', view.cover?.data ?? '')
+  // They're checked again here because editors write the Public file.
+  const source = (data?: string) => data !== undefined && v.is(ImageUrl, data) ? data : ''
+  page.querySelector('.cover img')?.setAttribute('src', source(view.cover?.data))
   const extraPage = page.querySelector('.extra-page img')
-  extraPage?.setAttribute('src', view.extraPage?.data ?? '')
+  extraPage?.setAttribute('src', source(view.extraPage?.data))
   extraPage?.setAttribute('alt', data.display.extraPageText?.trim() ?? '')
   for (const [index, link] of page.querySelectorAll<HTMLAnchorElement>('.contacts a').entries()) {
     const contact = view.contacts?.list[index]
     if (contact) link.href = directoryLink(contact)
+  }
+  for (const [index, link] of page.querySelectorAll<HTMLAnchorElement>('.credit a').entries()) {
+    const address = view.credits[index]?.page
+    if (address !== undefined && v.is(ChurchPage, address)) link.href = address
   }
   const texts = view.announcements?.sections.flatMap(section => section.items) ?? []
   for (const [index, item] of page.querySelectorAll('.announcement').entries()) {
@@ -174,10 +181,15 @@ function programView(data: PublicDocument, week: Week, labels: Labels, prompts: 
     .filter(({ name }) => name.trim())
     .map(({ name, mission, details }) => ({ name, mission: mission.trim(), details: details?.trim() }))
 
+  const cover = data.images.find(({ id }) => id === week.theme.cover)
+  const extraPage = data.images.find(({ id }) => id === week.theme.extraPage)
+
   return {
     labels,
-    cover: data.images.find(({ id }) => id === week.theme.cover),
-    extraPage: data.images.find(({ id }) => id === week.theme.extraPage),
+    cover,
+    extraPage,
+    // A linked picture's credit, once even if it's both pictures.
+    credits: [...new Set([cover, extraPage])].flatMap(image => image?.credit ? [image] : []),
     caption: display.coverCaption?.trim(),
     subtitle: display.coverSubtitle?.trim(),
     ward: ward.name,

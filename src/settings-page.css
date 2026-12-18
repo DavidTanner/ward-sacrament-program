@@ -81,6 +81,15 @@
   margin-bottom: 0.5rem;
 }
 
+.settings .picture details {
+  margin-bottom: 1rem;
+}
+
+.settings .picture summary {
+  padding: 0.75rem 0;
+  cursor: pointer;
+}
+
 .settings output:empty {
   margin: 0;
 }

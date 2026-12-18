@@ -192,7 +192,18 @@ test('an entry that could not be read back is never written', async () => {
 
 test('an image is split across cells and joined again', async () => {
   const data = `data:image/webp;base64,${'A'.repeat(70_000)}`
-  const id = await addImage('file', data)
+  const id = await addImage('file', { data })
   expect(tabs.Images?.[0]?.map(cell => cell.length)).toEqual([id.length, 30_000, 30_000, 10_023])
   expect(await loadImages('file')).toEqual([{ id, data }])
+})
+
+test('a linked picture keeps its address, page and credit in a cell each', async () => {
+  const image = {
+    data: 'https://www.churchofjesuschrist.org/imgs/0123abcd/full/!1200,/0/default',
+    page: 'https://www.churchofjesuschrist.org/media/image/an-example-picture',
+    credit: 'An Example Picture, by A. Painter',
+  }
+  const id = await addImage('file', image)
+  expect(tabs.Images?.[0]).toEqual([id, image.data, image.page, image.credit])
+  expect(await loadImages('file')).toEqual([{ id, ...image }])
 })

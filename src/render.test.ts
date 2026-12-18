@@ -284,6 +284,34 @@ test('the extra page shows after the contacts, with the ward\'s description for 
   expect(image?.getAttribute('alt')).toBe('Map of the building')
 })
 
+test('a linked picture is credited at the bottom, with a link to its page, and an upload is not', async () => {
+  expect((await render()).querySelector('.credit')).toBeNull()
+  const page = await render((data, week) => {
+    data.images.push({
+      id: 'linked',
+      data: 'https://www.churchofjesuschrist.org/imgs/0123abcd/full/!1200,/0/default',
+      page: 'https://www.churchofjesuschrist.org/media/image/an-example-picture',
+      credit: 'An Example Picture, by A. Painter',
+    })
+    week.theme.cover = 'linked'
+    week.theme.extraPage = 'linked'
+  })
+  expect(page.querySelector('.cover img')?.getAttribute('src')).toBe('https://www.churchofjesuschrist.org/imgs/0123abcd/full/!1200,/0/default')
+  expect(page.querySelector('.cover img')?.getAttribute('referrerpolicy')).toBe('no-referrer')
+  const links = [...page.querySelectorAll<HTMLAnchorElement>('footer .credit a')]
+  expect(links.map(link => [link.textContent, link.href, link.rel, link.target])).toEqual([
+    ['An Example Picture, by A. Painter', 'https://www.churchofjesuschrist.org/media/image/an-example-picture', 'noreferrer', '_blank'],
+  ])
+})
+
+test('a picture from another site is not shown', async () => {
+  const page = await render((data) => {
+    Object.assign(data.images[0] ?? expect.fail('no image'), { data: 'https://example.com/cover.jpg', page: 'https://example.com/', credit: 'Elsewhere' })
+  })
+  expect(page.querySelector('.cover img')?.getAttribute('src')).toBe('')
+  expect(page.querySelector('.credit a')?.hasAttribute('href')).toBe(false)
+})
+
 test('ornaments are hidden from screen readers', async () => {
   const ornaments = [...(await render()).querySelectorAll('svg')]
   expect(ornaments.map(ornament => ornament.getAttribute('class'))).toEqual(['flourish', 'star'])

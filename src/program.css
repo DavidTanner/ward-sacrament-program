@@ -318,6 +318,13 @@ body {
   text-align: center;
 }
 
+/* A finger needs 44 px. */
+.program .credit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
 /* Laptop: the cover across the top, the program on the left, and the rest on the right. Without both, it stays one column. */
 
 @media screen and (min-width: 60rem) {
@@ -430,7 +437,7 @@ body {
     line-height: inherit;
   }
 
-  .program .contacts a {
+  .program :is(.contacts, .credit) a {
     min-height: 0;
   }
 }

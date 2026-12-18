@@ -13,7 +13,7 @@ import { messagePage } from './message-page'
 import { button, element } from './page-elements'
 import { rebuildPublic, whyNot } from './publish'
 import { renderProgram } from './render'
-import { OfficerRole, PlainDate, type Contact, type Display, type Missionary, type Theme } from './schema'
+import { ChurchImage, ChurchPage, OfficerRole, PlainDate, type Contact, type Display, type Image, type Missionary, type Theme } from './schema'
 import './settings-page.css'
 import { addImage, loadEntries, loadImages, NewerFormatError } from './sheet-store'
 import { invite, people, remove, wardFiles, type WardFiles } from './ward-access'
@@ -303,7 +303,7 @@ export function settingsPage(slug: string): HTMLElement {
         return [name, when, dates, remove]
       }
 
-      /** A new picture is made small, stored as a new image, then used. */
+      /** A new picture is made small, or linked from the Media Library, stored as a new image, then used. */
       function picture(field: 'cover' | 'extraPage', name: string, note?: string): HTMLElement {
         const input = document.createElement('input')
         input.type = 'file'
@@ -319,8 +319,28 @@ export function settingsPage(slug: string): HTMLElement {
         input.addEventListener('change', () => void upload(input.files?.[0]))
         const box = label(name, input)
         if (note) box.append(element('small', '', note))
+
+        const linked = element('details')
+        const [address, page, credit] = [document.createElement('input'), document.createElement('input'), document.createElement('input')]
+        credit.maxLength = 1000
+        const addressBox = label('Picture address', address)
+        addressBox.append(element('small', '', 'Right-click or long-press the picture, then choose Copy Image Address.'))
+        linked.append(
+          element('summary', '', 'Or use a picture from the Church’s Media Library'),
+          element('p', '', 'This app can’t tell which pictures are free to use. Use only pictures the Media Library lets you download for Church use: most other Church artwork is copyrighted. The credit and a link to the picture’s page show at the bottom of the program.'),
+          addressBox,
+          label('Its page in the Media Library', page),
+          label('Credit, as shown on that page', credit),
+          button('Use this picture', () => {
+            const image = { data: address.value.trim(), page: page.value.trim(), credit: credit.value.trim() }
+            if (!v.is(ChurchImage, image.data)) status.textContent = 'Not saved: the picture address must start with https://www.churchofjesuschrist.org/imgs/'
+            else if (!v.is(ChurchPage, image.page)) status.textContent = 'Not saved: the page address must start with https://www.churchofjesuschrist.org/'
+            else if (!image.credit) status.textContent = 'Not saved: copy the credit from the picture’s page.'
+            else void store(image)
+          }),
+        )
         const group = element('div', 'picture')
-        group.append(box, remove, status)
+        group.append(box, linked, remove, status)
         return group
 
         async function upload(file: File | undefined): Promise<void> {
@@ -338,9 +358,13 @@ export function settingsPage(slug: string): HTMLElement {
               : 'Not saved: this picture can’t be made small enough. Try another one.'
             return
           }
+          await store({ data }, target)
+        }
+
+        async function store(image: Omit<Image, 'id'>, target = editing): Promise<void> {
           try {
-            const id = await addImage(fileId, data)
-            images.push({ id, data })
+            const id = await addImage(fileId, image)
+            images.push({ id, ...image })
             changeTheme({ [field]: id }, target)
             status.textContent = ''
             remove.hidden = false

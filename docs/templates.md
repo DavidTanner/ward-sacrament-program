@@ -53,8 +53,9 @@ At most two per ward: a cover and an optional extra page, such as a building map
 - **Uploads:** in Settings, under Pictures. Resize in the browser to at most 1200 px wide and re-encode to WebP, or JPEG where the browser can't make WebP. If it's over about 100 KB (140,000 characters as a data address), try lower quality, then narrower, down to 600 px, then refuse. This also strips metadata and SVG scripts. `src/images.ts` does this.
 - Each upload is a new image in the Images tab; choosing another one replaces the cover, it never changes the stored image. Only the images in use reach the Public file.
 - The extra page shows after the contacts, as wide as the column, never cropped. Its description, from Settings, is its text for screen readers. The cover has none: it's decoration.
-- No links to outside images, including Drive.
-- The upload screen says: you need rights to the image (most Church artwork is copyrighted), the page is public, and photos of people need their consent.
+- **Linked from the Church's Media Library:** beside the upload, three boxes: the picture's address (Copy Image Address, which must start with `https://www.churchofjesuschrist.org/imgs/`), its Media Library page (same host), and its credit as that page shows it. The address is kept exactly as pasted, not copied or resized. The Media Library asks sites to link a picture back to its page, so when a week uses a linked picture, the bottom of its program shows the credit as a link to that page, opening in a new tab so the editor is never left (plain text in print). Uploads get no credit line.
+- No other outside images, including Drive.
+- The Pictures screen says: you need rights to the image (most Church artwork is copyrighted), the page is public, and photos of people need their consent. For linked pictures: the app can't tell which are free to use, so use only those the Media Library lets you download for Church use.
 
 ## Seasonal looks
 

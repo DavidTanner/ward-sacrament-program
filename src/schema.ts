@@ -1,5 +1,6 @@
 // What the public page reads. Types for data only editors see are in entries.ts, to keep the public page small.
 import * as v from 'valibot'
+import { parseUrl } from './announcement-text'
 
 export const FORMAT_VERSION = 1
 
@@ -163,7 +164,30 @@ export type Contact = v.InferOutput<typeof Contact>
 export const Missionary = v.object({ name: v.string(), mission: v.string(), details: v.optional(v.string()) })
 export type Missionary = v.InferOutput<typeof Missionary>
 
-export const ImageUrl = v.pipe(v.string(), v.regex(/^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/))
+/** An address on the Church's site, kept as pasted, so it must already be in the form the browser would use. */
+function isChurchLink(path: string) {
+  return (text: string) => {
+    const url = parseUrl(text)
+    // The origin also checks the scheme and the port. Spaces, backslashes and `..` change the href.
+    return url?.origin === 'https://www.churchofjesuschrist.org' && url.pathname.startsWith(path) && !url.username && !url.password && url.href === text
+  }
+}
+
+/** A picture from the Church's Media Library, by its image address. */
+export const ChurchImage = v.pipe(v.string(), v.check(isChurchLink('/imgs/')))
+/** That picture's page in the Media Library. */
+export const ChurchPage = v.pipe(v.string(), v.check(isChurchLink('/')))
+
+export const ImageUrl = v.union([v.pipe(v.string(), v.regex(/^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/)), ChurchImage])
+
+/** An upload, or a linked picture with its page and credit. "Images" in docs/templates.md. */
+export const Image = v.object({
+  id: Id,
+  data: ImageUrl,
+  page: v.optional(ChurchPage),
+  credit: v.optional(v.pipe(v.string(), v.maxLength(1000))),
+})
+export type Image = v.InferOutput<typeof Image>
 
 /**
  * The Public file. Build and read it with `v.parse`, which drops every field not listed here,
@@ -176,7 +200,7 @@ export const PublicDocument = v.object({
   display: Display,
   contacts: v.array(Contact),
   missionaries: v.array(Missionary),
-  images: v.array(v.object({ id: Id, data: ImageUrl })),
+  images: v.array(Image),
   weeks: v.array(v.object({ ...Snapshot.entries, theme: Theme })),
 })
 export type PublicDocument = v.InferOutput<typeof PublicDocument>
