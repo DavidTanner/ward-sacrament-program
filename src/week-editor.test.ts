@@ -6,11 +6,11 @@ import { sampleProgram } from './demo/sample-program'
 import { sortItems, toDocument } from './draft'
 import { sample } from './sample'
 import { Snapshot } from './schema'
-import { PROGRAM, saveEntries } from './sheet-store'
+import { loadWeek, PROGRAM, saveEntries } from './sheet-store'
 import { nextId, weekEditor, type Publish } from './week-editor'
 
 vi.mock('./google', () => ({}))
-vi.mock('./sheet-store', async original => ({ ...await original<typeof import('./sheet-store')>(), saveEntries: vi.fn(() => Promise.resolve([])) }))
+vi.mock('./sheet-store', async original => ({ ...await original<typeof import('./sheet-store')>(), saveEntries: vi.fn(() => Promise.resolve([])), loadWeek: vi.fn() }))
 
 async function open(change: (program: ReturnType<typeof sampleProgram>) => void = () => undefined) {
   const program = sampleProgram()
@@ -390,4 +390,50 @@ test('Undo and Redo, by button or by keyboard outside a box, and in another week
   })
   expect(speaker()).toMatchObject({ name: 'Sister Joanna Reyes' })
   expect(editor.querySelector<HTMLSelectElement>('.week-bar select')?.value).toBe('2027-01-17')
+})
+
+test('shows others\' changes, but not under the editor\'s hands', async () => {
+  const { editor, week } = await openToEdit()
+  const { Config, Announcements } = sampleProgram()
+  const theirs = (names: Record<string, string>) => week().map(entry => entry.kind === 'speaker' && names[entry.id] ? { ...entry, v: entry.v + 1, name: names[entry.id] } : entry)
+  const added = { id: 'speaker3', v: 1, kind: 'speaker' as const, order: 20, name: 'Elder Hugo Park' }
+  vi.mocked(loadWeek).mockResolvedValue({ Weeks: new Map([['2027-01-17', [...theirs({ speaker1: 'Brother Omar Diaz', speaker2: 'Sister Ada Lund' }), added]]]), Config, Announcements })
+  const refresh = () => document.dispatchEvent(new Event('visibilitychange'))
+  field(editor, 'speaker1')?.click()
+  await vi.waitFor(() => {
+    expect(document.activeElement).toBe(boxes(editor)[0])
+  })
+
+  refresh()
+  await vi.waitFor(() => {
+    expect(week().find(({ id }) => id === 'speaker2')).toMatchObject({ name: 'Sister Ada Lund' })
+  })
+  expect(week().find(({ id }) => id === 'speaker1')).toMatchObject({ name: 'Sister Joanna Reyes' }) // open
+  expect(document.activeElement).toBe(boxes(editor)[0]) // not drawn while typing
+  expect(field(editor, 'speaker2')?.textContent).not.toContain('Sister Ada Lund')
+  const choice = editor.querySelector<HTMLSelectElement>('.week-add select')
+  if (choice) choice.value = [...choice.options].find(({ text }) => text === 'Speaker')?.value ?? ''
+  button(editor, 'Add')?.click() // not drawn yet, but its id is taken
+  await vi.waitFor(() => {
+    expect(week().map(({ id }) => id)).toContain('speaker4')
+  })
+  expect(week().find(({ id }) => id === 'speaker3')).toMatchObject({ name: 'Elder Hugo Park' })
+
+  press(boxes(editor)[0], 'Enter')
+  await vi.waitFor(() => {
+    expect(field(editor, 'speaker2')?.textContent).toContain('Sister Ada Lund')
+  })
+  field(editor, 'speaker1')?.focus()
+  const reads = vi.mocked(loadWeek).mock.calls.length
+  const question = document.createElement('dialog')
+  question.className = 'conflicts' // an Undo question
+  document.body.append(question)
+  refresh()
+  expect(vi.mocked(loadWeek).mock.calls.length).toBe(reads)
+  question.remove()
+  refresh()
+  await vi.waitFor(() => {
+    expect(field(editor, 'speaker1')?.textContent).toContain('Brother Omar Diaz')
+  })
+  expect(document.activeElement).toBe(field(editor, 'speaker1'))
 })

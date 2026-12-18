@@ -51,6 +51,9 @@ const NEW_ITEMS: Item[] = [
 /** What the editor knows entries other than items and officers as. */
 const NAMES: Partial<Record<string, string>> = { week: 'The week', sections: 'Announcement sections' }
 
+/** How often others' changes are read while the tab is visible. See "Refresh" in docs/editing.md. */
+const REFRESH = 60_000
+
 const TYPES = { regular: 'Regular Sunday', fast: 'Fast Sunday', wardConference: 'Ward conference', primary: 'Primary presentation', noMeeting: 'No meeting' }
 
 /** Publishes a saved week. Gives what was published, or why it wasn't. */
@@ -76,6 +79,8 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   let putBack: () => void = () => undefined
   let touched = false
   let drawing = 0
+  /** Others' changes that aren't drawn yet. */
+  let stale = false
   /** Each week as it was published, by Sunday. */
   const published = new Map([...program.Weeks].flatMap(([sunday, entries]) => entries.flatMap(entry => entry.kind === 'published' ? [[sunday, entry.snapshot]] : [])))
 
@@ -93,6 +98,12 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     window.addEventListener('popstate', () => {
       const route = matchRoute(location.pathname, location.search)
       void showWeek(route.page === 'edit' ? route.date ?? first : first)
+    })
+    setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh()
+    }, REFRESH)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void refresh()
     })
   }
   const type = element('span')
@@ -173,8 +184,27 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     undo?.edit('Announcements', id, id, entry)
   }
 
+  /** Takes others' changes to this week, the announcements and the settings, and shows them. */
+  async function refresh(): Promise<void> {
+    // An Undo question was asked about the entry as it was. Taking a newer version now would let the answer overwrite it.
+    if (!store || !editor.isConnected || document.querySelector('dialog.conflicts')) return
+    const sunday = date
+    const changed = await store.refresh(sunday, id => id === open)
+    stale ||= changed
+    // Someone else may have published. Only a successful read of this week is newer than this page's own publish.
+    const saved = weekEntries().find(entry => entry.kind === 'published')
+    if (changed && sunday === date && saved?.kind === 'published') published.set(date, saved.snapshot)
+    // Drawing would take the keyboard from the open entry's boxes or the panel. The changes show with the editor's next step.
+    const focused = document.activeElement
+    if (!stale || focused?.closest('.week-fields, .week-panel')) return
+    const id = focused instanceof HTMLElement ? focused.dataset.entry : undefined
+    await draw()
+    if (id) sheet.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id)}"]`)?.focus()
+  }
+
   async function draw(): Promise<void> {
     const turn = ++drawing
+    stale = false
     const entries = weekEntries()
     const data = toDocument(live(), date, entries)
     const [week] = data.weeks
@@ -373,7 +403,8 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     const add = button('Add', () => {
       const added = NEW_ITEMS[Number(choice.value)]
       if (!added) return
-      const id = nextId(added.id, new Set(items.map(item => item.id)))
+      // Not from `items`: a refresh may have taken in someone else's new item since the panel was drawn.
+      const id = nextId(added.id, new Set(weekEntries().map(entry => entry.id)))
       edit(id, { ...added, id, v: 0, order: orderBetween(items[after]?.order, items[after + 1]?.order) })
       void show(id)
     })

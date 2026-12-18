@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { defaultWeek } from './default-week'
 import { googleRequest } from './google'
 import { sample } from './sample'
-import { addImage, loadEntries, loadImages, NewerFormatError, PROGRAM, saveEntries, type Change } from './sheet-store'
+import { addImage, loadEntries, loadImages, loadWeek, NewerFormatError, PROGRAM, saveEntries, type Change } from './sheet-store'
 
 vi.mock('./google', () => ({ googleRequest: vi.fn(), userName: () => Promise.resolve('Sister Clara Whitlock') }))
 
@@ -33,10 +33,19 @@ function answer(url: string, _method?: string, body?: unknown): Promise<unknown>
     return Promise.resolve({})
   }
   if (!url.endsWith(':batchUpdate')) {
-    const titles = new URL(url).searchParams.getAll('ranges')
-    const sheets = Object.entries(tabs).flatMap(([title, cells], sheetId) => titles.includes(title)
-      ? { properties: { sheetId, title, gridProperties: { columnCount: columns } }, data: [{ rowData: cells.map(row => ({ values: row.map(text => text ? { userEnteredValue: { stringValue: text } } : {}) })) }] }
-      : [])
+    const ranges = new URL(url).searchParams.getAll('ranges')
+    const toRow = (row: string[]) => ({ values: row.map(text => text ? { userEnteredValue: { stringValue: text } } : {}) })
+    const sheets = Object.entries(tabs).flatMap(([title, cells], sheetId) => {
+      // A whole tab, its key column (A:A), or one row (3:3).
+      const data = ranges.flatMap((range) => {
+        const [name, part = ''] = range.split('!')
+        if (name !== title) return []
+        if (part === 'A:A') return { rowData: cells.map(row => toRow(row.slice(0, 1))) }
+        const row = Number(part.split(':')[0]) - 1
+        return part ? { startRow: row, rowData: [toRow(cells[row] ?? [])] } : { rowData: cells.map(toRow) }
+      })
+      return data.length > 0 ? { properties: { sheetId, title, gridProperties: { columnCount: columns } }, data } : []
+    })
     return Promise.resolve({ sheets })
   }
   meanwhile()
@@ -109,6 +118,19 @@ test('finds a row that moved up after a cleanup', async () => {
   await save([change(speaker('k3f', 4, 'Sister Joanna Reyes'))])
   expect(tabs.Weeks).toHaveLength(1)
   expect(await load()).toMatchObject([{ name: 'Sister Joanna Reyes' }])
+})
+
+test('a refresh reads only one Sunday\'s rows, and reads again if one moved', async () => {
+  const reads = vi.mocked(googleRequest).mock.calls.length
+  const refresh = async () => (await loadWeek('file', PROGRAM, SUNDAY)).Weeks
+  expect(await refresh()).toEqual(new Map([['2027-01-10', []], [SUNDAY, [speaker('k3f', 4, 'Miles Anders')]]]))
+  await refresh()
+  expect(vi.mocked(googleRequest).mock.calls.length - reads).toBe(3) // the first time, to find the row
+
+  tabs.Weeks?.shift() // a cleanup
+  tabs.Weeks?.unshift([SUNDAY, JSON.stringify(speaker('k3f', 5, 'Sister Joanna Reyes'))]) // a second row, the newer copy
+  expect((await refresh()).get(SUNDAY)).toEqual([speaker('k3f', 5, 'Sister Joanna Reyes')])
+  expect(vi.mocked(googleRequest).mock.calls.length - reads).toBe(5)
 })
 
 test('two people add an entry after loading the same week', async () => {

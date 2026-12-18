@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { isSame, mergeEntry } from './conflict'
 import { askConflicts } from './conflict-screen'
 import { button } from './page-elements'
-import { NewerFormatError, saveEntries, type Entry, type Tabs } from './sheet-store'
+import { loadWeek, NewerFormatError, saveEntries, type Entry, type Tabs } from './sheet-store'
 
 const PAUSE = 2000
 
@@ -39,6 +39,7 @@ export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange
   const prefix = `unsaved ${fileId} `
   let timer: ReturnType<typeof setTimeout> | undefined
   let queue = Promise.resolve(true)
+  let refreshing: Promise<boolean> | undefined
 
   const bar = document.createElement('div')
   const status = document.createElement('output')
@@ -56,7 +57,7 @@ export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange
     if (document.visibilityState === 'hidden' && changedSlots().length > 0) void save()
   })
 
-  return { bar, rows, entries, start, edit, save }
+  return { bar, rows, entries, start, edit, save, refresh }
 
   /** A tab's entries by row key, with the edits, as `loadEntries` gives them. */
   function rows<Title extends keyof T & string>(tab: Title): Map<string, v.InferInput<T[Title]>[]> {
@@ -95,6 +96,53 @@ export function autosave<T extends Tabs>({ fileId, tabs, loaded, title, onChange
     // One at a time, or two new entries could pick the same empty cell.
     queue = queue.then(run)
     return queue
+  }
+
+  /**
+   * Takes others' changes to one Sunday, the announcements and the settings, after any save that is running.
+   * True if the page has to show them. `isOpen` tells which entry the editor has open.
+   */
+  function refresh(date: string, isOpen: (id: string) => boolean): Promise<boolean> {
+    // One at most, so they don't pile up while the sign-in has expired.
+    if (refreshing) return refreshing
+    refreshing = queue.then(() => takeChanges(date, isOpen)).catch((error: unknown) => {
+      console.error(error) // the next one tries again
+      return false
+    }).finally(() => {
+      refreshing = undefined
+    })
+    queue = refreshing.then(() => true)
+    return refreshing
+  }
+
+  async function takeChanges(date: string, isOpen: (id: string) => boolean): Promise<boolean> {
+    const read: Record<string, Map<string, Entry[]>> = await loadWeek(fileId, tabs, date)
+    // A week nobody has saved yet keeps its default list until someone does.
+    const isNew = newWeeks.has(date) && !read.Weeks?.has(date)
+    if (!isNew) newWeeks.delete(date)
+    const inSheet = new Map<string, Entry>()
+    for (const [tab, rows] of Object.entries(read)) {
+      for (const [key, list] of rows) {
+        if (tab === 'Weeks' && key !== date) continue
+        for (const entry of list) {
+          const place = { tab, key, id: entry.id }
+          inSheet.set(slotKey(place), entry)
+          if (!slots.has(slotKey(place))) addSlot(place, null)
+        }
+      }
+    }
+    let changed = false
+    for (const [name, slot] of slots) {
+      if (slot.tab === 'Weeks' && (slot.key !== date || isNew)) continue
+      // Taking the new version of an entry being edited would let this page's save pass the version check and overwrite theirs.
+      if (isChanged(slot) || isOpen(slot.id)) continue
+      const entry = inSheet.get(name) ?? null
+      changed ||= !isSame(slot.loaded, entry)
+      slot.loaded = entry
+      slot.mine = entry
+      slot.highest = Math.max(slot.highest, entry?.v ?? 0)
+    }
+    return changed
   }
 
   function saveSoon(): void {

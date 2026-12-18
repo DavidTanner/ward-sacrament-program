@@ -14,6 +14,7 @@ The editor at `/<ward>/edit` loads the Program file and saves with autosave. Tes
 - In Settings, upload a large phone photo as the cover, from a phone and from a laptop, and a building map as the extra page. The Images tab holds each in a few cells, near 100 KB. The public page shows both, on a phone, a laptop and printed.
 - In Settings, use a Media Library picture by link as the cover, with its page and credit, then publish: the public page shows it and its credit, which opens the picture's page. Printed, the credit shows without its address.
 - Undo and Redo, with the buttons, with Ctrl/Cmd+Z outside a box, and on a phone: an edit, an added, moved and removed item, and an announcement. Ctrl/Cmd+Z while typing in a box undoes only the typing. In a second tab, change a name, then undo the same name in the first: it asks which to keep.
+- Two people, or two tabs, on the same week: a change in one shows in the other within a minute, also after returning to a hidden tab. An entry open or being typed in the other is left as it is, and saving it asks or combines as usual. Publishing in one shows "Published" in the other.
 - Publish about eight weeks ahead, so the Public file needs more than its 1,000 rows: the public page still loads.
 
 Done when: all of these work, or new tasks exist for what doesn't.
