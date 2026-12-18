@@ -13,7 +13,7 @@
 
 ## `drive.file`
 
-The app can open only files it created or the user picked in the Google Picker. Files carry hidden labels (`appProperties`: ward and role), so after the first time the app finds them by searching Drive.
+The app can open only files it created or the user picked in the Google Picker. Files carry hidden labels (`appProperties`: ward and role), so after the first time the app finds them by searching Drive. In the app's account they are in folders like the ward's address, `sacrament.fyi/<country>/<state>/<name>`; nobody else sees the folders, because only the files are shared.
 
 [Full verification is not mandatory](https://support.google.com/cloud/answer/13463073) for this permission. Showing our name and logo at sign-in needs [brand verification](https://support.google.com/cloud/answer/13464321): a homepage that isn't just a login page, and a privacy policy, on a domain we own. While the project is in Testing, [100 listed users](https://support.google.com/cloud/answer/15549945) can sign in and approval lasts 7 days.
 
@@ -53,7 +53,7 @@ Shown in the privacy policy, the help pages and on the conducting page. The owne
 
 - **Small mistakes:** restore an earlier version from the sheet's version history.
 - **Losing the account:** a scheduled [Google Takeout](https://support.google.com/accounts/answer/3024190) export of Drive, every two months, saved outside this account, such as on the site owner's computer. The schedule lasts a year, then must be set up again.
-- **To restore a ward:** create new files on `/new`, open the exported files as Google Sheets, and use "Copy to > Existing spreadsheet" to replace each tab in Program and Bishopric. Then publish, which rebuilds Public. An uploaded file used directly won't work: the app can't see files it didn't create, and the hidden labels are missing.
+- **To restore a ward:** create new files on `/new` (it stops while the ward is online with other files), open the exported files as Google Sheets, and use "Copy to > Existing spreadsheet" to replace each tab in Program and Bishopric. Then publish, which rebuilds Public. An uploaded file used directly won't work: the app can't see files it didn't create, and the hidden labels are missing.
 - Keep the latest two exports and delete older ones, so a deleted ward's data leaves the backups within about four months.
 
 No second account and no backup code while one person runs this. Up to two months of changes can be lost with the account.
@@ -62,7 +62,7 @@ No second account and no backup code while one person runs this. Up to two month
 
 If the site owner can no longer run the app, each ward's files are transferred to that ward.
 
-- The app's account offers ownership and [the new owner must accept](https://developers.google.com/workspace/drive/api/guides/transfer-file). The new owner needs a personal Google account: transfers to work or school accounts are generally not supported.
+- Each ward's three files are in its folder, `sacrament.fyi/<slug>`. The app's account offers ownership of each file and [the new owner must accept](https://developers.google.com/workspace/drive/api/guides/transfer-file). The new owner needs a personal Google account: transfers to work or school accounts are generally not supported.
 - The app's account stays an editor until the new owner removes it.
 - A transfer has to start from the app's account. If that account is lost, the ward restarts from a backup or from a copy an editor made, its people are invited again, and `wards/<slug>.json` gets the new Public file ID.
 - The files are no use without the site, so a trusted person also needs access to the domain, the Cloudflare account, this repo and the Cloud project.
@@ -73,9 +73,10 @@ If the site owner can no longer run the app, each ward's files are transferred t
 
 1. Anyone can request a ward: ward name, unit number, the link to the ward's page on local.churchofjesuschrist.org, timezone, language.
 2. The site owner finds the bishop, confirms the request, and asks which Google account the bishop will use. It can use any email address, not only Gmail. A personal account is safer than a work or school one.
-3. The owner opens `/new`, signed in as the app's account, and enters those details and the bishop's account, but not the unit number: nothing stores it. The ward's address on this site, its slug, comes from the page link ([Routes](architecture.md#routes)). The app creates and tags the three files, makes Public viewable by link, and shares all three with the bishop.
+3. The owner opens `/new`, signed in as the app's account, and enters those details and the bishop's account, but not the unit number: nothing stores it. The ward's address on this site, its slug, comes from the page link ([Routes](architecture.md#routes)). The app creates and tags the three files in the folder `sacrament.fyi/<slug>` in My Drive, such as `sacrament.fyi/us/ut/maple-hollow-1st-ward`, makes Public viewable by link, and shares all three with the bishop. It makes any folder that is missing, and never shares the folders.
    - The bishop gets one email, with the link `/<slug>/edit#program=<id>&bishopric=<id>&public=<id>`.
-   - After a failure, enter the same details again: the app uses the files that are there and does what is missing.
+   - After a failure, enter the same details again: the app uses the files that are there and does what is missing. What is already shared isn't shared again, so the bishop still gets one email.
+   - For a ward that is already online, entering its page link again only moves its three files into its folder, such as files made before there were folders, at the top of My Drive. It shares nothing and sends no email, and doesn't use the other details, though the form still checks them. It stops, changing nothing, if this account can't find all three files or the Public file isn't the one online.
    - It stops if the files are shared with anyone else or belong to a ward with another name. Otherwise a second ward with the same slug would open the first one's private files to its bishop.
 4. The owner adds `public/wards/<slug>.json` by pull request. It holds only `{"publicFileId": "<id>", "unitPageLanguage": "<language>"}`, as `/new` shows it, and the site serves it as `/wards/<slug>.json`. The language is the one in the page link, such as `es`: the Church's site has each ward's page in one language only, so the program links to it in that one. Checks run; merging makes it live.
    - Every pull request, and `npm test`, checks the names and contents of all ward files without asking Google. Nothing else can be in that folder, and two wards can't have the same Public file.
@@ -90,7 +91,7 @@ Only the app's account owns the files, so the site owner deletes a ward when it 
 
 1. Ask the bishopric to press **Remove from this device** on the conducting page, on each device they used. Otherwise the copy kept there still opens.
 2. Remove `public/wards/<slug>.json` by pull request. Merging takes the public page offline.
-3. Signed in as the app's account, search Drive for the ward's name and move its three files to the trash: `<ward> - Program`, `<ward> - Bishopric` and `<ward> - Public`. Empty them from the trash, or Drive does it after 30 days.
+3. Signed in as the app's account, open the ward's folder, `sacrament.fyi/<slug>`, and move it to the trash with its three files: `<ward> - Program`, `<ward> - Bishopric` and `<ward> - Public`. Empty it from the trash, or Drive does it after 30 days.
 4. The ward's data leaves the [backups](#backups) within about four months.
 
 ## Limits

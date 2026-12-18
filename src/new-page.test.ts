@@ -9,12 +9,17 @@ vi.mock('./google', () => ({
 }))
 
 interface Permission { type: string, role: string, emailAddress?: string }
-interface File { id: string, name: string, appProperties: { ward: string, role: string }, permissions: Permission[], tabs: string[] }
+interface File { id: string, name: string, appProperties: { ward: string, role: string }, permissions: Permission[], tabs: string[], parents: string[] }
+interface Folder { id: string, name: string, parent: string }
 
+const FOLDER = 'application/vnd.google-apps.folder'
 let files: File[]
+let folders: Folder[]
 let emails: string[]
 /** The wards online. */
 let online: string[]
+/** The Public file online, if not this ward's. */
+let onlineFileId: string | undefined
 /** The number of the request that fails, counted from 1. */
 let failAt: number
 let requests: number
@@ -47,17 +52,41 @@ function answer(url: string, method = 'GET', body?: unknown): unknown {
     if (searchParams.get('sendNotificationEmail') === 'true') emails.push(searchParams.get('emailMessage') ?? '')
     return {}
   }
-  if (method === 'GET') return { files: files.filter(({ appProperties }) => searchParams.get('q')?.includes(`value='${appProperties.ward}'`)) }
-  const created = { id: `id-${(files.length + 1).toString()}`, permissions: [{ type: 'user', role: 'owner', emailAddress: 'owner@example.com' }], tabs: ['Hoja 1'], ...body as Pick<File, 'name' | 'appProperties'> }
+  if (method === 'PATCH' && file) {
+    const remove = searchParams.get('removeParents')?.split(',') ?? []
+    file.parents = [...file.parents.filter(parent => !remove.includes(parent)), searchParams.get('addParents') ?? '']
+    return {}
+  }
+  const q = searchParams.get('q') ?? ''
+  if (method === 'GET' && q.includes(FOLDER)) {
+    const [, name, parent] = /name='([^']*)' and '([^']*)' in parents/.exec(q) ?? []
+    return { files: folders.filter(folder => folder.name === name && folder.parent === parent) }
+  }
+  if (method === 'GET') return { files: files.filter(({ appProperties }) => q.includes(`value='${appProperties.ward}'`)) }
+  const { mimeType, parents, ...made } = body as Pick<File, 'name' | 'appProperties' | 'parents'> & { mimeType: string }
+  if (mimeType === FOLDER) {
+    const folder = { id: `folder-${(folders.length + 1).toString()}`, name: made.name, parent: parents[0] ?? '' }
+    folders.push(folder)
+    return { id: folder.id }
+  }
+  const created = { id: `id-${(files.length + 1).toString()}`, permissions: [{ type: 'user', role: 'owner', emailAddress: 'owner@example.com' }], tabs: ['Hoja 1'], parents, ...made }
   files.push(created)
   return { id: created.id }
+}
+
+/** Such as `sacrament.fyi/us/ut/maple-hollow-1st-ward`. */
+function path(id: string): string {
+  const folder = folders.find(folder => folder.id === id)
+  return folder ? [path(folder.parent), folder.name].filter(Boolean).join('/') : ''
 }
 
 beforeEach(() => {
   vi.resetModules() // as if the page was opened again
   files = []
+  folders = []
   emails = []
   online = []
+  onlineFileId = undefined
   failAt = 0
   requests = 0
   ward = ''
@@ -65,7 +94,9 @@ beforeEach(() => {
   vi.mocked(googleRequest).mockImplementation((...args) => new Promise((resolve) => {
     resolve(answer(...args))
   }))
-  vi.stubGlobal('fetch', (url: string) => Promise.resolve(online.includes(url) ? Response.json({ publicFileId: 'x', unitPageLanguage: 'en' }) : new Response('', { status: 404 })))
+  vi.stubGlobal('fetch', (url: string) => Promise.resolve(online.includes(url)
+    ? Response.json({ publicFileId: onlineFileId ?? files.find(file => file.appProperties.role === 'public')?.id ?? 'x', unitPageLanguage: 'en' })
+    : new Response('', { status: 404 })))
 })
 
 const details = { name: 'Maple Hollow Ward', unitPage: 'https://local.churchofjesuschrist.org/en/units/us/ut/maple-hollow-1st-ward', timeZone: 'America/Denver', language: 'en', bishop: 'bishop@example.com' }
@@ -103,12 +134,15 @@ function expectReady() {
   expect(sharedWith('bishopric')).toEqual([bishop]) // and nobody else
   expect(sharedWith('public')).toEqual([{ type: 'anyone', role: 'reader' }, bishop])
   expect(emails).toHaveLength(1)
+  expect(folders).toHaveLength(4)
+  expect(files.map(({ parents }) => parents.map(path))).toEqual(Array(3).fill(['sacrament.fyi/us/ut/maple-hollow-1st-ward']))
 }
 
 test('creates, labels and shares the three files', async () => {
   const text = await submit()
   expectReady()
   const id = files.find(file => file.appProperties.role === 'public')?.id ?? ''
+  expect(text).toContain('in sacrament.fyi/us/ut/maple-hollow-1st-ward in Google Drive')
   expect(text).toContain('add public/wards/us/ut/maple-hollow-1st-ward.json by pull request')
   expect(text).toContain(`{"publicFileId":"${id}","unitPageLanguage":"en"}`)
   expect(text).not.toContain(files.find(file => file.appProperties.role === 'bishopric')?.id)
@@ -127,6 +161,7 @@ test('after a failure at any step, trying again finishes without duplicates', { 
   expect(steps).toBeGreaterThan(10)
   for (let step = 1; step <= steps; step++) {
     files = []
+    folders = []
     emails = []
     ward = ''
     requests = 0
@@ -156,9 +191,49 @@ test('asks Google nothing if the details are wrong or the address is used', asyn
     'Unknown timezone',
     'Enter the bishop’s email address',
   ].join('\n'))
-  online = ['/wards/us/ut/maple-hollow-1st-ward.json']
-  expect(await submit()).toContain('This ward is already online')
   expect(requests).toBe(0)
+})
+
+test('another ward uses the folders that are there', async () => {
+  await submit()
+  await submit({ name: 'Cedar Ward', unitPage: 'https://local.churchofjesuschrist.org/en/units/us/ut/cedar-ward', bishop: 'other@example.com' })
+  expect(folders.map(({ id }) => path(id))).toEqual(['sacrament.fyi', 'sacrament.fyi/us', 'sacrament.fyi/us/ut', 'sacrament.fyi/us/ut/maple-hollow-1st-ward', 'sacrament.fyi/us/ut/cedar-ward'])
+  expect(files.filter(file => file.name.startsWith('Cedar')).map(({ parents }) => parents.map(path))).toEqual(Array(3).fill(['sacrament.fyi/us/ut/cedar-ward']))
+})
+
+test('running again moves files from the top of My Drive into the ward’s folder, without a second email', async () => {
+  await submit()
+  for (const file of files) file.parents = ['my-drive']
+  emails = []
+  expect(await submit()).toContain('The files are ready')
+  expect(files.map(({ parents }) => parents.map(path))).toEqual(Array(3).fill(['sacrament.fyi/us/ut/maple-hollow-1st-ward']))
+  expect(folders).toHaveLength(4)
+  expect(emails).toEqual([])
+})
+
+test('for a ward that is online, only moves its files', async () => {
+  online = ['/wards/us/ut/maple-hollow-1st-ward.json']
+  expect(await submit()).toContain('already online, and this account can’t find all its files')
+  expect(files).toEqual([])
+  expect(folders).toEqual([])
+
+  online = []
+  await submit()
+  online = ['/wards/us/ut/maple-hollow-1st-ward.json']
+  for (const file of files) file.parents = ['my-drive']
+  // Online with another Public file, such as one restored from a backup.
+  onlineFileId = 'restored'
+  expect(await submit()).toContain('already online, and this account can’t find all its files')
+  expect(files.map(({ parents }) => parents)).toEqual(Array(3).fill(['my-drive']))
+  onlineFileId = undefined
+  files[0]?.permissions.push({ type: 'user', role: 'writer', emailAddress: 'editor@example.com' })
+  const before = JSON.stringify(files.map(({ permissions, tabs }) => ({ permissions, tabs })))
+  emails = []
+  // A new bishop, and an editor the files are shared with.
+  expect(await submit({ bishop: 'new@example.com' })).toBe('This ward is already online. Its files are in sacrament.fyi/us/ut/maple-hollow-1st-ward in Google Drive.')
+  expect(files.map(({ parents }) => parents.map(path))).toEqual(Array(3).fill(['sacrament.fyi/us/ut/maple-hollow-1st-ward']))
+  expect(JSON.stringify(files.map(({ permissions, tabs }) => ({ permissions, tabs })))).toBe(before)
+  expect(emails).toEqual([])
 })
 
 test('a wrong ward’s page link is marked under its box, and gets the focus', async () => {

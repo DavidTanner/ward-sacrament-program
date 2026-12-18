@@ -60,9 +60,11 @@ export function newPage(): HTMLElement {
 
 async function create(ward: NewWard): Promise<string> {
   const { slug, language } = ward.unitPage
-  if (await fetchWardFile(slug, AbortSignal.timeout(30_000))) throw new SetupError('This ward is already online.')
-  const wardFile: WardFile = { publicFileId: await createWard(ward), unitPageLanguage: language }
-  return `The files are ready, and shared with ${ward.bishop}.\nTo put the ward online, add public/wards/${slug}.json by pull request, with only this in it:\n${JSON.stringify(wardFile)}`
+  const online = await fetchWardFile(slug, AbortSignal.timeout(30_000))
+  const wardFile: WardFile = { publicFileId: await createWard(ward, online?.publicFileId), unitPageLanguage: language }
+  const folder = `sacrament.fyi/${slug} in Google Drive`
+  if (online) return `This ward is already online. Its files are in ${folder}.`
+  return `The files are ready, in ${folder}, and shared with ${ward.bishop}.\nTo put the ward online, add public/wards/${slug}.json by pull request, with only this in it:\n${JSON.stringify(wardFile)}`
 }
 
 function field(name: string, text: string, attributes: Record<string, string> = {}, input: HTMLInputElement | HTMLSelectElement = document.createElement('input')): HTMLElement {
