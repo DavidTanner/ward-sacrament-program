@@ -49,6 +49,13 @@ const field = (editor: HTMLElement, id: string) => editor.querySelector<HTMLElem
 const boxes = (editor: HTMLElement) => [...editor.querySelectorAll<HTMLInputElement>('.week-fields input')]
 const press = (element: Element | null | undefined, key: string) => element?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
 
+test('the program editor shows no statistics', async () => {
+  const { editor } = await openToEdit(undefined, (program) => {
+    program.Weeks.set('2026-11-15', [{ id: 'speaker1', v: 1, order: 1, kind: 'speaker', name: 'Sister Ada Lund' }])
+  })
+  expect(editor.textContent).not.toMatch(/Statistics|ago/)
+})
+
 test('starts at the coming Sunday, with prompts and what is missing', async () => {
   const editor = await open()
   expect(editor.querySelector('select')?.value).toBe('2027-01-17')

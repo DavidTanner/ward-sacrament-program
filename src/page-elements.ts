@@ -8,6 +8,12 @@ export function element(name: string, className = '', text = ''): HTMLElement {
   return created
 }
 
+export function labelled(text: string, control: HTMLElement): HTMLElement {
+  const label = element('label', '', text)
+  label.append(control)
+  return label
+}
+
 export function button(text: string, onClick: () => void): HTMLButtonElement {
   const created = document.createElement('button')
   created.type = 'button'

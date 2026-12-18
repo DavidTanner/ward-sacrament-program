@@ -1,12 +1,13 @@
 // The conducting page of a ward: /<ward>/bishopric. Prepare itself is in conducting-view.ts.
 import { autosave } from './autosave'
 import { conductingView } from './conducting-view'
-import { todayIn } from './dates'
+import { todayIn, toSunday } from './dates'
 import { keepCopy, readCopy, removeCopies, type Copy } from './device-copy'
 import { config } from './draft'
 import { messagePage } from './message-page'
 import { button, element } from './page-elements'
 import { BISHOPRIC, loadEntries, loadWeek, NewerFormatError, PROGRAM } from './sheet-store'
+import { statisticsView } from './statistics'
 import { wardFiles } from './ward-access'
 
 /** Connected but not working is as common as no connection. */
@@ -66,9 +67,11 @@ async function show(slug: string, date: string | undefined, { savedAt, files, pr
   let keptAt = isCopy ? savedAt : undefined
   let isAppKept = false
   let removed = false
-  page.replaceWith(await conductingView(program, bishopric, todayIn(timeZone, new Date()), {
+  const today = todayIn(timeZone, new Date())
+  page.replaceWith(await conductingView(program, bishopric, today, {
     date,
     readAt,
+    statistics: isCopy ? undefined : statisticsView(program, files.program, today, toSunday(today), language),
     save: (title, onChange) => {
       store = autosave({ fileId: files.bishopric, tabs: BISHOPRIC, loaded: bishopric, title, onChange, onSaved: keep })
       return store

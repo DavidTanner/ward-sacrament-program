@@ -28,6 +28,8 @@ interface Editing {
   date: string | undefined
   /** When the files were read, earlier than now for the copy on the device. */
   readAt: number
+  /** The Statistics view. Not from the copy on the device, which has no past weeks. */
+  statistics?: { page: HTMLElement, draw: () => void } | undefined
 }
 
 /** What can be added, in the order of docs/conducting.md. An added block's id starts from its kind. */
@@ -60,6 +62,8 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   let date = editing?.date ?? first
   /** Showing the Scripts view. */
   let library = false
+  /** Showing the Statistics view. */
+  let counting = false
   const { ward, labels: own } = toDocument(program, first, startingWeek(first))
   const labels = chooseLabels(own, await loadLanguage(ward.language))
   const store = editing?.save(nameOf, () => {
@@ -68,6 +72,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   // Undo in another week shows that week, and in the library the library.
   const undo = store && undoSteps(store, nameOf, ({ tab, key }) => {
     library = tab !== 'Weeks'
+    counting = false
     if (library || key === date) draw()
     else changeWeek(key)
     return Promise.resolve()
@@ -98,6 +103,14 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
   setLabel.append(sets)
   const toLibrary = button('Script library', () => {
     library = !library
+    counting = false
+    open = undefined
+    draw()
+  })
+  const statistics = editing?.statistics
+  const toStatistics = button('Statistics', () => {
+    counting = !counting
+    library = false
     open = undefined
     draw()
   })
@@ -108,7 +121,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     history.pushState(null, '', toConduct.href)
     showAddress(date)
   })
-  bar.append(element('strong', '', ward.name), dates, setLabel, ...store ? [toLibrary, toConduct, store.bar, ...undo?.buttons ?? []] : [])
+  bar.append(element('strong', '', ward.name), dates, setLabel, ...store ? [toLibrary, ...statistics ? [toStatistics] : [], toConduct, store.bar, ...undo?.buttons ?? []] : [])
 
   dates.addEventListener('change', () => {
     changeWeek(dates.value)
@@ -151,6 +164,7 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     dates.value = sunday
     open = undefined
     library = false
+    counting = false
     if (location.hash) {
       void showConduct()
       return
@@ -261,13 +275,19 @@ export async function conductingView(program: Program, bishopric: Bishopric, tod
     sets.value = chosen
     if (sets.selectedIndex < 0) sets.value = ''
     toLibrary.setAttribute('aria-pressed', String(library))
-    dates.hidden = library
-    setLabel.hidden = library
+    toStatistics.setAttribute('aria-pressed', String(counting))
+    dates.hidden = library || counting
+    setLabel.hidden = library || counting
     toConduct.href = conductAt.startsWith(`#${date}/`) ? conductAt : `#${date}/`
     const statement = store ? [element('p', 'conducting-statement', STATEMENT), element('p', 'conducting-statement', ON_DEVICE)] : []
     if (scripts && library) {
       page.replaceChildren(scripts.page, ...statement)
       scripts.draw()
+      return
+    }
+    if (statistics && counting) {
+      page.replaceChildren(statistics.page)
+      statistics.draw()
       return
     }
     if (entries.find(entry => entry.kind === 'week')?.type === 'noMeeting') {

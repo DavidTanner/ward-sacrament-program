@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { kindNames, plain, scriptBlanks, unknownBlank, type Bishopric } from './conducting'
 import { ScriptKind, type Script, type ScriptSets } from './entries'
-import { button, element } from './page-elements'
+import { button, element, labelled } from './page-elements'
 import { orderBetween } from './week-editor'
 
 /** Edits through Undo, so each one can be taken back. */
@@ -253,10 +253,4 @@ export function scriptLibrary({ live, edit, editAll }: Editing) {
 /** Kinds in the order the library lists them. */
 function kindAt({ kind }: Script): number {
   return ScriptKind.options.indexOf(kind)
-}
-
-function labelled(text: string, control: HTMLElement): HTMLElement {
-  const label = element('label', '', text)
-  label.append(control)
-  return label
 }

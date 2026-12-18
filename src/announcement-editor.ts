@@ -2,7 +2,7 @@
 import { thisWeekOnly } from './announcements'
 import { formatDate } from './dates'
 import type { Announcement } from './entries'
-import { button, element, sundaySelect } from './page-elements'
+import { button, element, labelled, sundaySelect } from './page-elements'
 import type { Section } from './schema'
 
 /** Such as "Shows January 17, 2027 to January 23, 2027". */
@@ -124,10 +124,4 @@ export function sectionFields(start: Section[], change?: (sections: Section[]) =
         })]
       : [])
   }
-}
-
-function labelled(name: string, box: HTMLElement): HTMLElement {
-  const label = element('label', '', name)
-  label.append(box)
-  return label
 }
