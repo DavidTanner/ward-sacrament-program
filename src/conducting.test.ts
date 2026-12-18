@@ -1,10 +1,12 @@
 import { expect, test } from 'vitest'
-import { startingBlocks, toSteps, weekSet, type Bishopric } from './conducting'
+import * as v from 'valibot'
+import { scriptBlanks, startingBlocks, toSteps, unknownBlank, weekSet, type Bishopric } from './conducting'
 import { startingWeek } from './default-week'
 import { sampleBishopric } from './demo/sample-bishopric'
 import { sampleProgram } from './demo/sample-program'
-import type { ConductingEntry, WeekEntry } from './entries'
+import { Block, ScriptKind, type ConductingEntry, type WeekEntry } from './entries'
 import { chooseLabels } from './labels'
+import { NEW_ITEMS, nextId } from './week-editor'
 
 const SUNDAY = '2027-01-17'
 const program = sampleProgram()
@@ -52,6 +54,37 @@ test('wording for the week, then the chosen script, then the set, then the ward'
   expect(say({ bishopric, set: 'owen', extra: [{ ...welcome, script: 'gone' }] })).toEqual(say({ bishopric, set: 'owen' }))
   expect(step('speaker1', { extra: [{ id: 'speaker1', v: 1, kind: 'itemScript', wording: '{name} will speak about {topic}.' }] }).lines)
     .toEqual([{ say: 'Sister Joanna Reyes will speak about Finding peace in small things.' }])
+})
+
+test('a set can leave out the ward\'s scripts', () => {
+  const bishopric = sampleBishopric()
+  bishopric.Config.set('sets', [{ id: 'sets', v: 2, sets: [{ id: 'owen', name: 'Brother Owen Pruitt', useWard: false }] }])
+  expect(step('welcome', { bishopric, set: 'owen' }).lines[0]).toEqual({ say: 'Good morning, and welcome. Bishop Daniel Hartwell is presiding, and I am Brother Owen Pruitt.' })
+  expect(step('thankMusic', { bishopric, set: 'owen' }).lines).toEqual([])
+  expect(step('thankMusic', { set: 'owen' }).lines).toHaveLength(1) // by default, the ward's
+})
+
+test('the library marks a blank no week could fill, and every blank it offers can be filled', () => {
+  expect(unknownBlank('{presiding} {visitors} {speaker3} {closingHymn.number} {musicalNumber2.performers}', 'welcome')).toBeUndefined()
+  expect(unknownBlank('{visitors} {people}', 'welcome')).toBe('people')
+  expect(unknownBlank('{nmae}', 'speaker')).toBe('nmae')
+  // Any item the editor can add, also a second one.
+  const added = NEW_ITEMS.filter(({ kind }) => kind !== 'section').flatMap(({ id }) => [`{${id}}`, `{${nextId(id, new Set([id]))}.title}`])
+  expect(unknownBlank(added.join(' '), 'other')).toBeUndefined()
+  expect(unknownBlank('{speaker1.nmae}', 'speaker')).toBe('speaker1.nmae')
+  const more: Block[] = [
+    { id: 'o', v: 0, order: 3.7, kind: 'ordinations', people: [] },
+    { id: 'n', v: 0, order: 3.8, kind: 'newMembers', people: [] },
+    { id: 'b', v: 0, order: 3.9, kind: 'babyBlessing', name: '' },
+    { id: 'c', v: 0, order: 3.95, kind: 'confirmation', name: '' },
+  ]
+  for (const entry of [...week, ...blocks(sampleBishopric()), ...more]) {
+    const kind = entry.kind === 'section' ? entry.name : entry.kind
+    if (!v.is(ScriptKind, kind)) continue
+    const wording = scriptBlanks(kind).map(name => `{${name}}`).join(' ')
+    const choice: ConductingEntry = v.is(Block, entry) ? { ...entry, wording } : { id: entry.id, v: 1, kind: 'itemScript', wording }
+    expect(step(entry.id, { extra: [choice] }).lines[0], kind).not.toHaveProperty('direction')
+  }
 })
 
 test('a script with an unknown blank is never read out', () => {

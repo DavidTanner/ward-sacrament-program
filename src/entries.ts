@@ -142,6 +142,7 @@ export type Script = v.InferOutput<typeof Script>
 export const ScriptSets = v.object({
   ...saved,
   id: v.literal('sets'),
-  sets: v.array(v.object({ id: Id, name: v.string() })),
+  // A set uses the ward’s scripts where it has none, unless `useWard` is false.
+  sets: v.array(v.object({ id: Id, name: v.string(), useWard: v.optional(v.boolean()) })),
 })
 export type ScriptSets = v.InferOutput<typeof ScriptSets>
