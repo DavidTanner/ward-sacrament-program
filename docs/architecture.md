@@ -64,6 +64,7 @@ Editors sign in on the same site that shows ward data, so injected script could 
 - Strict CSP: no inline script or style, no outside requests except the Google hosts we need.
   - `docs.google.com` and `*.googleusercontent.com` are for the Public file: Google redirects the export from one to the other.
   - Google's sign-in script tries to add an inline style for buttons we don't use. The browser blocks it and logs an error, which is harmless.
+  - Google's file chooser (the Picker) loads from `apis.google.com` and shows a frame from `docs.google.com`. Its inline style is blocked too, so `src/google.css` has a copy of the few rules it needs.
   - `Cross-Origin-Opener-Policy` has to allow pop-ups, or Google's sign-in window can't answer the page.
 
 ## Tooling

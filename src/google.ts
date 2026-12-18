@@ -5,6 +5,8 @@ import './google.css'
 /** Only files the app made or the person chose. */
 const SCOPE = 'https://www.googleapis.com/auth/drive.file'
 
+const SIGN_IN_SCRIPT = 'https://accounts.google.com/gsi/client'
+
 const OFFLINE = 'Can’t reach Google. Check your internet connection and try again.'
 
 interface TokenResponse { access_token: string, error?: string }
@@ -23,7 +25,25 @@ declare const google: {
       hasGrantedAllScopes: (response: TokenResponse, scope: string) => boolean
     }
   }
+  picker: {
+    DocsView: new () => { setFileIds: (ids: string) => unknown }
+    Feature: { MULTISELECT_ENABLED: string }
+    PickerBuilder: new () => PickerBuilder
+  }
 }
+
+/** The part of Google's file chooser that we use. */
+interface PickerBuilder {
+  addView: (view: unknown) => PickerBuilder
+  enableFeature: (feature: string) => PickerBuilder
+  setOAuthToken: (token: string) => PickerBuilder
+  setDeveloperKey: (key: string) => PickerBuilder
+  setAppId: (projectNumber: string) => PickerBuilder
+  setCallback: (callback: (data: { action: string, docs?: { id: string }[] }) => void) => PickerBuilder
+  build: () => { setVisible: (visible: boolean) => void }
+}
+
+declare const gapi: { load: (library: string, callbacks: { callback: () => void, onerror: () => void }) => void }
 
 const About = v.object({ user: v.object({ displayName: v.string(), emailAddress: v.string() }) })
 
@@ -33,7 +53,7 @@ interface Session { token: string, name: string, email: string }
 let session: Session | undefined
 let lastEmail: string | undefined
 let signingIn: Promise<Session> | undefined
-let script: Promise<void> | undefined
+const scripts = new Map<string, Promise<void>>()
 
 /** The token goes to these two hosts and nowhere else. */
 type GoogleUrl = `https://${'www' | 'sheets'}.googleapis.com/${string}`
@@ -69,6 +89,31 @@ export async function userEmail(): Promise<string> {
   return (await signedIn()).email
 }
 
+/** Opens Google's file chooser with only these files in it. Gives the ids chosen, or none if it was closed. */
+export async function chooseFiles(ids: string[]): Promise<string[]> {
+  const { token } = await signedIn()
+  await loadScript('https://apis.google.com/js/api.js')
+  await new Promise<void>((resolve, reject) => {
+    gapi.load('picker', { callback: resolve, onerror: () => {
+      reject(new Error('Google’s file chooser didn’t load'))
+    } })
+  })
+  return new Promise((resolve) => {
+    new google.picker.PickerBuilder()
+      .addView(new google.picker.DocsView().setFileIds(ids.join(',')))
+      .enableFeature(google.picker.Feature.MULTISELECT_ENABLED)
+      .setOAuthToken(token)
+      .setDeveloperKey(import.meta.env.VITE_GOOGLE_API_KEY ?? '')
+      .setAppId(import.meta.env.VITE_GOOGLE_PROJECT_NUMBER ?? '')
+      .setCallback(({ action, docs }) => {
+        if (action === 'picked') resolve(docs?.map(({ id }) => id) ?? [])
+        if (action === 'cancel') resolve([])
+      })
+      .build()
+      .setVisible(true)
+  })
+}
+
 async function send(token: string, url: GoogleUrl, method: string, body: unknown): Promise<unknown> {
   const response = await fetch(url, {
     method,
@@ -102,7 +147,7 @@ function askToSignIn(): Promise<Session> {
   message.textContent = lastEmail ? 'Your sign-in has expired.' : 'Sign in to continue.'
 
   // Before the click: some browsers block the window if it opens too long after one.
-  loadScript().catch(() => undefined)
+  loadScript(SIGN_IN_SCRIPT).catch(() => undefined)
 
   return new Promise((resolve) => {
     async function finish(response: TokenResponse) {
@@ -126,7 +171,7 @@ function askToSignIn(): Promise<Session> {
 
     async function start() {
       try {
-        await loadScript()
+        await loadScript(SIGN_IN_SCRIPT)
       }
       catch {
         message.textContent = OFFLINE
@@ -153,19 +198,22 @@ function askToSignIn(): Promise<Session> {
   })
 }
 
-function loadScript(): Promise<void> {
-  script ??= new Promise<void>((resolve, reject) => {
+function loadScript(src: string): Promise<void> {
+  let script = scripts.get(src)
+  if (script) return script
+  script = new Promise<void>((resolve, reject) => {
     const element = document.createElement('script')
-    element.src = 'https://accounts.google.com/gsi/client'
+    element.src = src
     element.onload = () => {
       resolve()
     }
     element.onerror = () => {
       element.remove()
-      script = undefined // the next click tries again
-      reject(new Error('Google’s sign-in script didn’t load'))
+      scripts.delete(src) // the next click tries again
+      reject(new Error(`${src} didn’t load`))
     }
     document.head.append(element)
   })
+  scripts.set(src, script)
   return script
 }

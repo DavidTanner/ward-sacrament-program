@@ -19,9 +19,10 @@ The app can open only files it created or the user picked in the Google Picker. 
 
 ## Inviting an editor
 
-1. The bishop, or anyone who can already edit the file, types an email and picks "program editor" or "bishopric".
-2. The app shares the files and Google's email includes our edit link. Program editors need **both** Program and Public, because editors can publish. Bishopric members get all three.
-3. The invited person signs in and picks the files once, in a Picker limited to them. The link carries the file IDs after `#`; an ID alone gives no access.
+1. In Settings, the bishop, or any editor, types an email and picks "Program" or "Program and conducting page". Only someone who can open the Bishopric file can share it.
+2. The app shares the files and Google's email includes our edit link. Program editors need **both** Program and Public, because editors can publish. Bishopric members get all three. Each file is shared with its own request, and only the last one, Program, sends an email.
+3. The invited person signs in and picks the files once, in a Picker limited to them. The link carries the file IDs after `#`; an ID alone gives no access. After that the app finds the files by their labels, on any device.
+4. Settings lists everyone the files are shared with, except the app's account. **Remove** takes the person off every file the signed-in person can open. To change what someone can open, remove them and invite them again.
 
 Tested on 2026-12-16 with three real accounts and only `drive.file`:
 
