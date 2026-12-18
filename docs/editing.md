@@ -78,7 +78,7 @@ Other people's changes appear within a minute.
 
 The look, display options and labels show a live preview: the demo's made-up week with the ward's settings. An empty label box means the standard wording.
 
-**Flyer** ([mockup](mockups/flyer.png)): a page to print with the ward's name, the address of its program and a QR code. Search engines don't list the site, so members find it through this or a link from the bishopric. Make the QR code in the browser, never with an outside service.
+**Flyer** ([mockup](mockups/flyer.png)): a part of Settings to print with only the ward's name, the address of its program and a QR code; the mockup's other wording is not added. Printing Settings prints only the flyer. Search engines don't list the site, so members find it through this or a link from the bishopric. The QR code always holds `https://sacrament.fyi/<ward>`, also from a test copy, and is made in the browser (`uqr`), never with an outside service.
 
 ## Statistics
 

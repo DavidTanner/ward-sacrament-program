@@ -135,3 +135,56 @@
     overflow-y: auto;
   }
 }
+
+.flyer {
+  text-align: center;
+}
+
+.flyer svg {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  margin: 0 auto;
+}
+
+.flyer-name {
+  font-size: 1.5rem;
+}
+
+.flyer-address {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* Printing Settings prints only the flyer. program.css, loaded before this file for the preview, prints in landscape. */
+@page {
+  size: letter portrait;
+}
+
+@media print {
+  .message.settings {
+    max-width: none;
+  }
+
+  .settings > :not(#flyer),
+  #flyer > :not(.flyer) {
+    display: none;
+  }
+
+  .flyer {
+    padding-top: 1in;
+  }
+
+  .flyer-name {
+    font-size: 28pt;
+  }
+
+  .flyer svg {
+    width: 4in;
+    max-width: none;
+  }
+
+  .flyer-address {
+    font-size: 20pt;
+  }
+}
