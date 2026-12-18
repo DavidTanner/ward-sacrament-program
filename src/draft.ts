@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { chooseAnnouncements } from './announcements'
 import { ItemEntry, type Announcement, type ConfigEntry, type WeekEntry } from './entries'
 import type { LabelKey } from './labels'
-import { FORMAT_VERSION, OfficerRole, PublicDocument, type Display, type Theme } from './schema'
+import { FORMAT_VERSION, OfficerRole, PublicDocument, type Display, type Item, type Theme } from './schema'
 
 /** From `loadEntries`, with the images. */
 export interface Program {
@@ -56,7 +56,7 @@ export function officerName(program: Program, entries: WeekEntry[], role: Office
 }
 
 /** What a person knows an item as, such as "Opening Hymn". */
-export function itemTitle(item: ItemEntry, labels: Record<LabelKey, string>): string {
+export function itemTitle(item: Item, labels: Record<LabelKey, string>): string {
   switch (item.kind) {
     case 'hymn':
       return labels[`${item.role}Hymn`]
