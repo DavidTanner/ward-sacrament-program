@@ -96,6 +96,7 @@ Shown only on the bishopric page, as its **Statistics** view. Calculated in the 
 Keep programs at least five years, and conducting pages one year **(proposed)**, since they only hold what was said that day. Nothing is deleted automatically.
 
 - Twice a year, after January 1 and July 1, the bishopric view shows a popup if there are programs from more than five years before that date, or conducting pages from more than one. Never on a Sunday (ward's timezone), when someone may be conducting from this page. The oldest program is therefore about five and a half years old, or older if nobody confirms.
-- The popup says how many weeks and which dates, with **Delete** and **Not now**. "Not now" asks again on the next visit.
-- Delete removes each file's own list of weeks. Read the dates again right before deleting, then delete from the bottom row up in one request per file.
+- The popup says how many weeks and which dates, with **Delete** and **Not now**. "Not now" asks again on the next visit. Deleting programs shortens the history that [statistics](#statistics) count, and the popup says so. It doesn't show from the copy on the device, which has no past weeks.
+- Delete removes each file's own list of weeks (`src/cleanup.ts`, and `deleteWeeks` in `src/sheet-store.ts`). Read the dates again right before deleting, then delete from the bottom row up in one request per file.
+- Deleting a whole ward is done by the site owner, with no button: see [google.md](google.md#deleting-a-ward).
 - Google's version history keeps old data for a while, so never call this permanent erasure.
