@@ -1,5 +1,6 @@
 // /privacy: the privacy policy. Google's brand verification needs it on our own domain.
-import { block, CONTACT, link, list, siteFooter } from './home-page'
+import { block, link, list, siteFooter } from './home-page'
+import { CONTACT } from './statement-to-wards'
 import { messagePage } from './message-page'
 import { element } from './page-elements'
 import { STATEMENT } from './statement-to-wards'

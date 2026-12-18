@@ -17,3 +17,9 @@ test('the help page says what the design requires, and each contents link has it
   expect(links.length).toBeGreaterThan(5)
   for (const link of links) expect(page.querySelector(`h2${link.getAttribute('href') ?? ''}`)?.textContent).toBe(link.textContent)
 })
+
+test('the help page says where to write for help', () => {
+  const mail = helpPage().querySelector<HTMLAnchorElement>('#getting-help + p a')
+  expect(mail?.href).toBe('mailto:sacrament.fyi@gmail.com')
+  expect(mail?.parentElement?.textContent).toBe('If something doesn’t work, or you have a question, write to sacrament.fyi@gmail.com.')
+})
