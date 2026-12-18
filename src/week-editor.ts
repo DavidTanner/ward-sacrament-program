@@ -4,14 +4,14 @@ import { announcementFields, sectionFields, showsWhen } from './announcement-edi
 import { thisWeekOnly } from './announcements'
 import type { autosave } from './autosave'
 import { toSunday } from './dates'
-import { startingWeek } from './default-week'
+import { defaultWeek, startingWeek } from './default-week'
 import { config, findMissing, itemTitle, officerName, seasonFor, sortItems, toDocument, type Program } from './draft'
 import { ItemEntry, type Announcement, type WeekEntry } from './entries'
 import { chooseLabels, loadLanguage } from './labels'
 import { button, element, sundaySelect } from './page-elements'
 import { renderProgram } from './render'
 import { matchRoute } from './routes'
-import { OfficerRole, Snapshot, type Item } from './schema'
+import { noMeetingReason, OfficerRole, Snapshot, WeekType, type Item } from './schema'
 import type { Entry, PROGRAM } from './sheet-store'
 import { undoSteps } from './undo'
 import './week-editor.css'
@@ -107,6 +107,18 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     })
   }
   const type = element('span')
+  /** The week's type, which only an editor can change. */
+  const kind = document.createElement('select')
+  kind.setAttribute('aria-label', 'Kind of Sunday')
+  for (const [value, text] of Object.entries(TYPES)) kind.add(new Option(text, value))
+  kind.addEventListener('change', () => {
+    const chosen = v.parse(WeekType, kind.value)
+    undo?.editAll('Weeks', date, changeType(weekEntries(), chosen))
+    // A week without a meeting asks for a reason. The keyboard stays on the choice.
+    void show(chosen === 'noMeeting' ? 'week' : undefined).then(() => {
+      kind.focus()
+    })
+  })
   /** The week's look. "auto" leaves it to the ward's rules. */
   const look = document.createElement('select')
   look.setAttribute('aria-label', 'Look')
@@ -125,7 +137,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   const publishing = element('output')
   /** Not `disabled` while publishing, which would take the keyboard focus away. */
   let busy = false
-  bar.append(element('strong', '', ward.name), dates, type, ...store ? [look] : [], preview, ...store ? [store.bar, ...undo?.buttons ?? [], publishing, button('Publish', () => void publishWeek())] : [])
+  bar.append(element('strong', '', ward.name), dates, ...store ? [kind, look] : [type], preview, ...store ? [store.bar, ...undo?.buttons ?? [], publishing, button('Publish', () => void publishWeek())] : [])
   const addAnnouncement = button('Add announcement', () => {
     const id = crypto.randomUUID()
     editAnnouncement(id, { id, v: 0, section: sections()[0]?.id ?? '', text: '', from: date, until: thisWeekOnly(date) })
@@ -214,6 +226,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     if (turn !== drawing) return // another click came first
 
     type.textContent = TYPES[week.type]
+    kind.value = week.type
     const seasons = config(live(), 'seasons')?.seasons ?? []
     const scheduled = seasonFor(seasons, date)
     // Shows which rule sets the look, so the editor knows what "from the rules" means this week.
@@ -237,7 +250,8 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     const shown = new Set(week.sections.flatMap(section => section.announcements.map(({ id }) => id)))
     // Contacts and missionaries are for every week, so they open Settings. The demo has no Settings.
     const inSettings = store ? ['contacts', 'missionaries'] : []
-    const ids = new Set<string>([...OfficerRole.options, ...items.map(({ id }) => id), ...shown, 'sections', ...inSettings])
+    const noMeeting = week.type === 'noMeeting'
+    const ids = new Set<string>([...OfficerRole.options, ...items.map(({ id }) => id), ...shown, 'sections', ...inSettings, ...noMeeting ? ['week'] : []])
     for (const field of page.querySelectorAll<HTMLElement>('[data-entry]')) {
       const id = field.dataset.entry ?? ''
       if (!ids.has(id)) continue
@@ -283,6 +297,8 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
         }
       }
     }
+    const weekEntry = entries.find(entry => entry.kind === 'week')
+    if (open === 'week' && noMeeting && weekEntry) fields.append(...reasonFields(weekEntry))
     fields.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         if (touched && open !== undefined) putBack()
@@ -312,7 +328,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
         undo?.edit('Config', 'sections', 'sections', changed)
       })))
     }
-    const title = item ? titleOf(item) : role ? labels[role] : announcement ? 'Announcement' : open === 'sections' && 'Announcement sections'
+    const title = item ? titleOf(item) : role ? labels[role] : announcement ? 'Announcement' : open === 'week' ? TYPES.noMeeting : open === 'sections' && 'Announcement sections'
     // Announcements and sections are edited in the panel, since they aren't part of one week.
     const row = (item ?? role) && page.querySelector(`[data-entry="${CSS.escape(open ?? '')}"]`)?.closest('li')
     const hasFields = fields.childElementCount > 0
@@ -322,7 +338,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     panel.replaceChildren(
       element('h2', '', title || 'Choose an item'),
       ...hasFields && !row ? [fields] : [], // the ward hides this officer on its program
-      ...store && week.type !== 'noMeeting' ? [adder(items, index)] : [],
+      ...store && !noMeeting ? [adder(items, index)] : [],
       element('h2', '', missing.length > 0 ? 'Still missing' : 'Nothing is missing'),
       ...missing.map(({ id, title: name }) => button(name || 'Other', () => void show(id))),
       element('h2', '', 'Announcements'),
@@ -368,6 +384,26 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     })
     label.append(input)
     return label
+  }
+
+  /** Why there is no meeting: a usual reason, or the ward's own words. */
+  function reasonFields(week: Extract<WeekEntry, { kind: 'week' }>): HTMLElement[] {
+    const choice = document.createElement('select')
+    choice.disabled = !store
+    choice.add(new Option('Choose a reason', ''))
+    choice.add(new Option(labels.generalConference, 'generalConference'))
+    choice.add(new Option(labels.stakeConference, 'stakeConference'))
+    choice.add(new Option('Other reason', 'other'))
+    choice.value = week.reason ?? ''
+    choice.addEventListener('change', () => {
+      // As it is now: a refresh may have taken in someone else's change since this was drawn.
+      const now = current('week')
+      if (now?.kind === 'week') edit('week', { ...now, reason: v.parse(noMeetingReason.reason, choice.value || undefined) })
+      void show('week')
+    })
+    const label = element('label', '', 'Reason')
+    label.append(choice)
+    return [label, ...week.reason === 'other' ? [box('week', 'reasonText', 'In your words', week.reasonText)] : []]
   }
 
   function itemButtons(items: ItemEntry[], index: number): HTMLButtonElement[] {
@@ -433,9 +469,28 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     const pressed = [...fields?.querySelectorAll('button') ?? []].find(({ textContent }) => textContent === focus)
     const item = sheet.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id ?? before ?? '')}"]`)
     // An announcement that isn't on the program has nothing to go back to.
-    const target = pressed ?? fields?.querySelector<HTMLElement>('input, textarea, button') ?? item ?? (store && addAnnouncement)
+    const target = pressed ?? fields?.querySelector<HTMLElement>('input, textarea, select, button') ?? item ?? (store && addAnnouncement)
     target?.focus()
   }
+}
+
+/**
+ * The changes for a new week type: removes the items nobody filled in, adds the missing ones, and keeps the rest.
+ * Officers stay, since an empty name there is nobody this week. `null` is a removal. The week entry is first.
+ */
+function changeType(entries: WeekEntry[], type: WeekType): [string, WeekEntry | null][] {
+  const usual = sortItems(defaultWeek(type))
+  const week = entries.find(entry => entry.kind === 'week') ?? { id: 'week', v: 0, kind: 'week' }
+  const isUsual = (id: string) => usual.some(entry => entry.id === id)
+  const isEmpty = (item: ItemEntry) => FIELDS[item.kind].every(([field]) => {
+    const value: unknown = item[field as keyof ItemEntry]
+    return value === undefined || (typeof value === 'string' && !value.trim())
+  })
+  return [
+    ['week', { ...week, type }],
+    ...sortItems(entries).filter(item => !isUsual(item.id) && isEmpty(item)).map(({ id }): [string, null] => [id, null]),
+    ...usual.filter(({ id }) => !entries.some(entry => entry.id === id)).map((entry): [string, WeekEntry] => [entry.id, entry]),
+  ]
 }
 
 /** An order between two items. Either can be missing, at the start or end of the list. */

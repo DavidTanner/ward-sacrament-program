@@ -63,6 +63,7 @@ test('what a Sunday starts as', () => {
   const start = (date: string) => startingWeek(date).find(({ kind }) => kind === 'week')
   expect(start('2027-02-07')).toMatchObject({ type: 'fast' })
   expect(start('2027-02-14')).toMatchObject({ type: 'regular' })
+  expect(start('2027-03-07')).toMatchObject({ type: 'fast' })
   expect(start('2027-04-04')).toMatchObject({ type: 'noMeeting', reason: 'generalConference' })
   expect(start('2027-10-03')).toMatchObject({ type: 'noMeeting', reason: 'generalConference' })
   expect(findMissing(sampleProgram(), startingWeek('2027-04-04'), labels)).toEqual([])
