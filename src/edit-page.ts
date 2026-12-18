@@ -3,6 +3,7 @@ import { autosave } from './autosave'
 import { todayIn } from './dates'
 import { config } from './draft'
 import { messagePage } from './message-page'
+import { publishWeek } from './publish'
 import { loadEntries, NewerFormatError, PROGRAM } from './sheet-store'
 import { wardFiles } from './ward-access'
 import { weekEditor } from './week-editor'
@@ -10,7 +11,8 @@ import { weekEditor } from './week-editor'
 /** Without a date, the editor shows the coming Sunday. */
 export function editPage(slug: string, date: string | undefined): HTMLElement {
   const page = messagePage('Program editor', 'Loading…')
-  void wardFiles(slug, page).then(async ({ program: fileId }) => {
+  void wardFiles(slug, page).then(async (files) => {
+    const fileId = files.program
     if (fileId === undefined) {
       page.querySelector('p')?.remove() // wardFiles says why
       return
@@ -23,6 +25,7 @@ export function editPage(slug: string, date: string | undefined): HTMLElement {
     page.replaceWith(await weekEditor(program, todayIn(ward.timeZone, new Date()), {
       date,
       save: (title, onChange) => autosave({ fileId, tabs: PROGRAM, loaded, title, onChange }),
+      publish: sunday => publishWeek(fileId, files.public, sunday),
     }))
   }).catch((error: unknown) => {
     console.error(error)

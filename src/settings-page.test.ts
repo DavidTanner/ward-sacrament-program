@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { expect, test, vi } from 'vitest'
+import { rebuildPublic } from './publish'
 import { saveEntries, type Change } from './sheet-store'
 import { settingsPage } from './settings-page'
 
 vi.mock('./google', () => ({}))
+vi.mock('./publish', () => ({ rebuildPublic: vi.fn(() => Promise.resolve()), whyNot: String }))
 vi.mock('./ward-access', () => ({ wardFiles: () => Promise.resolve({ program: 'file' }), people: () => Promise.resolve(new Map()) }))
 vi.mock('./sheet-store', async original => ({
   ...await original<typeof import('./sheet-store')>(),
@@ -47,6 +49,9 @@ test('a contact saves when its boxes are right, and keeps fields this app doesnâ
   await vi.waitFor(() => {
     expect(saveEntries).toHaveBeenCalledOnce()
   })
+  await vi.waitFor(() => {
+    expect(rebuildPublic).toHaveBeenCalledWith('file', undefined) // goes live
+  })
   expect(vi.mocked(saveEntries).mock.calls[0]?.[2][0]?.entry).toMatchObject({
     contacts: [{ label: 'Bishopric', unit: '7654321', orgId: '00000000-0000-4000-8000-000000000002', later: 2 }],
   })
@@ -79,6 +84,9 @@ test('a look setting saves with the defaults, and the preview shows it', async (
   })
   await vi.waitFor(() => {
     expect(saveEntries).toHaveBeenCalledOnce()
+  })
+  await vi.waitFor(() => {
+    expect(rebuildPublic).toHaveBeenCalledWith('file', undefined) // goes live
   })
   expect(vi.mocked(saveEntries).mock.calls[0]?.[2][0]?.entry).toMatchObject({ id: 'theme', fonts: 'garamond', divider: 'star' })
 

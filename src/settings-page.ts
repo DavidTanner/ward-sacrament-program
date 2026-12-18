@@ -9,6 +9,7 @@ import { chooseLabels, loadLanguage, type LabelKey } from './labels'
 import en from './languages/en'
 import { messagePage } from './message-page'
 import { button, element } from './page-elements'
+import { rebuildPublic, whyNot } from './publish'
 import { renderProgram } from './render'
 import { OfficerRole, type Contact, type Display, type Missionary, type Theme } from './schema'
 import './settings-page.css'
@@ -52,9 +53,11 @@ export function settingsPage(slug: string): HTMLElement {
     const entry = <Id extends ConfigEntry['id']>(id: Id) => store.entries('Config', id)[0] as Extract<ConfigEntry, { id: Id }> | undefined
     const standard = chooseLabels({}, await loadLanguage(entry('ward')?.language ?? 'en'))
     const preview = element('div', 'settings-preview')
+    const live = element('output')
+    let rebuilding = Promise.resolve()
     let drawing = 0
     let shown = parts()
-    page.querySelector('p')?.replaceWith(store.bar)
+    page.querySelector('p')?.replaceWith(store.bar, live)
     page.append(...shown, whoCanEdit(slug, files))
     void showPreview()
     // The program editor links to a part, such as #contacts.
@@ -71,8 +74,17 @@ export function settingsPage(slug: string): HTMLElement {
     function change(id: 'officers' | 'theme' | 'display' | 'labels', fields: object): void {
       const starting = { officers: {}, theme: defaultTheme, display: defaultDisplay, labels: { labels: {} } }[id]
       store.edit('Config', id, id, { id, v: 0, ...starting, ...entry(id), ...fields } as ConfigEntry)
-      void store.save()
+      goLive()
       void showPreview()
+    }
+
+    /** Saves, then rebuilds the Public file. One at a time, so an older rebuild can't finish last. */
+    function goLive(): void {
+      rebuilding = rebuilding.then(async () => {
+        // The save bar's own Retry only saves, so this one does both.
+        const reason = await store.save() ? await rebuildPublic(fileId, files.public).then(() => '', whyNot) : 'The changes aren’t saved yet.'
+        live.replaceChildren(...reason ? [`Not on the public page yet. ${reason} `, button('Try again', goLive)] : [])
+      })
     }
 
     /** The made-up week from the demo, with the ward's settings. */
@@ -104,7 +116,7 @@ export function settingsPage(slug: string): HTMLElement {
           },
           save: (contacts: Contact[]) => {
             store.edit('Config', 'contacts', 'contacts', { ...entry('contacts') ?? { id: 'contacts', v: 0 }, contacts })
-            void store.save()
+            goLive()
             void showPreview()
           },
         }),
@@ -118,7 +130,7 @@ export function settingsPage(slug: string): HTMLElement {
             : 'Add a name',
           save: (missionaries: Missionary[]) => {
             store.edit('Config', 'missionaries', 'missionaries', { ...entry('missionaries') ?? { id: 'missionaries', v: 0 }, missionaries })
-            void store.save()
+            goLive()
             void showPreview()
           },
         }),
@@ -140,7 +152,6 @@ export function settingsPage(slug: string): HTMLElement {
     function look(): HTMLElement {
       const theme = { ...defaultTheme, ...entry('theme') }
       const display = { ...defaultDisplay, ...entry('display') }
-      // shortcut: saving doesn't update the Public file until todo 27 (publish) rebuilds it.
       const section = part('look', 'Changes go live as soon as they’re saved.')
       const settings = element('div')
 
@@ -224,7 +235,6 @@ interface List<T extends object> {
  */
 function listEditor<T extends object>({ id, one, boxes, rows: start, read, save }: List<T>): HTMLElement {
   let rows = start
-  // shortcut: saving doesn't update the Public file until todo 27 (publish) rebuilds it.
   const section = part(id, 'Shown on every week’s program. Changes go live as soon as they’re saved.')
   const list = element('div')
   section.append(list)
