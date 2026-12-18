@@ -49,7 +49,7 @@ When the page saves and refreshes is in [editing.md](editing.md#saving). Each sa
 - A field both changed to different values shows both with readable labels, who and when. The editor picks one. Then save again from step 1.
 - An entry's position (`order`) and a published snapshot are never asked about: the later save wins.
 
-There are no locks and no "someone is editing" indicator until we see how wards use it. Known limit: two saves within about a second can both pass the check. If they changed the same entry, or each added one to the same week, the later one wins. A [cleanup](editing.md#retention) confirmed in that same second could also make a save hit the wrong row, and two cleanups confirmed in the same second would delete by the same row numbers. Two rebuilds of the Public file at once can leave out the newer publish until the next rebuild, or, if one of them added rows, break the file until then. Mark each with a `shortcut:` comment.
+There are no locks and no "someone is editing" indicator until we see how wards use it. Known limit: two saves within about a second can both pass the check. If they changed the same entry, or each added one to the same week, the later one wins. A [cleanup](editing.md#retention) confirmed in that same second could also make a save hit the wrong row, and two cleanups confirmed in the same second would delete by the same row numbers. An announcement extended in that second can still be deleted. Two rebuilds of the Public file at once can leave out the newer publish until the next rebuild, or, if one of them added rows, break the file until then. Mark each with a `shortcut:` comment.
 
 ## Public file
 
