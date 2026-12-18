@@ -50,10 +50,10 @@ The page keeps each entry as one object, so a speaker's name and topic are alway
 
 Undo and Redo cover program entries, announcements, [conducting blocks](conducting.md#blocks) and scripts since the page was opened. Older mistakes: the sheet's version history.
 
-- While typing, Ctrl/Cmd+Z is the browser's own. Outside a field it is ours. Phones use the button.
-- One step is one field edit, add, remove, move or week type change, however the saves were grouped. A step lists each entry and field with its old and new value.
-- Undo changes the entries in memory, then saves as usual. It doesn't touch what is published.
-- If a field no longer holds the value from that step, someone else changed it: ask before replacing it.
+- While typing, Ctrl/Cmd+Z is the browser's own. Outside a field it is ours, with Ctrl/Cmd+Shift+Z or Ctrl+Y to redo. Phones use the button.
+- One step is one field edit, add, remove, move or week type change, however the saves were grouped. Typing in one box is one step. A step lists each entry and field with its old and new value.
+- Undo changes the entries in memory, then saves as usual. It doesn't touch what is published. A step in another week shows that week.
+- If a field no longer holds the value from that step, someone else changed it: ask before replacing it, with the same question as a [conflict](storage.md#saving). Their changes to other fields stay.
 
 ## Refresh
 

@@ -55,6 +55,7 @@ test('starts at the coming Sunday, with prompts and what is missing', async () =
   expect(editor.querySelectorAll('option')).toHaveLength(53) // a year
   expect(field(editor, 'closingPrayer')?.textContent).toBe('Add Benediction')
   expect([...editor.querySelectorAll('.week-panel button')].map(({ textContent }) => textContent)).toEqual(['Benediction', 'Sections'])
+  expect(editor.querySelector('.week-bar')?.textContent).not.toContain('Undo')
 })
 
 test('an item opens with a click or the keyboard, and Escape closes it', async () => {
@@ -160,7 +161,7 @@ test('publishes only once the edits are saved, and shows when the week has chang
   const snapshot = v.parse(Snapshot, toDocument(program, '2027-01-17', program.Weeks.get('2027-01-17') ?? []).weeks[0])
   const publish = vi.fn(() => Promise.resolve(snapshot))
   const { editor } = await openToEdit(publish)
-  const status = () => editor.querySelector('.week-bar > output')?.textContent
+  const status = () => editor.querySelector('.week-bar > output:last-of-type')?.textContent
   expect(status()).toBe('Not published')
   const rename = async (name: string) => {
     field(editor, 'speaker1')?.click()
@@ -356,4 +357,37 @@ test('shows which seasonal look the rules give the week, and the week can choose
   })
   expect(week().find(({ id }) => id === 'week')).toMatchObject({ look: '' })
   expect(document.activeElement).toBe(look)
+})
+
+test('Undo and Redo, by button or by keyboard outside a box, and in another week', async () => {
+  const { editor, week } = await openToEdit()
+  const speaker = () => week().find(({ id }) => id === 'speaker1')
+  const ctrlZ = (target: Element | null | undefined, shiftKey = false) => target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey, bubbles: true }))
+  field(editor, 'speaker1')?.click()
+  await vi.waitFor(() => {
+    expect(document.activeElement).toBe(boxes(editor)[0])
+  })
+  type(boxes(editor)[0], 'Brother Omar')
+  type(boxes(editor)[0], 'Brother Omar Diaz')
+  ctrlZ(boxes(editor)[0]) // the browser's own while typing
+  expect(speaker()).toMatchObject({ name: 'Brother Omar Diaz' })
+
+  ctrlZ(field(editor, 'openingHymn'))
+  await vi.waitFor(() => {
+    expect(boxes(editor)[0]?.value).toBe('Sister Joanna Reyes')
+  })
+  expect(speaker()).toMatchObject({ name: 'Sister Joanna Reyes' })
+  expect(editor.querySelector('.week-bar')?.textContent).toContain('Undid Speaker')
+  ctrlZ(document.body, true)
+  await vi.waitFor(() => {
+    expect(speaker()).toMatchObject({ name: 'Brother Omar Diaz' })
+  })
+
+  choose(editor, '2027-01-24')
+  button(editor, 'Undo')?.click()
+  await vi.waitFor(() => {
+    expect(location.search).toBe('?date=2027-01-17')
+  })
+  expect(speaker()).toMatchObject({ name: 'Sister Joanna Reyes' })
+  expect(editor.querySelector<HTMLSelectElement>('.week-bar select')?.value).toBe('2027-01-17')
 })
