@@ -18,7 +18,7 @@ It shows on Sunday `S` when `from <= S` and (`until` is empty or `S <= until`). 
 
 - Quick choices in the editor: this week only, through a date, until removed. "This week only" sets `until` to that Saturday, not Sunday, so Friday's activity still shows [during the week](#during-the-week).
 - Publishing copies only that Sunday's announcements, so scheduled and expired ones never reach the Public file.
-- Expired ones stay listed in the editor and can be brought back by changing their dates.
+- The editor's panel lists only the announcements running on the Sunday being edited that aren't on its program, such as one without text. The others open from the weeks they run in, where they're on the program. Expired ones are deleted by the [cleanup](editing.md#retention) six months after they end.
 
 ## During the week
 

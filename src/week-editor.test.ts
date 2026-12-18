@@ -322,8 +322,8 @@ test('an announcement entered once shows on each Sunday through its last day', a
   await vi.waitFor(() => {
     expect(programText(editor)).not.toContain('Choir practice after church')
   })
-  // Still listed in the panel, to bring back by changing its dates.
-  expect(button(editor, 'Choir practice after church. Shows January 17, 2027 to January 30, 2027')).toBeDefined()
+  // Past its last day, so not listed in the panel: it opens from the weeks it runs in.
+  expect(button(editor, 'Choir practice after church. Shows January 17, 2027 to January 30, 2027')).toBeUndefined()
 })
 
 test('an announcement on the program opens in the panel, and can be removed', async () => {
