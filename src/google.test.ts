@@ -5,6 +5,7 @@ const FILE = 'https://www.googleapis.com/drive/v3/files/made-up'
 
 interface Config {
   login_hint?: string
+  prompt?: string
   callback: (response: { access_token: string, error?: string }) => void
   error_callback: (error: { type: string }) => void
 }
@@ -12,6 +13,7 @@ interface Config {
 /** What Google's window does after a click, one for each time it opens. */
 let windows: ((config: Config) => void)[]
 let hints: (string | undefined)[]
+let prompts: (string | undefined)[]
 let allowed: boolean
 let goodTokens: string[]
 /** The status for any other token. */
@@ -37,6 +39,7 @@ let google: typeof import('./google')
 beforeEach(async () => {
   windows = []
   hints = []
+  prompts = []
   allowed = true
   goodTokens = ['first', 'second']
   refusal = 401
@@ -48,6 +51,7 @@ beforeEach(async () => {
     initTokenClient: (config: Config) => ({
       requestAccessToken: () => {
         hints.push(config.login_hint)
+        prompts.push(config.prompt)
         windows.shift()?.(config)
       },
     }),
@@ -176,6 +180,7 @@ test('a reload in the same tab keeps the sign-in until it runs out', async () =>
   const after = google.googleRequest(FILE)
   await vi.waitUntil(button)
   expect(barText()).toBe('Your sign-in has expired.')
+  expect(document.querySelector('.sign-out')).toBeNull() // it would show the old account
   await click(signInAs('second'))
   await after
   expect(sent).toEqual(['GET first', 'GET first', 'GET second'])
@@ -195,6 +200,31 @@ test('a new tab signs in again, suggesting the same account', async () => {
   await click(signInAs('second'))
   await after
   expect(hints).toEqual([undefined, 'first@example.com'])
+})
+
+test('signing out forgets the account, so Google lists them all', async () => {
+  const reloaded = vi.fn()
+  vi.stubGlobal('location', { reload: reloaded })
+  const before = google.googleRequest(FILE)
+  await click(signInAs('first'))
+  await before
+  await google.googleRequest(FILE)
+  const bar = document.querySelectorAll('.sign-out')
+  expect(bar).toHaveLength(1)
+  expect(bar[0]?.textContent).toBe('Signed in as first@example.com. Sign out')
+
+  bar[0]?.querySelector('button')?.click()
+  expect(reloaded).toHaveBeenCalledOnce()
+  document.body.replaceChildren()
+  await reload()
+  const after = google.googleRequest(FILE)
+  await vi.waitUntil(button)
+  expect(barText()).toBe('Sign in to continue.')
+  await click(signInAs('second'))
+  await after
+  expect(hints).toEqual([undefined, undefined])
+  expect(prompts).toEqual(['select_account', 'select_account'])
+  expect(document.querySelector('.sign-out')?.textContent).toBe('Signed in as second@example.com. Sign out')
 })
 
 test('a refused token is not kept, and a damaged one is ignored', async () => {
