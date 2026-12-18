@@ -12,17 +12,16 @@ export function newPage(): HTMLElement {
   const account = document.createElement('p')
   const form = document.createElement('form')
   form.noValidate = true // NewWard checks everything, and says more
-  const zones = document.createElement('datalist')
-  zones.id = 'time-zones'
-  zones.append(...Intl.supportedValuesOf('timeZone').map(zone => new Option(zone, zone)))
+  // A list, not typing with suggestions: Chrome on Android draws 400 suggestions over the whole page.
+  const zones = document.createElement('select')
+  zones.append(new Option('Choose…', ''), ...Intl.supportedValuesOf('timeZone').map(zone => new Option(zone, zone)))
   const button = document.createElement('button')
   button.textContent = 'Create the files'
   const status = document.createElement('output')
   form.append(
     field('name', 'Ward name'),
     field('slug', 'Web address: maple-hollow makes sacrament.fyi/maple-hollow'),
-    field('timeZone', 'Timezone, such as America/Denver', { list: zones.id }),
-    zones,
+    field('timeZone', 'Timezone', {}, zones),
     field('language', 'Language code', { value: 'en' }),
     field('bishop', 'Bishop’s Google account', { type: 'email' }),
     button,
@@ -65,9 +64,8 @@ async function create(ward: NewWard): Promise<string> {
   return `The files are ready, and shared with ${ward.bishop}.\nTo put the ward online, add public/wards/${ward.slug}.json by pull request, with only this in it:\n${JSON.stringify({ publicFileId })}`
 }
 
-function field(name: string, text: string, attributes: Record<string, string> = {}): HTMLElement {
+function field(name: string, text: string, attributes: Record<string, string> = {}, input: HTMLInputElement | HTMLSelectElement = document.createElement('input')): HTMLElement {
   const label = document.createElement('label')
-  const input = document.createElement('input')
   input.name = name
   input.autocomplete = 'off'
   for (const [attribute, value] of Object.entries(attributes)) input.setAttribute(attribute, value)
@@ -81,7 +79,7 @@ function field(name: string, text: string, attributes: Record<string, string> = 
 
 /** Each message goes under its own box, so it's clear which one to fix. The first wrong box gets the focus. */
 function showIssues(form: HTMLFormElement, issues: readonly v.BaseIssue<unknown>[]): void {
-  const inputs = [...form.querySelectorAll('input')]
+  const inputs = [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')]
   for (const input of inputs) {
     const messages = issues.filter(issue => issue.path?.[0]?.key === input.name).map(({ message }) => message)
     input.toggleAttribute('aria-invalid', messages.length > 0)
