@@ -24,6 +24,7 @@ Programs are rendered in the browser from data plus a template. Pre-rendered HTM
 | `/new` | Create a ward's files | Site owner |
 | `/demo`, `/demo/weekday`, `/demo/edit`, `/demo/bishopric`, `/demo/conduct` | [Demo ward](#demo-ward) | Anyone |
 | `/<ward>` | Public program | Anyone |
+| `/<ward>/manage` | Links to the pages below that the person can open; invitations link here | Program editors |
 | `/<ward>/edit` | Editor with preview | Program editors |
 | `/<ward>/settings` | [Settings](editing.md#settings) | Program editors |
 | `/<ward>/bishopric` | [Conducting page](conducting.md) and speaker statistics | Bishopric |

@@ -29,6 +29,8 @@ async function showPage(route: Route): Promise<Node> {
       return (await import('./edit-page')).editPage(route.slug, route.date)
     case 'settings':
       return (await import('./settings-page')).settingsPage(route.slug)
+    case 'manage':
+      return (await import('./manage-page')).managePage(route.slug)
     case 'bishopric':
       return (await import('./bishopric-page')).bishopricPage(route.slug, route.date)
     case 'notFound':
