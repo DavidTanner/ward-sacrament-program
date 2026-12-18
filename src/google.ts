@@ -9,7 +9,7 @@ const SIGN_IN_SCRIPT = 'https://accounts.google.com/gsi/client'
 
 const OFFLINE = 'Can’t reach Google. Check your internet connection and try again.'
 
-interface TokenResponse { access_token: string, error?: string }
+interface TokenResponse { access_token: string, expires_in?: number | string, error?: string }
 
 /** The part of Google's sign-in script that we use. */
 declare const google: {
@@ -47,11 +47,16 @@ declare const gapi: { load: (library: string, callbacks: { callback: () => void,
 
 const About = v.object({ user: v.object({ displayName: v.string(), emailAddress: v.string() }) })
 
-interface Session { token: string, name: string, email: string }
+const Session = v.object({ token: v.string(), name: v.string(), email: v.string(), expires: v.number() })
+type Session = v.InferOutput<typeof Session>
 
-// Only in memory, so nothing on the device can be used to sign in.
-let session: Session | undefined
-let lastEmail: string | undefined
+// In this tab only, until the token runs out: a reload needn't sign in again, and closing the tab forgets it.
+const SESSION_KEY = 'google sign-in'
+// Only to suggest the same account next time, so Google can skip its account list.
+const EMAIL_KEY = 'google email'
+
+let session = stored(() => v.parse(Session, JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? '')))
+let lastEmail = session?.email
 let signingIn: Promise<Session> | undefined
 const scripts = new Map<string, Promise<void>>()
 
@@ -75,7 +80,7 @@ export async function googleRequest(url: GoogleUrl, method = 'GET', body?: unkno
   catch (error) {
     if (!(error instanceof GoogleError && error.status === 401)) throw error
     // Another request may have led to a new sign-in already.
-    if (session === current) session = undefined
+    if (session === current) forget()
     return send((await signedIn()).token, url, method, body)
   }
 }
@@ -127,7 +132,8 @@ async function send(token: string, url: GoogleUrl, method: string, body: unknown
 }
 
 async function signedIn(): Promise<Session> {
-  if (session) return session
+  if (session && session.expires > Date.now()) return session
+  forget()
   signingIn ??= askToSignIn().finally(() => {
     signingIn = undefined
   })
@@ -158,16 +164,25 @@ function askToSignIn(): Promise<Session> {
       try {
         const about = await send(response.access_token, 'https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)', 'GET', undefined)
         const { user } = v.parse(About, about)
-        session = { token: response.access_token, name: user.displayName, email: user.emailAddress }
+        // A minute early, so a request never goes out with a token about to run out.
+        const expires = Date.now() + (Number(response.expires_in) || 3600) * 1000 - 60_000
+        session = { token: response.access_token, name: user.displayName, email: user.emailAddress, expires }
       }
       catch {
         message.textContent = OFFLINE
         return
       }
       lastEmail = session.email
+      const kept = session
+      stored(() => {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(kept))
+        localStorage.setItem(EMAIL_KEY, kept.email)
+      })
       bar.remove()
       resolve(session)
     }
+
+    const hint = lastEmail ?? stored(() => localStorage.getItem(EMAIL_KEY) ?? undefined)
 
     async function start() {
       try {
@@ -180,7 +195,7 @@ function askToSignIn(): Promise<Session> {
       google.accounts.oauth2.initTokenClient({
         client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
         scope: SCOPE,
-        ...lastEmail && { login_hint: lastEmail },
+        ...hint && { login_hint: hint },
         callback: (response) => {
           void finish(response)
         },
@@ -216,4 +231,21 @@ function loadScript(src: string): Promise<void> {
   })
   scripts.set(src, script)
   return script
+}
+
+function forget(): void {
+  session = undefined
+  stored(() => {
+    sessionStorage.removeItem(SESSION_KEY)
+  })
+}
+
+/** Storage may be blocked or full, and a kept sign-in may be damaged: the app then works as if nothing was kept. */
+function stored<T>(use: () => T): T | undefined {
+  try {
+    return use()
+  }
+  catch {
+    return undefined
+  }
 }
