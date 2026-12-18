@@ -18,6 +18,8 @@ let folders: Folder[]
 let emails: string[]
 /** The wards online. */
 let online: string[]
+/** The Public file online, if not this ward's. */
+let onlineFileId: string | undefined
 /** The number of the request that fails, counted from 1. */
 let failAt: number
 let requests: number
@@ -84,6 +86,7 @@ beforeEach(() => {
   folders = []
   emails = []
   online = []
+  onlineFileId = undefined
   failAt = 0
   requests = 0
   ward = ''
@@ -92,7 +95,7 @@ beforeEach(() => {
     resolve(answer(...args))
   }))
   vi.stubGlobal('fetch', (url: string) => Promise.resolve(online.includes(url)
-    ? Response.json({ publicFileId: files.find(file => file.appProperties.role === 'public')?.id ?? 'x', unitPageLanguage: 'en' })
+    ? Response.json({ publicFileId: onlineFileId ?? files.find(file => file.appProperties.role === 'public')?.id ?? 'x', unitPageLanguage: 'en' })
     : new Response('', { status: 404 })))
 })
 
@@ -218,6 +221,11 @@ test('for a ward that is online, only moves its files', async () => {
   await submit()
   online = ['/wards/us/ut/maple-hollow-1st-ward.json']
   for (const file of files) file.parents = ['my-drive']
+  // Online with another Public file, such as one restored from a backup.
+  onlineFileId = 'restored'
+  expect(await submit()).toContain('already online, and this account can’t find all its files')
+  expect(files.map(({ parents }) => parents)).toEqual(Array(3).fill(['my-drive']))
+  onlineFileId = undefined
   files[0]?.permissions.push({ type: 'user', role: 'writer', emailAddress: 'editor@example.com' })
   const before = JSON.stringify(files.map(({ permissions, tabs }) => ({ permissions, tabs })))
   emails = []
