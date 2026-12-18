@@ -15,6 +15,12 @@
   padding: 0 0.5rem;
 }
 
+.new-ward .field-error {
+  display: block;
+  margin-top: 0.25rem;
+  color: #a00;
+}
+
 .new-ward button {
   padding: 0 1.5rem;
 }

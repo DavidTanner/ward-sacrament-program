@@ -20,7 +20,7 @@ export function newPage(): HTMLElement {
   const status = document.createElement('output')
   form.append(
     field('name', 'Ward name'),
-    field('slug', 'Address, such as maple-hollow'),
+    field('slug', 'Web address: maple-hollow makes sacrament.fyi/maple-hollow'),
     field('timeZone', 'Timezone, such as America/Denver', { list: zones.id }),
     zones,
     field('language', 'Language code', { value: 'en' }),
@@ -38,10 +38,11 @@ export function newPage(): HTMLElement {
   form.addEventListener('submit', (event) => {
     event.preventDefault()
     const ward = v.safeParse(NewWard, Object.fromEntries(new FormData(form)))
-    if (!ward.success) {
-      status.textContent = ward.issues.map(({ message }) => message).join('\n')
-      return
-    }
+    const issues = ward.success ? [] : ward.issues
+    showIssues(form, issues)
+    // A message about something without a box of its own still shows.
+    status.textContent = issues.filter(issue => !form.querySelector(`[name="${String(issue.path?.[0]?.key)}"]`)).map(({ message }) => message).join('\n')
+    if (!ward.success) return
     button.disabled = true
     status.textContent = 'Creating the files…'
     create(ward.output).then((text) => {
@@ -70,6 +71,22 @@ function field(name: string, text: string, attributes: Record<string, string> = 
   input.name = name
   input.autocomplete = 'off'
   for (const [attribute, value] of Object.entries(attributes)) input.setAttribute(attribute, value)
-  label.append(text, input)
+  const error = document.createElement('span')
+  error.className = 'field-error'
+  error.id = `${name}-error`
+  input.setAttribute('aria-describedby', error.id)
+  label.append(text, input, error)
   return label
+}
+
+/** Each message goes under its own box, so it's clear which one to fix. The first wrong box gets the focus. */
+function showIssues(form: HTMLFormElement, issues: readonly v.BaseIssue<unknown>[]): void {
+  const inputs = [...form.querySelectorAll('input')]
+  for (const input of inputs) {
+    const messages = issues.filter(issue => issue.path?.[0]?.key === input.name).map(({ message }) => message)
+    input.toggleAttribute('aria-invalid', messages.length > 0)
+    const error = form.querySelector(`#${input.name}-error`)
+    if (error) error.textContent = messages.join(' ')
+  }
+  inputs.find(input => input.hasAttribute('aria-invalid'))?.focus()
 }
