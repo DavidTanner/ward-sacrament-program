@@ -84,6 +84,15 @@ If the site owner can no longer run the app, each ward's files are transferred t
 
 Bishop contact details never go in this repo.
 
+## Deleting a ward
+
+Only the app's account owns the files, so the site owner deletes a ward when it asks. There is no button.
+
+1. Ask the bishopric to press **Remove from this device** on the conducting page, on each device they used. Otherwise the copy kept there still opens.
+2. Remove `public/wards/<slug>.json` by pull request. Merging takes the public page offline.
+3. Signed in as the app's account, search Drive for the ward's name and move its three files to the trash: `<ward> - Program`, `<ward> - Bishopric` and `<ward> - Public`. Empty them from the trash, or Drive does it after 30 days.
+4. The ward's data leaves the [backups](#backups) within about four months.
+
 ## Limits
 
 The Sheets API allows [300 reads and 300 writes a minute](https://developers.google.com/workspace/sheets/api/limits) across all wards, and 60 per person. Public page views don't use the API. Each open editor [refreshes](editing.md#refresh) once a minute, so about 300 at the same moment would reach the limit. Ignore this until the app is popular; then ask Google for more, or add a second Cloud project, mixing timezones rather than splitting by region.

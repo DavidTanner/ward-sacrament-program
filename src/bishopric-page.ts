@@ -1,5 +1,6 @@
 // The conducting page of a ward: /<ward>/bishopric. Prepare itself is in conducting-view.ts.
 import { autosave } from './autosave'
+import { askCleanup } from './cleanup'
 import { conductingView } from './conducting-view'
 import { todayIn, toSunday } from './dates'
 import { keepCopy, readCopy, removeCopies, type Copy } from './device-copy'
@@ -81,6 +82,8 @@ async function show(slug: string, date: string | undefined, { savedAt, files, pr
       return read
     }),
   }))
+  // The copy on the device has no past weeks.
+  if (!isCopy) askCleanup(program, bishopric, files, today, language)
 
   const status = element('output')
   const remove = button('Remove from this device', () => {

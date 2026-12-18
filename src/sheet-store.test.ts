@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { defaultWeek } from './default-week'
 import { googleRequest } from './google'
 import { sample } from './sample'
-import { addImage, loadEntries, loadImages, loadWeek, NewerFormatError, PROGRAM, saveEntries, type Change } from './sheet-store'
+import { addImage, deleteWeeks, loadEntries, loadImages, loadWeek, NewerFormatError, PROGRAM, saveEntries, type Change } from './sheet-store'
 
 vi.mock('./google', () => ({ googleRequest: vi.fn(), userName: () => Promise.resolve('Sister Clara Whitlock') }))
 
@@ -22,6 +22,7 @@ interface Request {
   updateCells?: { start: { sheetId: number, rowIndex: number, columnIndex: number }, rows: { values: Value[] }[] }
   appendCells?: { sheetId: number, rows: { values: Value[] }[] }
   appendDimension?: { length: number }
+  deleteDimension?: { range: { sheetId: number, startIndex: number, endIndex: number } }
 }
 
 const toText = (value: Value | undefined) => value?.userEnteredValue?.stringValue ?? ''
@@ -50,8 +51,9 @@ function answer(url: string, _method?: string, body?: unknown): Promise<unknown>
   }
   meanwhile()
   writes++
-  for (const { updateCells, appendCells, appendDimension } of (body as { requests: Request[] }).requests) {
+  for (const { updateCells, appendCells, appendDimension, deleteDimension } of (body as { requests: Request[] }).requests) {
     if (appendDimension) columns += appendDimension.length
+    if (deleteDimension) tabAt(deleteDimension.range.sheetId).splice(deleteDimension.range.startIndex, deleteDimension.range.endIndex - deleteDimension.range.startIndex)
     if (updateCells) {
       const { sheetId, rowIndex, columnIndex } = updateCells.start
       if (columnIndex >= columns) throw new Error('outside the sheet')
@@ -118,6 +120,21 @@ test('finds a row that moved up after a cleanup', async () => {
   await save([change(speaker('k3f', 4, 'Sister Joanna Reyes'))])
   expect(tabs.Weeks).toHaveLength(1)
   expect(await load()).toMatchObject([{ name: 'Sister Joanna Reyes' }])
+})
+
+test('a cleanup deletes exactly the old rows, apart and as they are now, in one request', async () => {
+  const row = (date: string) => [date, JSON.stringify(speaker(date, 1, 'Brother Eli Moss'))]
+  tabs.Weeks = ['2026-01-04', '2021-06-27', '2025-12-28', '2021-06-27', '2020-01-05', '2026-01-04'].map(row)
+  meanwhile = () => tabs.Weeks?.push(row('2021-01-03')) // a row added after the read goes below the others
+  await deleteWeeks('file', '2022-01-01')
+  expect(tabs.Weeks.map(([date]) => date)).toEqual(['2026-01-04', '2025-12-28', '2026-01-04', '2021-01-03'])
+  expect(writes).toBe(1)
+
+  meanwhile = () => undefined
+  await deleteWeeks('file', '2025-01-01')
+  await deleteWeeks('file', '2025-01-01') // nothing left to delete: no request
+  expect(tabs.Weeks.map(([date]) => date)).toEqual(['2026-01-04', '2025-12-28', '2026-01-04'])
+  expect(writes).toBe(2)
 })
 
 test('a refresh reads only one Sunday\'s rows, and reads again if one moved', async () => {

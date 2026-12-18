@@ -58,8 +58,21 @@ function toEntries<T extends Tabs>(sheets: Map<string, Sheet>, tabs: T) {
   })) as { [Title in keyof T]: Map<string, v.InferInput<T[Title]>[]> }
 }
 
+/**
+ * Deletes the Weeks rows of Sundays before `before`. Reads the keys again first, because rows may have
+ * moved since the page loaded, then deletes from the bottom up in one request, so each deletion leaves the rows above it in place.
+ */
+// shortcut: two cleanups confirmed within about a second would both delete by the same row numbers. Add locks if wards run into this.
+export async function deleteWeeks(fileId: string, before: string): Promise<void> {
+  const { sheetId, cells } = getSheet(await readSheets(fileId, ['Weeks!A:A']), 'Weeks')
+  const requests = cells.flatMap(([key], row) => key && key < before
+    ? { deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: row, endIndex: row + 1 } } }
+    : []).reverse()
+  if (requests.length > 0) await googleRequest(`https://sheets.googleapis.com/v4/spreadsheets/${fileId}:batchUpdate`, 'POST', { requests })
+}
+
 /** Every image in the Images tab: an upload joined from its cells, or a link, its page and its credit. Throws if one is broken. */
-// shortcut: reads images that were replaced too. Delete unused ones in the cleanup (todo 32) if the tab grows.
+// shortcut: reads images that were replaced too. Delete unused ones in a cleanup if the tab grows.
 export async function loadImages(fileId: string): Promise<Image[]> {
   const { cells } = getSheet(await readSheets(fileId, ['Images']), 'Images')
   return cells.flatMap(([id, ...parts]) => {
