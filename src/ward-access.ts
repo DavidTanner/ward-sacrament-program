@@ -1,6 +1,6 @@
 // Finds a ward's files for the signed-in person, and shares them with others. See "Inviting an editor" in docs/google.md.
 import * as v from 'valibot'
-import { DRIVE, editLink, ROLES, share, type Role } from './create-ward'
+import { DRIVE, invitationLink, ROLES, share, type Role } from './create-ward'
 import { chooseFiles, googleRequest } from './google'
 import { button, element } from './page-elements'
 import { WardFile } from './public-file'
@@ -94,7 +94,7 @@ export async function invite(slug: string, files: WardFiles, email: string, bish
   const roles = Object.keys(shared)
   for (const [role, id] of Object.entries(shared)) {
     const message: Record<string, string> = role === 'program'
-      ? { sendNotificationEmail: 'true', emailMessage: `You can now edit your ward’s sacrament meeting program. Open this link, and choose ${roles.length === 3 ? 'all three' : 'both'} files when it asks: ${editLink(slug, shared)}` }
+      ? { sendNotificationEmail: 'true', emailMessage: `You can now edit your ward’s sacrament meeting program. Open this link, and choose ${roles.length === 3 ? 'all three' : 'both'} files when it asks: ${invitationLink(slug, shared)}` }
       : { sendNotificationEmail: 'false' }
     await share(id, { type: 'user', role: 'writer', emailAddress: email }, message)
   }

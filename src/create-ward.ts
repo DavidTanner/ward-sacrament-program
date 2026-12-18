@@ -66,7 +66,7 @@ export async function createWard({ unitPage: { slug }, bishop, ...ward }: NewWar
   for (const role of ROLES) {
     if (people.get(role)?.some(({ emailAddress }) => isSame(emailAddress, bishop))) continue
     const email: Record<string, string> = role === 'program'
-      ? { sendNotificationEmail: 'true', emailMessage: `You can now edit the sacrament meeting program of ${ward.name}. Open this link, and choose all three files when it asks: ${editLink(slug, ids)}` }
+      ? { sendNotificationEmail: 'true', emailMessage: `You can now edit the sacrament meeting program of ${ward.name}. Open this link, and choose all three files when it asks: ${invitationLink(slug, ids)}` }
       : { sendNotificationEmail: 'false' }
     await share(ids[role], { type: 'user', role: 'writer', emailAddress: bishop }, email)
   }
@@ -143,8 +143,8 @@ export async function share(fileId: string, permission: object, parameters: Reco
 }
 
 /** Has the files' ids, which open nothing by themselves, for choosing the files on the first visit. */
-export function editLink(slug: string, ids: Record<string, string>): string {
-  return `${location.origin}/${slug}/edit#${new URLSearchParams(ids).toString()}`
+export function invitationLink(slug: string, ids: Record<string, string>): string {
+  return `${location.origin}/${slug}/manage#${new URLSearchParams(ids).toString()}`
 }
 
 export function isSame(a: string | undefined, b: string): boolean {

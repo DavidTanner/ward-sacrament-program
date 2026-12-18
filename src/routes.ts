@@ -46,7 +46,7 @@ const DateParameter = v.pipe(PlainDate, v.transform(toSunday), Sunday)
 export type Route =
   | { page: 'home' | 'privacy' | 'terms' | 'help' | 'new' | 'notFound' }
   | { page: 'demo', view: 'sunday' | typeof DEMO_VIEWS[number] }
-  | { page: 'ward' | 'settings', slug: string }
+  | { page: 'ward' | 'settings' | 'manage', slug: string }
   /** Without a date, the page chooses the week. */
   | { page: 'edit' | 'bishopric', slug: string, date: string | undefined }
 
@@ -67,6 +67,7 @@ export function matchRoute(path: string, search: string): Route {
     case undefined:
       return { page: 'ward', slug }
     case 'settings':
+    case 'manage':
       return { page: view, slug }
     case 'edit':
     case 'bishopric': {

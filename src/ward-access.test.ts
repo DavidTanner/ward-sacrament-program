@@ -76,8 +76,8 @@ test('invites with one email, lists and removes', async () => {
   await invite('us/ut/maple-hollow-1st-ward', { program: 'prog', public: 'pub' }, 'Editor@example.com', false)
   await invite('us/ut/maple-hollow-1st-ward', ward, 'counselor@example.com', true)
   expect(emails).toEqual([
-    expect.stringContaining('choose both files when it asks: http://localhost:3000/us/ut/maple-hollow-1st-ward/edit#public=pub&program=prog'),
-    expect.stringContaining('choose all three files when it asks: http://localhost:3000/us/ut/maple-hollow-1st-ward/edit#bishopric=bish&public=pub&program=prog'),
+    expect.stringContaining('choose both files when it asks: http://localhost:3000/us/ut/maple-hollow-1st-ward/manage#public=pub&program=prog'),
+    expect.stringContaining('choose all three files when it asks: http://localhost:3000/us/ut/maple-hollow-1st-ward/manage#bishopric=bish&public=pub&program=prog'),
   ])
 
   const everyone = await people(ward)

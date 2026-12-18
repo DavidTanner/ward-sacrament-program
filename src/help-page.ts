@@ -9,6 +9,7 @@ type Block = string | string[] | { steps: string[] } | (() => HTMLElement)
 const SECTIONS: [id: string, heading: string, ...Block[]][] = [
   ['pages', 'Your ward’s pages', 'Each ward has its own address, the same as its page on local.churchofjesuschrist.org, such as sacrament.fyi/us/ut/maple-hollow-1st-ward. Below, your-ward stands for that whole part, such as us/ut/maple-hollow-1st-ward. Keep a bookmark to each page you use:', [
     'sacrament.fyi/your-ward is the public page, the program that members read.',
+    'sacrament.fyi/your-ward/manage lists the pages you can use. Invitations link there.',
     'sacrament.fyi/your-ward/edit is the program editor.',
     'sacrament.fyi/your-ward/settings is Settings.',
     'sacrament.fyi/your-ward/bishopric is the conducting page, only for the bishopric.',
@@ -17,7 +18,7 @@ const SECTIONS: [id: string, heading: string, ...Block[]][] = [
     'Google sends you an email that shares the ward’s files with you. Open the link in it.',
     'Press “Sign in with Google”. Use the account that got the email.',
     'Press “Choose the files”. Google shows the ward’s files. Choose all of them.',
-    'The program editor opens. You choose the files only once. After that, the app finds them on any device.',
+    'A list of your ward’s pages opens: the program editor, the conducting page, Settings and the published program. Bookmark it. You choose the files only once. After that, the app finds them on any device.',
     'Open Settings. Under “Who can edit”, invite the people who will help you.',
     'In Settings, add your contacts and anything else that is on every program.',
     'In the program editor, fill in the coming Sunday and press “Publish”.',

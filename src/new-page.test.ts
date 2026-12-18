@@ -146,7 +146,7 @@ test('creates, labels and shares the three files', async () => {
   expect(text).toContain('add public/wards/us/ut/maple-hollow-1st-ward.json by pull request')
   expect(text).toContain(`{"publicFileId":"${id}","unitPageLanguage":"en"}`)
   expect(text).not.toContain(files.find(file => file.appProperties.role === 'bishopric')?.id)
-  expect(emails[0]).toContain('/us/ut/maple-hollow-1st-ward/edit#program=id-1&bishopric=id-2&public=id-3')
+  expect(emails[0]).toContain('/us/ut/maple-hollow-1st-ward/manage#program=id-1&bishopric=id-2&public=id-3')
 })
 
 test('a Spanish ward’s file keeps the language of its page', async () => {
