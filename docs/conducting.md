@@ -22,6 +22,8 @@ The page is one list: the program's items, with blocks added between them. Block
 | Anything else | Heading and text. Any number of them, anywhere, such as extra ward business |
 
 - The week type adds the usual blocks, such as Fast Sunday. Editors add, remove and move the rest.
+- In Prepare, any step opens with a click or the keyboard, and "New block" adds a block after it, or at the end when nothing is open. An open block shows its boxes, with "Move block up", "Move block down" and "Remove block" under them, and its wording as it will be read. Escape puts back what it was when opened. Program items aren't changed here.
+- Prepare only reads the Program file, and saves only to the Bishopric file.
 - A block's `order` uses the same numbers as the program's items, so removing a program item never loses a block.
 - Names in both files always come from the **latest saved edits**, not the published copy. A last-minute substitute shows without publishing again.
 - **Who is presiding, the chorister and the accompanist are always at the top of Prepare and Conduct**, each on its own line, with or without the welcome and thank-you blocks, and even if the ward hides them on the public program. Without a name, say "Nobody this week" or "Not entered".
@@ -62,7 +64,7 @@ A step with no script shows only its heading and specifics, such as "Opening Hym
 
 ### Lists of names
 
-Nobody words the list. In a release or sustaining block, type a name and a calling; Enter in the calling adds the next row. Rows can be moved and removed. The script supplies the words before and after:
+Nobody words the list. In a release or sustaining block, type a name and a calling; Enter in the calling adds the next row, and Enter on an empty row closes the block. Rows can be moved and removed. The script supplies the words before and after:
 
 > We have called the following to serve. Please stand as your name is read:
 > - **Sister Hannah Doyle**, Primary teacher

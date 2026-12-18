@@ -61,3 +61,45 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
+
+/* Opens a step in Prepare. Looks like the heading it is in. */
+.conducting-steps h2 button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conducting-steps h2 [aria-expanded="true"] {
+  color: #2f5447;
+  font-weight: 600;
+}
+
+.conducting-steps .week-fields {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid #2f5447;
+}
+
+.conducting-page > .week-add {
+  margin-top: 1.5rem;
+}
+
+.conducting-statement {
+  margin-top: 2rem;
+  color: #4a5550;
+  font-size: 0.875rem;
+}
+
+/* program.css prints every page in landscape. This file loads after it, so this page prints in portrait. */
+@page {
+  size: letter portrait;
+}
+
+@media print {
+  .week-editor.conducting :is(.week-bar, .week-fields, .week-add, .conducting-statement) {
+    display: none;
+  }
+}
