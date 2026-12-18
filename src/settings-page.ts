@@ -39,8 +39,9 @@ const LOOK = {
   divider: ['Divider', { none: 'None', flourish: 'Flourish', star: 'Star' }],
   rows: ['Rows', { dots: 'Dot leaders', columns: 'Two columns' }],
   coverShape: ['Cover shape', { banner: 'Banner', arch: 'Arch' }],
+  coverOrder: ['Cover order', { pictureFirst: 'Picture first', titleFirst: 'Title and date first' }],
   announcements: ['Announcements', { sections: 'Sections', centered: 'Centered', leadIn: 'Lead-in' }],
-} satisfies { [Key in 'fonts' | 'divider' | 'rows' | 'coverShape' | 'announcements']: [string, Record<Theme[Key], string>] }
+} satisfies { [Key in 'fonts' | 'divider' | 'rows' | 'coverShape' | 'coverOrder' | 'announcements']: [string, Record<NonNullable<Theme[Key]>, string>] }
 
 const HYMNS = { numberAndTitle: 'Number and title', number: 'Number only', title: 'Title only' } satisfies Record<Display['hymns'], string>
 
@@ -234,12 +235,13 @@ export function settingsPage(slug: string): HTMLElement {
         add,
         ...season ? seasonFields(season) : [],
         label('Accent color', accent),
-        ...Object.entries(LOOK).map(([key, [name, choices]]) => choose(name, choices, theme[key as keyof typeof LOOK], (value) => {
+        ...Object.entries(LOOK).map(([key, [name, choices]]) => choose(name, choices, theme[key as keyof typeof LOOK] ?? 'pictureFirst', (value) => {
           changeTheme({ [key]: value })
         })),
         element('h3', '', 'Pictures'),
         element('p', '', 'Use only pictures you have the right to use: most Church artwork is copyrighted. Anyone with the page’s link can see them, so ask before showing a photo of anyone.'),
         picture('cover', 'Cover picture'),
+        coverPosition(),
         picture('extraPage', 'Extra page', 'Such as a map of the building. It shows after the contacts.'),
       )
       settings.append(looks)
@@ -327,6 +329,21 @@ export function settingsPage(slug: string): HTMLElement {
           draw('look-for')
         })
         return [name, when, dates, remove]
+      }
+
+      /** Phones and print cut the cover to fit: this picks which part shows. */
+      function coverPosition(): HTMLElement {
+        const slider = document.createElement('input')
+        slider.type = 'range'
+        slider.min = '0'
+        slider.max = '100'
+        slider.value = String(theme.coverY ?? 50)
+        slider.addEventListener('change', () => {
+          changeTheme({ coverY: Number(slider.value) })
+        })
+        const box = label('Cover picture position', slider)
+        box.append(element('small', '', 'Where the picture is cut to fit, slide toward its top or its bottom to choose what shows.'))
+        return box
       }
 
       /** A new picture is made small, or linked from the Media Library, stored as a new image, then used. */

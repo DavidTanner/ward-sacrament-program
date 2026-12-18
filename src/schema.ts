@@ -130,6 +130,10 @@ export const Theme = v.object({
   divider: v.picklist(['none', 'flourish', 'star']),
   rows: v.picklist(['dots', 'columns']),
   coverShape: v.picklist(['banner', 'arch']),
+  // Optional, so looks saved before these existed still fit. Unset: picture first, centered.
+  coverOrder: v.optional(v.picklist(['pictureFirst', 'titleFirst'])),
+  /** Where the cover is cut to fit, which part shows: 0 its top, 100 its bottom. */
+  coverY: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100))),
   announcements: v.picklist(['sections', 'centered', 'leadIn']),
   // Image ids.
   cover: v.optional(Id),

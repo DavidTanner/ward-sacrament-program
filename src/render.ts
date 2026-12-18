@@ -57,7 +57,13 @@ async function render(data: PublicDocument, week: Week, toView: (labels: Labels)
   page.lang = data.ward.language
   page.style.setProperty('--accent', week.theme.accent)
   page.style.setProperty('--accent-text', darkenForText(week.theme.accent))
+  page.style.setProperty('--cover-y', `${String(week.theme.coverY ?? 50)}%`)
   page.append(template.content)
+  // Moved, not only drawn lower, so screen readers meet the caption in the same order.
+  if (week.theme.coverOrder === 'titleFirst') {
+    page.querySelector('.cover')?.classList.add('cover-titleFirst')
+    page.querySelector('.cover .date')?.after(...page.querySelectorAll('.cover figure'))
+  }
 
   // Addresses never go through a template: escaping doesn't make an address safe.
   // They're checked again here because editors write the Public file.
