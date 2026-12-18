@@ -2,10 +2,10 @@
 import './home-page.css'
 import { messagePage } from './message-page'
 import { element } from './page-elements'
+import { CONTACT } from './statement-to-wards'
 
 /** The "Request your ward" Google Form, made with docs/request-form.gs. */
 export const REQUEST_FORM = 'https://forms.gle/12QpAo4uVx835XvB9'
-export const CONTACT = 'sacrament.fyi@gmail.com'
 
 /** An element holding text and other elements. */
 export function block(name: string, ...children: (string | Node)[]): HTMLElement {

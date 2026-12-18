@@ -1,10 +1,10 @@
 // /help: how to use the app. It never tells a ward what to say in the meeting.
 import { messagePage } from './message-page'
 import { element } from './page-elements'
-import { STATEMENT } from './statement-to-wards'
+import { CONTACT, STATEMENT } from './statement-to-wards'
 
-/** A paragraph, a list, or numbered steps. */
-type Block = string | string[] | { steps: string[] }
+/** A paragraph, a list, numbered steps, or an element made for each page. */
+type Block = string | string[] | { steps: string[] } | (() => HTMLElement)
 
 const SECTIONS: [id: string, heading: string, ...Block[]][] = [
   ['pages', 'Your ward’s pages', 'Each ward has its own address, the same as its page on local.churchofjesuschrist.org, such as sacrament.fyi/us/ut/maple-hollow-1st-ward. Below, your-ward stands for that whole part, such as us/ut/maple-hollow-1st-ward. Keep a bookmark to each page you use:', [
@@ -87,6 +87,14 @@ const SECTIONS: [id: string, heading: string, ...Block[]][] = [
     'Changes made without internet wait on the device and save when it is back online.',
     'The copy stays on the device. Anyone who can unlock the device can read it. “Remove from this device” deletes it.',
   ]],
+  ['getting-help', 'Getting help', () => {
+    const mail = document.createElement('a')
+    mail.href = `mailto:${CONTACT}`
+    mail.textContent = CONTACT
+    const paragraph = element('p', '', 'If something doesn’t work, or you have a question, write to ')
+    paragraph.append(mail, '.')
+    return paragraph
+  }],
   ['privacy', 'Your ward’s files', 'Anyone with the link can read the public page, with its contacts, missionaries and pictures. Search engines don’t list it.', STATEMENT],
 ]
 
@@ -117,6 +125,7 @@ export function helpPage(): HTMLElement {
 }
 
 function show(block: Block): HTMLElement {
+  if (typeof block === 'function') return block()
   if (typeof block === 'string') return element('p', '', block)
   const list = element(Array.isArray(block) ? 'ul' : 'ol')
   list.append(...(Array.isArray(block) ? block : block.steps).map(text => element('li', '', text)))
