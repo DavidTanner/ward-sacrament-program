@@ -71,7 +71,7 @@ const SECTIONS: [id: string, heading: string, ...Block[]][] = [
     '“Undo” and “Redo” go back and forward through your changes since you opened the page. When you are not typing in a box, Ctrl+Z or Cmd+Z works too.',
     'Changes from others show within a minute. If you both change the same thing, the app asks which to keep.',
     'A sign-in lasts about an hour, also when you reload the page in the same tab. Then the page shows “Sign in again”. Your changes wait on your device until you do.',
-    'To use another Google account, open the page in a new tab. Closing a tab signs you out of the app there.',
+    'To use another Google account, choose “Sign out” at the bottom of the page, then sign in again. Closing the tab also signs you out of the app there.',
     'If a change wasn’t saved before you closed the page, the page offers it next time, with “Use them” and “Discard them”.',
   ]],
   ['conducting', 'The conducting page', 'Only the bishopric can open it. It holds what the person conducting will say. The app gives no wording of its own: each ward and each person writes their own, or none at all. The app fills in names, hymns and callings. This page never changes the program.', [

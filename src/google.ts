@@ -19,6 +19,7 @@ declare const google: {
         client_id: string
         scope: string
         login_hint?: string
+        prompt?: string
         callback: (response: TokenResponse) => void
         error_callback: (error: { type: string }) => void
       }) => { requestAccessToken: () => void }
@@ -132,7 +133,10 @@ async function send(token: string, url: GoogleUrl, method: string, body: unknown
 }
 
 async function signedIn(): Promise<Session> {
-  if (session && session.expires > Date.now()) return session
+  if (session && session.expires > Date.now()) {
+    showSignOut(session.email)
+    return session
+  }
   forget()
   signingIn ??= askToSignIn().finally(() => {
     signingIn = undefined
@@ -179,6 +183,7 @@ function askToSignIn(): Promise<Session> {
         localStorage.setItem(EMAIL_KEY, kept.email)
       })
       bar.remove()
+      showSignOut(session.email)
       resolve(session)
     }
 
@@ -195,7 +200,8 @@ function askToSignIn(): Promise<Session> {
       google.accounts.oauth2.initTokenClient({
         client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
         scope: SCOPE,
-        ...hint && { login_hint: hint },
+        // Without a hint, as after signing out, Google lists the accounts instead of picking one.
+        ...hint ? { login_hint: hint } : { prompt: 'select_account' },
         callback: (response) => {
           void finish(response)
         },
@@ -211,6 +217,24 @@ function askToSignIn(): Promise<Session> {
       void start()
     })
   })
+}
+
+/** At the foot of the page, so another account can be used in this tab. */
+function showSignOut(email: string): void {
+  if (document.querySelector('.sign-out')) return
+  const bar = document.createElement('p')
+  bar.className = 'sign-out'
+  const button = document.createElement('button')
+  button.textContent = 'Sign out'
+  button.addEventListener('click', () => {
+    forget()
+    stored(() => {
+      localStorage.removeItem(EMAIL_KEY)
+    })
+    location.reload()
+  })
+  bar.append(`Signed in as ${email}. `, button)
+  document.body.append(bar)
 }
 
 function loadScript(src: string): Promise<void> {
@@ -235,6 +259,7 @@ function loadScript(src: string): Promise<void> {
 
 function forget(): void {
   session = undefined
+  document.querySelector('.sign-out')?.remove()
   stored(() => {
     sessionStorage.removeItem(SESSION_KEY)
   })

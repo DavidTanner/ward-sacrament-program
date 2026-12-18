@@ -19,8 +19,21 @@
   font: inherit;
 }
 
+.sign-out {
+  margin: 2rem 1.5rem;
+  font: 0.875rem/1.625 system-ui, sans-serif;
+  text-align: center;
+}
+
+.sign-out button {
+  min-height: 2.75rem;
+  margin-left: 0.5rem;
+  font: inherit;
+}
+
 @media print {
-  .sign-in {
+  .sign-in,
+  .sign-out {
     display: none;
   }
 }
