@@ -119,3 +119,39 @@ test('a chosen picture is stored, used as the cover and shown in the preview', a
   expect(vi.mocked(saveEntries).mock.calls[0]?.[2][0]?.entry).toMatchObject({ id: 'theme', cover: 'new' })
   expect([...document.querySelectorAll<HTMLButtonElement>('#look button')].find(({ textContent }) => textContent === 'Remove cover picture')?.hidden).toBe(false)
 })
+
+test('a seasonal look starts as the usual one, and its own changes leave the usual one alone', async () => {
+  vi.mocked(saveEntries).mockClear()
+  document.body.replaceChildren(settingsPage('maple-hollow'))
+  await vi.waitFor(() => {
+    expect(document.querySelector('.settings-preview .program')).not.toBeNull()
+  })
+  const box = (name: string) => [...document.querySelectorAll('#look label')].find(({ textContent }) => textContent.startsWith(name))?.querySelector('input, select') ?? expect.fail(`No ${name}`)
+  const change = (name: string, value: string) => {
+    const found = box(name)
+    if (!(found instanceof HTMLInputElement || found instanceof HTMLSelectElement)) throw new Error(`No ${name}`)
+    found.value = value
+    found.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+
+  ;[...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Add a seasonal look')?.click()
+  expect(document.activeElement).toBe(box('Name'))
+  change('Name', 'Christmas')
+  change('From', '2026-12-01')
+  change('To', '2026-12-25')
+  change('Divider', 'star')
+  await vi.waitFor(() => {
+    expect(document.querySelector('.settings-preview .program')?.classList).toContain('divider-star')
+  })
+  await vi.waitFor(() => {
+    expect(saveEntries).toHaveBeenCalled()
+  })
+  const saved = vi.mocked(saveEntries).mock.calls.flatMap(call => call[2].map(({ entry }) => entry))
+  expect(saved.at(-1)).toMatchObject({ id: 'seasons', seasons: [{ name: 'Christmas', from: '2026-12-01', to: '2026-12-25', yearly: true, theme: { divider: 'star' } }] })
+  expect(saved.some(entry => entry?.id === 'theme')).toBe(false)
+  expect((box('Look to change') as HTMLSelectElement).selectedOptions[0]?.text).toBe('Christmas')
+
+  change('Look to change', '')
+  expect(document.activeElement).toBe(box('Look to change'))
+  expect(box('Divider')).toHaveProperty('value', 'flourish')
+})

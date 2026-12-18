@@ -5,7 +5,7 @@ import { thisWeekOnly } from './announcements'
 import type { autosave } from './autosave'
 import { toSunday } from './dates'
 import { startingWeek } from './default-week'
-import { config, findMissing, itemTitle, officerName, sortItems, toDocument, type Program } from './draft'
+import { config, findMissing, itemTitle, officerName, seasonFor, sortItems, toDocument, type Program } from './draft'
 import { ItemEntry, type Announcement, type WeekEntry } from './entries'
 import { chooseLabels, loadLanguage } from './labels'
 import { button, element, sundaySelect } from './page-elements'
@@ -93,6 +93,15 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     })
   }
   const type = element('span')
+  /** The week's look. "auto" leaves it to the ward's rules. */
+  const look = document.createElement('select')
+  look.setAttribute('aria-label', 'Look')
+  look.addEventListener('change', () => {
+    const week = weekEntries().find(entry => entry.kind === 'week')
+    if (week?.kind !== 'week') return
+    edit('week', { ...week, look: look.value === 'auto' ? undefined : look.value })
+    void draw()
+  })
   const preview = button('Preview', () => {
     preview.setAttribute('aria-pressed', preview.ariaPressed === 'true' ? 'false' : 'true')
     open = undefined
@@ -102,7 +111,7 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
   const publishing = element('output')
   /** Not `disabled` while publishing, which would take the keyboard focus away. */
   let busy = false
-  bar.append(element('strong', '', ward.name), dates, type, preview, ...store ? [store.bar, publishing, button('Publish', () => void publishWeek())] : [])
+  bar.append(element('strong', '', ward.name), dates, type, ...store ? [look] : [], preview, ...store ? [store.bar, publishing, button('Publish', () => void publishWeek())] : [])
   const addAnnouncement = button('Add announcement', () => {
     const id = crypto.randomUUID()
     editAnnouncement(id, { id, v: 0, section: sections()[0]?.id ?? '', text: '', from: date, until: thisWeekOnly(date) })
@@ -164,6 +173,15 @@ export async function weekEditor(program: Program, today: string, editing?: { sa
     if (turn !== drawing) return // another click came first
 
     type.textContent = TYPES[week.type]
+    const seasons = config(live(), 'seasons')?.seasons ?? []
+    const scheduled = seasonFor(seasons, date)
+    // Shows which rule sets the look, so the editor knows what "from the rules" means this week.
+    look.replaceChildren(
+      new Option(`Look from the rules: ${scheduled ? scheduled.name || 'Unnamed look' : 'Usual look'}`, 'auto'),
+      new Option('Usual look', ''),
+      ...seasons.map(({ id, name }) => new Option(name || 'Unnamed look', id)),
+    )
+    look.value = seasons.find(({ id }) => id === week.look)?.id ?? (week.look === '' ? '' : 'auto')
     if (!busy) {
       const snapshot = published.get(date)
       // As the sheet stores it, where a field set to `undefined` is no field at all.

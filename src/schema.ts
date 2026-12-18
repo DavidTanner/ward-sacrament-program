@@ -92,11 +92,15 @@ export const noMeetingReason = {
 export const Section = v.object({ id: Id, heading: v.optional(v.string()) })
 export type Section = v.InferOutput<typeof Section>
 
+/** The week's own look: a seasonal look's id, or empty for the ward's usual one. Without it, the ward's rules choose. */
+export const weekLook = { look: v.optional(v.string()) }
+
 /** A week as it was published, ready to display. */
 export const Snapshot = v.object({
   date: Sunday,
   type: WeekType,
   ...noMeetingReason,
+  ...weekLook,
   officers: v.object({
     presiding: v.optional(v.string()),
     conducting: v.optional(v.string()),

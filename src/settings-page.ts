@@ -1,10 +1,11 @@
 import * as v from 'valibot'
 import { autosave } from './autosave'
 import type { Role } from './create-ward'
+import { todayIn } from './dates'
 import { sampleProgram } from './demo/sample-program'
 import { directoryLink, readDirectoryLink } from './directory-link'
 import { defaultDisplay, defaultTheme, toDocument } from './draft'
-import { ConfigEntry } from './entries'
+import { ConfigEntry, type Season } from './entries'
 import { encodeImage } from './images'
 import { chooseLabels, loadLanguage, type LabelKey } from './labels'
 import en from './languages/en'
@@ -12,7 +13,7 @@ import { messagePage } from './message-page'
 import { button, element } from './page-elements'
 import { rebuildPublic, whyNot } from './publish'
 import { renderProgram } from './render'
-import { OfficerRole, type Contact, type Display, type Missionary, type Theme } from './schema'
+import { OfficerRole, PlainDate, type Contact, type Display, type Missionary, type Theme } from './schema'
 import './settings-page.css'
 import { addImage, loadEntries, loadImages, NewerFormatError } from './sheet-store'
 import { invite, people, remove, wardFiles, type WardFiles } from './ward-access'
@@ -57,6 +58,8 @@ export function settingsPage(slug: string): HTMLElement {
     const live = element('output')
     let rebuilding = Promise.resolve()
     let drawing = 0
+    /** The seasonal look being changed, or empty for the usual one. */
+    let editing = ''
     let shown = parts()
     page.querySelector('p')?.replaceWith(store.bar, live)
     page.append(...shown, whoCanEdit(slug, files))
@@ -64,17 +67,35 @@ export function settingsPage(slug: string): HTMLElement {
     // The program editor links to a part, such as #contacts.
     document.getElementById(location.hash.slice(1))?.querySelector<HTMLElement>('input, button')?.focus()
 
-    function draw(): void {
+    /** Shows the parts again, then focuses the element with the id `focus`. */
+    function draw(focus = ''): void {
       const next = parts()
       for (const [index, part] of shown.entries()) part.replaceWith(next[index] ?? '')
       shown = next
       void showPreview()
+      document.getElementById(focus)?.focus()
     }
 
     /** Saves some fields of a Config entry, from the defaults if the ward has none yet. */
     function change(id: 'officers' | 'theme' | 'display' | 'labels', fields: object): void {
       const starting = { officers: {}, theme: defaultTheme, display: defaultDisplay, labels: { labels: {} } }[id]
       store.edit('Config', id, id, { id, v: 0, ...starting, ...entry(id), ...fields } as ConfigEntry)
+      goLive()
+      void showPreview()
+    }
+
+    /** Changes a look: the usual one, or with an id a seasonal one. */
+    function changeTheme(fields: Partial<Theme>, target = editing): void {
+      if (target) changeSeason(season => ({ ...season, theme: { ...season.theme, ...fields } }), target)
+      else change('theme', fields)
+    }
+
+    function changeSeason(update: (season: Season) => Season, target = editing): void {
+      saveSeasons((entry('seasons')?.seasons ?? []).map(season => season.id === target ? update(season) : season))
+    }
+
+    function saveSeasons(seasons: Season[]): void {
+      store.edit('Config', 'seasons', 'seasons', { ...entry('seasons') ?? { id: 'seasons', v: 0 }, seasons })
       goLive()
       void showPreview()
     }
@@ -88,12 +109,13 @@ export function settingsPage(slug: string): HTMLElement {
       })
     }
 
-    /** The made-up week from the demo, with the ward's settings. */
+    /** The made-up week from the demo, with the ward's settings and the look being changed. */
     async function showPreview(): Promise<void> {
       const turn = ++drawing
       const sample = sampleProgram()
       const [[date, entries] = ['', []]] = sample.Weeks
-      const data = toDocument({ ...sample, Config: store.rows('Config'), images }, date, entries)
+      const withLook = entries.map(entry => entry.kind === 'week' ? { ...entry, look: editing } : entry)
+      const data = toDocument({ ...sample, Config: store.rows('Config'), images }, date, withLook)
       const [week] = data.weeks
       if (!week) return
       const program = await renderProgram(data, week)
@@ -150,20 +172,51 @@ export function settingsPage(slug: string): HTMLElement {
     }
 
     function look(): HTMLElement {
-      const theme = { ...defaultTheme, ...entry('theme') }
+      const seasons = entry('seasons')?.seasons ?? []
+      const season = seasons.find(({ id }) => id === editing)
+      const theme = season?.theme ?? { ...defaultTheme, ...entry('theme') }
       const display = { ...defaultDisplay, ...entry('display') }
       const section = part('look', 'Changes go live as soon as they’re saved.')
       const settings = element('div')
 
+      const lookFor = document.createElement('select')
+      lookFor.id = 'look-for'
+      lookFor.add(new Option('Usual look', ''))
+      for (const { id, name } of seasons) lookFor.add(new Option(name || 'Unnamed look', id))
+      lookFor.value = editing
+      lookFor.addEventListener('change', () => {
+        editing = lookFor.value
+        draw('look-for')
+      })
+      const add = button('Add a seasonal look', () => {
+        const today = todayIn(entry('ward')?.timeZone ?? 'UTC', new Date())
+        editing = crypto.randomUUID()
+        saveSeasons([...seasons, { id: editing, name: '', from: today, to: today, yearly: true, theme }])
+        draw('look-name')
+      })
       const accent = document.createElement('input')
       accent.type = 'color'
       accent.value = theme.accent
       accent.addEventListener('change', () => {
-        change('theme', { accent: accent.value })
+        changeTheme({ accent: accent.value })
       })
-      settings.append(label('Accent color', accent), ...Object.entries(LOOK).map(([key, [name, choices]]) => choose(name, choices, theme[key as keyof typeof LOOK], (value) => {
-        change('theme', { [key]: value })
-      })))
+      const looks = element('fieldset')
+      looks.append(
+        element('legend', '', 'Look'),
+        element('p', '', 'A seasonal look replaces the usual one on the Sundays it covers. Where two cover the same Sunday, the shorter one is used. A week can also choose its own look in the program editor.'),
+        label('Look to change', lookFor),
+        add,
+        ...season ? seasonFields(season) : [],
+        label('Accent color', accent),
+        ...Object.entries(LOOK).map(([key, [name, choices]]) => choose(name, choices, theme[key as keyof typeof LOOK], (value) => {
+          changeTheme({ [key]: value })
+        })),
+        element('h3', '', 'Pictures'),
+        element('p', '', 'Use only pictures you have the right to use: most Church artwork is copyrighted. Anyone with the page’s link can see them, so ask before showing a photo of anyone.'),
+        picture('cover', 'Cover picture'),
+        picture('extraPage', 'Extra page', 'Such as a map of the building. It shows after the contacts.'),
+      )
+      settings.append(looks)
 
       const officers = element('fieldset')
       officers.append(element('legend', '', 'Officers on the program'), ...OfficerRole.options.map((role) => {
@@ -189,10 +242,6 @@ export function settingsPage(slug: string): HTMLElement {
         text('emptyPrayer', 'A prayer with no name shows'),
         text('coverSubtitle', 'Cover subtitle'),
         text('coverCaption', 'Cover caption', 'Shows only with a cover picture.'),
-        element('h3', '', 'Pictures'),
-        element('p', '', 'Use only pictures you have the right to use: most Church artwork is copyrighted. Anyone with the page’s link can see them, so ask before showing a photo of anyone.'),
-        picture('cover', 'Cover picture'),
-        picture('extraPage', 'Extra page', 'Such as a map of the building. It shows after the contacts.'),
         text('extraPageText', 'Extra page description', 'Read aloud by screen readers in place of the picture.'),
       )
 
@@ -210,6 +259,50 @@ export function settingsPage(slug: string): HTMLElement {
       section.append(columns)
       return section
 
+      /** When a seasonal look is used, its name, and a button to remove it. */
+      function seasonFields(chosen: Season): HTMLElement[] {
+        const name = textBox('Name', chosen.name, (value) => {
+          changeSeason(each => ({ ...each, name: value }))
+          const option = lookFor.selectedOptions[0]
+          if (option) option.text = value || 'Unnamed look'
+        }, 'Only editors see it.')
+        name.querySelector('input')?.setAttribute('id', 'look-name')
+        const dates = element('div')
+        dates.hidden = chosen.easter === true
+        const when = choose('When', { dates: 'Dates', easter: 'Easter Sunday, every year' }, chosen.easter ? 'easter' : 'dates', (value) => {
+          changeSeason(each => ({ ...each, easter: value === 'easter' || undefined }))
+          dates.hidden = value === 'easter'
+        })
+        const status = element('output')
+        const yearly = document.createElement('input')
+        yearly.type = 'checkbox'
+        yearly.checked = chosen.yearly
+        const every = element('label', 'check', 'Every year')
+        every.prepend(yearly)
+        const day = (text: string, field: 'from' | 'to') => {
+          const input = document.createElement('input')
+          input.type = 'date'
+          input.value = chosen[field]
+          return [label(text, input), input] as const
+        }
+        const [fromBox, from] = day('From', 'from')
+        const [toBox, to] = day('To', 'to')
+        dates.append(fromBox, toBox, every, status)
+        dates.addEventListener('change', () => {
+          // A date being typed, or a cleared one, isn't saved.
+          const whole = v.is(PlainDate, from.value) && v.is(PlainDate, to.value)
+          if (whole) changeSeason(each => ({ ...each, from: from.value, to: to.value, yearly: yearly.checked }))
+          status.textContent = !whole ? 'Not saved: choose both dates.' : !yearly.checked && to.value < from.value ? 'It ends before it starts, so it isn’t used.' : ''
+        })
+        const remove = button('Remove this look', () => {
+          if (!confirm(`Remove ${chosen.name || 'this look'}? Undo can’t bring it back.`)) return
+          editing = ''
+          saveSeasons((entry('seasons')?.seasons ?? []).filter(({ id }) => id !== chosen.id))
+          draw('look-for')
+        })
+        return [name, when, dates, remove]
+      }
+
       /** A new picture is made small, stored as a new image, then used. */
       function picture(field: 'cover' | 'extraPage', name: string, note?: string): HTMLElement {
         const input = document.createElement('input')
@@ -218,7 +311,7 @@ export function settingsPage(slug: string): HTMLElement {
         const status = element('output')
         const remove = button(`Remove ${name.toLowerCase()}`, () => {
           if (!confirm(`Remove the ${name.toLowerCase()}? Undo can’t bring it back.`)) return
-          change('theme', { [field]: undefined })
+          changeTheme({ [field]: undefined })
           remove.hidden = true
           input.focus()
         })
@@ -232,6 +325,7 @@ export function settingsPage(slug: string): HTMLElement {
 
         async function upload(file: File | undefined): Promise<void> {
           if (!file) return
+          const target = editing // the editor may choose another look meanwhile
           input.value = '' // so the same file can be chosen again
           status.textContent = 'Getting the picture ready…'
           const data = await encodeImage(file).catch((error: unknown) => {
@@ -247,7 +341,7 @@ export function settingsPage(slug: string): HTMLElement {
           try {
             const id = await addImage(fileId, data)
             images.push({ id, data })
-            change('theme', { [field]: id })
+            changeTheme({ [field]: id }, target)
             status.textContent = ''
             remove.hidden = false
           }

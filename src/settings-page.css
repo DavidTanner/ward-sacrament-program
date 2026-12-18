@@ -32,6 +32,10 @@
   border: 1px solid #d5dbd8;
 }
 
+.settings fieldset > button {
+  margin-bottom: 1rem;
+}
+
 .settings .check {
   display: flex;
   gap: 0.5rem;

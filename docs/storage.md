@@ -21,7 +21,7 @@ Column A is the row's key. Every other cell holds **one entry** as small JSON wi
 | Tab | Key | Cells |
 |---|---|---|
 | Weeks | Sunday, `2026-12-20` | Week info, each officer, each program item, the published snapshot |
-| Config | `ward`, `theme`, `labels`, `display`, `sections`, `contacts`, `missionaries`, `officers`, `hiddenNames` | One |
+| Config | `ward`, `theme`, `labels`, `display`, `sections`, `contacts`, `missionaries`, `officers`, `seasons`, `hiddenNames` | One |
 | Announcements | id | One |
 | Scripts (Bishopric file) | id | One: kind, title, text, order, and the set it belongs to (empty for the ward's) |
 | Config (Bishopric file) | `sets` | One: each [set](conducting.md#script-library)'s id and name |

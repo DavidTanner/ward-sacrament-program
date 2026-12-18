@@ -1,7 +1,8 @@
 // Turns a ward's entries, as the Program file holds them, into the program as it would be published.
 import * as v from 'valibot'
 import { chooseAnnouncements } from './announcements'
-import { ItemEntry, type Announcement, type ConfigEntry, type WeekEntry } from './entries'
+import { easter } from './dates'
+import { ItemEntry, type Announcement, type ConfigEntry, type Season, type WeekEntry } from './entries'
 import type { LabelKey } from './labels'
 import { FORMAT_VERSION, OfficerRole, PublicDocument, type Display, type Item, type Theme } from './schema'
 
@@ -25,13 +26,14 @@ export function config<Id extends ConfigEntry['id']>(program: Program, id: Id): 
 export function toDocument(program: Program, date: string, entries: WeekEntry[]): PublicDocument {
   const week = entries.find(entry => entry.kind === 'week')
   const officers: Record<string, string | undefined> = Object.fromEntries(OfficerRole.options.map(role => [role, officerName(program, entries, role)]))
-  return publicDocument(program, [{
+  const draft = {
     ...week,
     date,
     officers,
     items: sortItems(entries),
     sections: chooseAnnouncements([...program.Announcements.values()].flat(), config(program, 'sections')?.sections ?? [], date),
-  }])
+  }
+  return publicDocument(program, [draft])
 }
 
 /** The Public file: the latest published week before `today`, and every one from `today` on. Drafts are left out. */
@@ -42,9 +44,11 @@ export function toPublicFile(program: Program, today: string): PublicDocument {
   return publicDocument(program, weeks.filter(week => week === before || week.date >= today))
 }
 
-/** The ward's settings, with today's theme on every week. */
-function publicDocument(program: Program, weeks: object[]): PublicDocument {
-  const theme = config(program, 'theme') ?? defaultTheme
+/** The ward's settings, with each week's look. */
+function publicDocument(program: Program, weeks: { date: string, look?: string }[]): PublicDocument {
+  const usual = config(program, 'theme') ?? defaultTheme
+  const seasons = config(program, 'seasons')?.seasons ?? []
+  const themed = weeks.map(week => ({ ...week, theme: seasonFor(seasons, week.date, week.look)?.theme ?? usual }))
   return v.parse(PublicDocument, {
     formatVersion: FORMAT_VERSION,
     ward: config(program, 'ward'),
@@ -52,9 +56,38 @@ function publicDocument(program: Program, weeks: object[]): PublicDocument {
     display: config(program, 'display') ?? defaultDisplay,
     contacts: config(program, 'contacts')?.contacts ?? [],
     missionaries: config(program, 'missionaries')?.missionaries ?? [],
-    images: program.images.filter(({ id }) => id === theme.cover || id === theme.extraPage),
-    weeks: weeks.map(week => ({ ...week, theme })),
+    images: program.images.filter(({ id }) => themed.some(({ theme }) => id === theme.cover || id === theme.extraPage)),
+    weeks: themed,
   })
+}
+
+/**
+ * The seasonal look for a Sunday, or none for the ward's usual look. The week's own choice comes first, then the
+ * shortest rule that covers the Sunday. A choice of a look that was since removed leaves it to the rules.
+ */
+export function seasonFor(seasons: Season[], date: string, look?: string): Season | undefined {
+  if (look === '') return undefined
+  const chosen = seasons.find(({ id }) => id === look)
+  if (chosen) return chosen
+  const covering = seasons.flatMap((season) => {
+    const length = coveredFor(season, date)
+    return length === undefined ? [] : [{ season, length }]
+  })
+  return covering.sort((a, b) => a.length - b.length)[0]?.season
+}
+
+/** How many days the season lasts, if it covers the date. */
+function coveredFor(season: Season, date: string): number | undefined {
+  if (season.easter) return date === easter(Number(date.slice(0, 4))) ? 0 : undefined
+  const days = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000
+  if (!season.yearly) return season.from <= date && date <= season.to ? days(season.from, season.to) : undefined
+  const from = season.from.slice(5)
+  const to = season.to.slice(5)
+  const day = date.slice(5)
+  const covers = from <= to ? from <= day && day <= to : day >= from || day <= to
+  // 2000 is a leap year, so February 29 is a real day.
+  const length = days(`2000-${from}`, `2000-${to}`)
+  return covers ? (length < 0 ? length + 366 : length) : undefined
 }
 
 export function sortItems(entries: WeekEntry[]): ItemEntry[] {
