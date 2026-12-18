@@ -33,10 +33,10 @@ const blockTitles: Record<Block['kind'], string> = {
   confirmation: 'Confirmation',
   fastSunday: 'Fast Sunday',
   holiday: 'Holiday',
-  other: 'Something else',
+  other: 'Anything else',
 }
 
-function blockTitle(block: Block): string {
+export function blockTitle(block: Block): string {
   if (block.kind === 'ordinations' && block.office?.trim()) return `${blockTitles.ordinations}: ${block.office.trim()}`
   return (block.kind === 'other' && block.heading.trim()) || blockTitles[block.kind]
 }
@@ -95,7 +95,7 @@ export function toSteps(program: Program, entries: WeekEntry[], bishopric: Bisho
 function chooseText(scripts: Script[], kind: ScriptKind, choice: { script?: string | undefined, wording?: string | undefined } | undefined, set: string): string {
   if (choice?.wording?.trim()) return choice.wording
   const chosen = scripts.find(({ id }) => id === choice?.script)
-  // "Something else" never gets a script by itself.
+  // "Anything else" never gets a script by itself.
   if (chosen || kind === 'other') return chosen?.text ?? ''
   const fitting = scripts.filter(script => script.kind === kind)
   return (fitting.find(script => script.set === set) ?? fitting.find(script => script.set === ''))?.text ?? ''

@@ -59,7 +59,7 @@ test('a script with an unknown blank is never read out', () => {
     .toEqual([{ direction: 'This script can’t be used: there is no blank {name} here.' }])
 })
 
-test('“Something else” gets no script by itself', () => {
+test('“Anything else” gets no script by itself', () => {
   const bishopric = sampleBishopric()
   bishopric.Scripts.set('x', [{ ...script, id: 'x', kind: 'other', text: 'Anything' }])
   const other = { id: 'o', v: 1, kind: 'other' as const, order: 3.9, heading: 'Thanks to the choir' }

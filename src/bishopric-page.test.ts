@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+import { afterEach, expect, test, vi } from 'vitest'
+import { bishopricPage } from './bishopric-page'
+import { sampleBishopric } from './demo/sample-bishopric'
+import { sampleProgram } from './demo/sample-program'
+import type { WeekEntry } from './entries'
+import { BISHOPRIC, loadEntries, loadWeek, saveEntries, type Change, type Entry } from './sheet-store'
+import { wardFiles } from './ward-access'
+
+const SUNDAY = '2027-01-17'
+
+vi.mock('./google', () => ({})) // any request that isn't faked here fails
+vi.mock('./ward-access', () => ({ wardFiles: vi.fn(() => Promise.resolve({ program: 'program', public: 'public', bishopric: 'bishopric' })) }))
+vi.mock('./sheet-store', async original => ({
+  ...await original<typeof import('./sheet-store')>(),
+  loadEntries: vi.fn((fileId: string) => Promise.resolve(fileId === 'program' ? program() : sampleBishopric())),
+  loadWeek: vi.fn(),
+  saveEntries: vi.fn((_file: string, _tabs: unknown, changes: Change[]) => Promise.resolve(changes.map(change => ({ change, status: 'saved', entry: change.entry })))),
+}))
+
+/** The sample, with officers hidden on the program and a substitute chorister saved but not published. */
+function program(chorister = 'Sister Ada Lund') {
+  const loaded = sampleProgram()
+  const display = loaded.Config.get('display')?.[0]
+  if (display?.id === 'display') loaded.Config.set('display', [{ ...display, officers: [] }])
+  const week: WeekEntry[] = [...(loaded.Weeks.get(SUNDAY) ?? []).filter(({ kind }) => kind !== 'published'), { id: 'chorister', v: 1, kind: 'officer', name: chorister }]
+  loaded.Weeks.set(SUNDAY, week)
+  return loaded
+}
+
+afterEach(() => {
+  document.body.replaceChildren()
+  localStorage.clear()
+  vi.mocked(saveEntries).mockClear()
+})
+
+async function open() {
+  document.body.append(bishopricPage('maple-hollow', SUNDAY))
+  await vi.waitFor(() => {
+    expect(document.querySelector('.conducting-steps')).not.toBeNull()
+  })
+  return document.body
+}
+
+const officers = () => [...document.querySelectorAll('dd')].map(({ textContent }) => textContent)
+const steps = () => [...document.querySelectorAll('.conducting-steps h2')].map(({ textContent }) => textContent)
+const press = (key: string) => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+const click = (text: string) => [...document.querySelectorAll('button')].find(({ textContent }) => textContent === text)?.click()
+function type(text: string) {
+  const box = document.activeElement
+  if (!(box instanceof HTMLInputElement)) throw new Error('Not in a box')
+  box.value = text
+  box.dispatchEvent(new Event('input'))
+}
+/** With the control at the end of the page, as when nothing is open. */
+function addBlock(kind: string) {
+  const choice = document.querySelector<HTMLSelectElement>('.conducting-page > .week-add select') ?? expect.fail('no New block')
+  choice.value = [...choice.options].find(({ text }) => text === kind)?.value ?? ''
+  click('Add')
+}
+function saveNow() {
+  Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+  document.dispatchEvent(new Event('visibilitychange'))
+  Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+}
+
+test('a program editor without access gets a clear message', async () => {
+  vi.mocked(wardFiles).mockResolvedValueOnce({ program: 'program', public: 'public' })
+  document.body.append(bishopricPage('maple-hollow', undefined))
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain('Only the bishopric can open this page.')
+  })
+  expect(loadEntries).not.toHaveBeenCalledWith('bishopric', BISHOPRIC)
+})
+
+test('who presides and a substitute chorister show without publishing, even when the ward hides them, and others\' changes show', async () => {
+  await open()
+  expect(officers()).toEqual(['Bishop Daniel Hartwell', 'Sister Ada Lund', 'Brother Theo Vance'])
+  expect(document.body.textContent).toContain('please leave out sensitive details')
+
+  const { Weeks, Config, Announcements } = program('Brother Omar Diaz')
+  vi.mocked(loadWeek).mockImplementation(fileId => Promise.resolve<Record<string, Map<string, Entry[]>>>(fileId === 'program' ? { Weeks, Config, Announcements } : { ...sampleBishopric() }))
+  document.dispatchEvent(new Event('visibilitychange'))
+  await vi.waitFor(() => {
+    expect(officers()).toContain('Brother Omar Diaz')
+  })
+})
+
+test('a block is added, filled in from the keyboard, moved and removed, and saved only to the Bishopric file', async () => {
+  await open()
+  addBlock('Ordinations')
+  type('Deacon') // the office
+  ;(document.querySelector<HTMLElement>('[data-row="0"] input'))?.focus()
+  type('Brother Eli Park')
+  press('Enter') // the next person
+  type('Brother Sam Lee')
+  press('Enter')
+  press('Enter') // on an empty row, closes the block
+  expect(steps().at(-1)).toBe('Ordinations: Deacon')
+  expect(document.querySelector('[aria-expanded="true"]')).toBeNull()
+
+  click('Ordinations: Deacon')
+  click('Move block up')
+  expect(steps().at(-2)).toBe('Ordinations: Deacon')
+  expect(document.activeElement?.textContent).toBe('Move block up')
+
+  saveNow()
+  await vi.waitFor(() => {
+    expect(saveEntries).toHaveBeenCalled()
+  })
+  const saved = vi.mocked(saveEntries).mock.calls[0]?.[2].find(({ id }) => id === 'ordinations')?.entry
+  expect(saved).toMatchObject({ kind: 'ordinations', office: 'Deacon', people: [{ name: 'Brother Eli Park' }, { name: 'Brother Sam Lee' }, { name: '' }] })
+
+  click('Remove block')
+  expect(steps()).not.toContain('Ordinations: Deacon')
+  click('Undo')
+  await vi.waitFor(() => {
+    expect(steps()).toContain('Ordinations: Deacon')
+  })
+
+  // Enter in a name goes on to its calling. Undo takes away an open block, and adding still works.
+  addBlock('Releases')
+  type('Sister Mia Cole')
+  press('Enter')
+  expect(document.activeElement?.closest('label')?.textContent).toBe('Calling')
+  click('Undo') // the name
+  await vi.waitFor(() => {
+    expect(document.activeElement?.textContent).toBe('Undo')
+  })
+  click('Undo') // the block
+  await vi.waitFor(() => {
+    expect(steps().filter(title => title === 'Releases')).toHaveLength(1) // the sample's own
+  })
+  expect(document.querySelector('.conducting-page > .week-add')).not.toBeNull()
+  for (const [file, tabs, changes] of vi.mocked(saveEntries).mock.calls) {
+    expect([file, tabs]).toEqual(['bishopric', BISHOPRIC])
+    expect(changes.every(({ tab }) => tab === 'Weeks')).toBe(true)
+  }
+})
