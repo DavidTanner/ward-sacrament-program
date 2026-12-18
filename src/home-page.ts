@@ -24,7 +24,7 @@ export function link(text: string, href: string): HTMLAnchorElement {
 }
 
 export function siteFooter(): HTMLElement {
-  return block('footer', 'This is not an official website of The Church of Jesus Christ of Latter-day Saints. It is run by a volunteer. · ', link('Privacy policy', '/privacy'), ' · ', link('Source code', 'https://github.com/DavidTanner/ward-sacrament-program'))
+  return block('footer', 'This is not an official website of The Church of Jesus Christ of Latter-day Saints. It is run by a volunteer. · ', link('Privacy policy', '/privacy'), ' · ', link('Terms of use', '/terms'), ' · ', link('Source code', 'https://github.com/DavidTanner/ward-sacrament-program'))
 }
 
 export function homePage(): HTMLElement {

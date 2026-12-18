@@ -44,7 +44,7 @@ export const UnitPageLink = v.pipe(
 const DateParameter = v.pipe(PlainDate, v.transform(toSunday), Sunday)
 
 export type Route =
-  | { page: 'home' | 'privacy' | 'help' | 'new' | 'notFound' }
+  | { page: 'home' | 'privacy' | 'terms' | 'help' | 'new' | 'notFound' }
   | { page: 'demo', view: 'sunday' | typeof DEMO_VIEWS[number] }
   | { page: 'ward' | 'settings', slug: string }
   /** Without a date, the page chooses the week. */
@@ -55,7 +55,7 @@ export function matchRoute(path: string, search: string): Route {
   const parts = path.toLowerCase().replace(/\/$/, '').split('/').slice(1)
   const [first, second, ...extra] = parts
   if (first === undefined) return { page: 'home' }
-  if (second === undefined && (first === 'privacy' || first === 'help' || first === 'new')) return { page: first }
+  if (second === undefined && (first === 'privacy' || first === 'terms' || first === 'help' || first === 'new')) return { page: first }
   if (first === 'demo' && extra.length === 0) {
     const view = second === undefined ? 'sunday' : DEMO_VIEWS.find(name => name === second)
     if (view) return { page: 'demo', view }

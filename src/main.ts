@@ -14,6 +14,8 @@ async function showPage(route: Route): Promise<Node> {
       return (await import('./home-page')).homePage()
     case 'privacy':
       return (await import('./privacy-page')).privacyPage()
+    case 'terms':
+      return (await import('./terms-page')).termsPage()
     case 'help':
       return (await import('./help-page')).helpPage()
     case 'new':
