@@ -25,18 +25,25 @@ export const ROLES = ['bishopric', 'public', 'program'] as const
 export type Role = typeof ROLES[number]
 
 const Created = v.object({ id: v.string() })
-const Found = v.object({ files: v.array(v.object({ id: v.string(), appProperties: v.object({ role: v.string() }) })) })
+const Found = v.object({ files: v.array(v.object({ id: v.string(), appProperties: v.object({ role: v.string() }), parents: v.optional(v.array(v.string()), []) })) })
+const Folders = v.object({ files: v.array(Created) })
+const FOLDER = 'application/vnd.google-apps.folder'
 const Tabs = v.object({ sheets: v.array(v.object({ properties: v.object({ sheetId: v.optional(v.number(), 0), title: v.string() }) })) })
 const Permissions = v.object({
   permissions: v.array(v.object({ type: v.string(), role: v.string(), emailAddress: v.optional(v.string()) })),
 })
 
-/** Files made since the page was opened, because a search may not find a new file at once. */
+/** Files and folders made since the page was opened, because a search may not find a new one at once. */
 const made = new Map<string, string>()
 
-/** Gives the Public file's id. After a failure it can run again: it uses the files that are there, and does what is missing. */
-export async function createWard({ unitPage: { slug }, bishop, ...ward }: NewWard): Promise<string> {
-  const ids = await findOrCreate(slug, ward.name)
+/**
+ * Gives the Public file's id. After a failure it can run again: it uses the files that are there, and does what is missing.
+ * For a ward that is online, with that Public file, it only moves the files into the ward's folder.
+ */
+export async function createWard({ unitPage: { slug }, bishop, ...ward }: NewWard, online?: string): Promise<string> {
+  const ids = await findOrCreate(slug, ward.name, online)
+  // Its people and name may have changed since, so nothing else is checked or done.
+  if (online) return ids.public
   const people = new Map<Role, v.InferOutput<typeof Permissions>['permissions']>()
   for (const role of ROLES) {
     const answer = await googleRequest(`${DRIVE}/${ids[role]}/permissions?pageSize=100&fields=permissions(type,role,emailAddress)`)
@@ -66,27 +73,59 @@ export async function createWard({ unitPage: { slug }, bishop, ...ward }: NewWar
   return ids.public
 }
 
-async function findOrCreate(slug: string, name: string): Promise<Record<Role, string>> {
+async function findOrCreate(slug: string, name: string, online?: string): Promise<Record<Role, string>> {
   const query = new URLSearchParams({
     q: `appProperties has { key='ward' and value='${slug}' } and 'me' in owners and trashed = false`,
     orderBy: 'createdTime', // the same one every time, if there are ever two
-    fields: 'files(id,appProperties)',
+    fields: 'files(id,appProperties,parents)',
   })
   const { files } = v.parse(Found, await googleRequest(`${DRIVE}?${query.toString()}`))
+  const found = (role: Role) => files.find(({ appProperties }) => appProperties.role === role)
+  if (online && (ROLES.some(role => !found(role)) || found('public')?.id !== online)) {
+    throw new SetupError('This ward is already online, and this account can’t find all its files. Nothing was changed.')
+  }
+  const folder = await wardFolder(slug)
   const id = async (role: Role) => {
+    const file = found(role)
+    if (file && !file.parents.includes(folder)) {
+      await googleRequest(`${DRIVE}/${file.id}?${new URLSearchParams({ addParents: folder, removeParents: file.parents.join(',') }).toString()}`, 'PATCH', {})
+    }
     const key = `${slug} ${role}`
-    const found = files.find(({ appProperties }) => appProperties.role === role)?.id ?? made.get(key)
-    if (found) return found
+    const known = file?.id ?? made.get(key)
+    if (known) return known
     // Creating and labeling in one request, so a file can't be left without its label.
-    const file = v.parse(Created, await googleRequest(`${DRIVE}?fields=id`, 'POST', {
+    const created = v.parse(Created, await googleRequest(`${DRIVE}?fields=id`, 'POST', {
       name: `${name} - ${role === 'bishopric' ? 'Bishopric' : role === 'public' ? 'Public' : 'Program'}`,
       mimeType: 'application/vnd.google-apps.spreadsheet',
       appProperties: { ward: slug, role },
+      parents: [folder],
     }))
-    made.set(key, file.id)
-    return file.id
+    made.set(key, created.id)
+    return created.id
   }
   return { program: await id('program'), bishopric: await id('bishopric'), public: await id('public') }
+}
+
+/** `sacrament.fyi/<country>/<state>/<name>` in the owner's My Drive, the same as the ward's address. Never shared itself. */
+async function wardFolder(slug: string): Promise<string> {
+  let parent = 'root'
+  // A slug has only lowercase letters, digits, hyphens and slashes, so nothing in a name needs escaping in the search.
+  for (const name of ['sacrament.fyi', ...slug.split('/')]) {
+    const query = new URLSearchParams({
+      q: `mimeType='${FOLDER}' and name='${name}' and '${parent}' in parents and 'me' in owners and trashed = false`,
+      orderBy: 'createdTime',
+      fields: 'files(id)',
+    })
+    const key = `${parent}/${name}`
+    const { files } = v.parse(Folders, await googleRequest(`${DRIVE}?${query.toString()}`))
+    let id = files[0]?.id ?? made.get(key)
+    if (!id) {
+      id = v.parse(Created, await googleRequest(`${DRIVE}?fields=id`, 'POST', { name, mimeType: FOLDER, parents: [parent] })).id
+      made.set(key, id)
+    }
+    parent = id
+  }
+  return parent
 }
 
 /** A new sheet has one empty tab, named in the owner's language. */
