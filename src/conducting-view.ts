@@ -13,6 +13,7 @@ import { button, element, sundaySelect } from './page-elements'
 import { matchRoute } from './routes'
 import { scriptLibrary } from './script-library'
 import type { BISHOPRIC, Entry } from './sheet-store'
+import { STATEMENT } from './statement-to-wards'
 import { undoSteps } from './undo'
 import { nextId, orderBetween } from './week-editor'
 import './week-editor.css'
@@ -46,9 +47,6 @@ const NEW_BLOCKS: Block[] = [
   { id: 'holiday', v: 0, order: 0, kind: 'holiday' },
   { id: 'other', v: 0, order: 0, kind: 'other', heading: '' },
 ]
-
-/** From docs/google.md#statement-to-wards. */
-const STATEMENT = 'Your ward’s files are stored in the Google account that runs this site. We won’t open or read them unless you ask for help. Routine backups copy them without anyone reading them. Because we could technically open them, please leave out sensitive details, such as why someone was released or declined.'
 
 /** From docs/conducting.md#without-internet. */
 const ON_DEVICE = 'So this page opens without internet, a copy of the coming weeks and the scripts stays on this device. Anyone who can unlock the device can read it, even after you’re removed from the ward’s files. “Remove from this device” deletes it.'
